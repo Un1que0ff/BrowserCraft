@@ -10,6 +10,13 @@
   if (window.__suppaMediaInit) return;
   window.__suppaMediaInit = true;
   const top = window.top === window;
+  // To Suppa: WebView2 (Windows) or WebKitGTK (Linux).
+  const toSuppa = (m) => {
+    try {
+      if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(m);
+      else window.webkit.messageHandlers.suppa.postMessage(m);
+    } catch (e) {}
+  };
   let factor = 1;
   let last = '';
   let timer = 0;
@@ -105,7 +112,7 @@
     // Checked after the page's own handlers ran.
     setTimeout(() => {
       if (e.defaultPrevented) return;
-      try { window.chrome.webview.postMessage('suppa-key:' + name); } catch (x) {}
+      toSuppa('suppa-key:' + name);
     }, 0);
   });
 
@@ -181,7 +188,7 @@
     force = false;
     last = key;
     info.at = Date.now();
-    try { window.chrome.webview.postMessage('suppa-media:' + JSON.stringify(info)); } catch (e) {}
+    toSuppa('suppa-media:' + JSON.stringify(info));
   }
   for (const ev of ['play', 'pause', 'ended', 'loadedmetadata', 'emptied', 'seeked', 'ratechange']) document.addEventListener(ev, report, true);
 

@@ -41,6 +41,12 @@ pub struct Item {
     pub ctx: Vec<Item>,
     pub heading: bool,
     pub para: bool,
+    /// A card (player, volume row...): drawn by menu.html from this data.
+    pub extra: serde_json::Value,
+    /// Line icon in front of the label (menu.html GLYPHS).
+    pub glyph: String,
+    /// Small buttons at the end of the row: (id, glyph, tooltip).
+    pub buttons: Vec<(i64, String, String)>,
 }
 
 impl Item {
@@ -61,6 +67,17 @@ impl Item {
     }
     pub fn text(text: impl Into<String>) -> Self {
         Item { label: text.into(), para: true, ..Default::default() }
+    }
+    pub fn card(data: serde_json::Value) -> Self {
+        Item { extra: data, enabled: true, ..Default::default() }
+    }
+    pub fn glyph(mut self, g: &str) -> Self {
+        self.glyph = g.to_string();
+        self
+    }
+    pub fn button(mut self, id: i64, glyph: &str, title: &str) -> Self {
+        self.buttons.push((id, glyph.to_string(), title.to_string()));
+        self
     }
     pub fn key(mut self, k: &str) -> Self {
         self.key = k.to_string();
@@ -94,7 +111,8 @@ impl Item {
         json!({
             "id": self.id, "l": self.label, "k": self.key, "i": self.icon,
             "c": self.checked, "e": self.enabled, "s": self.sep, "h": self.hot, "d": self.drag,
-            "H": self.heading, "P": self.para,
+            "H": self.heading, "P": self.para, "x": self.extra, "g": self.glyph,
+            "b": self.buttons.iter().map(|(id, g, t)| json!({ "id": id, "g": g, "t": t })).collect::<Vec<_>>(),
             "sub": self.sub.iter().map(Item::json).collect::<Vec<_>>(),
             "ctx": self.ctx.iter().map(Item::json).collect::<Vec<_>>(),
         })
@@ -109,6 +127,7 @@ fn items_json(items: &[Item]) -> serde_json::Value {
 
 type PickFn = Box<dyn FnOnce(Option<i64>)>;
 type ReorderFn = Box<dyn FnMut(usize, usize)>;
+type ActFn = Box<dyn FnMut(&serde_json::Value)>;
 
 /// `to` value of a reorder when the item was let go outside the menu.
 pub const DROPPED_OUTSIDE: usize = usize::MAX;
@@ -120,6 +139,10 @@ struct Popup {
     queued: Option<String>,
     on_pick: Option<PickFn>,
     on_reorder: Option<ReorderFn>,
+    /// Cards and row buttons: actions while the popup stays open.
+    on_act: Option<ActFn>,
+    /// Which popup is open ("main", "player", "downloads"...).
+    key: String,
     anchor: POINT,
     right: bool,
     center: bool,
@@ -215,6 +238,8 @@ fn create() {
             queued: None,
             on_pick: None,
             on_reorder: None,
+            on_act: None,
+            key: String::new(),
             anchor: POINT::default(),
             right: false,
             center: false,
@@ -228,7 +253,8 @@ pub fn preload() {
     create();
 }
 
-fn send(msg: String) {
+/// Sends a message to the popup page (e.g. a new video frame for the player).
+pub fn send(msg: String) {
     let r = with(|p| {
         if p.ready {
             Some(p.view.clone())
@@ -262,14 +288,39 @@ pub fn show_reorder(
     show_ex(key, items, anchor, right, Box::new(on_pick), Some(Box::new(on_reorder)));
 }
 
-fn show_ex(_key: &str, items: Vec<Item>, anchor: POINT, right: bool, on_pick: PickFn, on_reorder: Option<ReorderFn>) {
+/// Like `show`, and cards / row buttons in it send actions to `on_act` while it stays open.
+pub fn show_cards(
+    key: &str,
+    items: Vec<Item>,
+    anchor: POINT,
+    right: bool,
+    on_pick: impl FnOnce(Option<i64>) + 'static,
+    on_act: impl FnMut(&serde_json::Value) + 'static,
+) {
+    show_ex(key, items, anchor, right, Box::new(on_pick), None);
+    with(|p| p.on_act = Some(Box::new(on_act)));
+}
+
+/// The key of the open popup ("" when none is open).
+pub fn open_key() -> String {
+    with(|p| if p.on_pick.is_some() && p.window.is_visible() { p.key.clone() } else { String::new() }).unwrap_or_default()
+}
+
+pub fn is_open() -> bool {
+    !open_key().is_empty()
+}
+
+fn show_ex(key: &str, items: Vec<Item>, anchor: POINT, right: bool, on_pick: PickFn, on_reorder: Option<ReorderFn>) {
     // A menu that is open gets its "closed" answer first.
     dismiss();
     create();
-    let center = items.iter().any(|i| i.heading);
+    crate::tooltip::hide();
+    let center = items.iter().any(|i| i.heading) || key.starts_with("dialog");
     with(|p| {
         p.on_pick = Some(on_pick);
         p.on_reorder = on_reorder;
+        p.on_act = None;
+        p.key = key.to_string();
         p.anchor = anchor;
         p.right = right;
         p.center = center;
@@ -283,6 +334,10 @@ fn show_ex(_key: &str, items: Vec<Item>, anchor: POINT, right: bool, on_pick: Pi
             "on_accent": st.on_accent,
             "colors": ui::colors_json(st),
             "radius": st.radius,
+            "squircle": st.corner_shape == "squircle",
+            "lang": crate::i18n::resolve(&st.language),
+            "font": st.ui_font,
+            "text_size": st.text_size,
             "items": items_json(&items),
         })
         .to_string()
@@ -306,6 +361,7 @@ fn dismiss() {
     let r = with(|p| {
         p.window.hide();
         p.on_reorder = None;
+        p.on_act = None;
         p.on_pick.take()
     })
     .flatten();
@@ -324,6 +380,7 @@ fn on_message(text: &str) {
             let f = with(|p| {
                 p.window.hide();
                 p.on_reorder = None;
+                p.on_act = None;
                 p.on_pick.take()
             })
             .flatten();
@@ -337,6 +394,17 @@ fn on_message(text: &str) {
             call_reorder(from, to);
         }
         "drag_out" => call_reorder(num("from") as usize, DROPPED_OUTSIDE),
+        "act" => {
+            let data = v.get("data").cloned().unwrap_or_default();
+            if let Some(Some(mut f)) = with(|p| p.on_act.take()) {
+                f(&data);
+                with(|p| {
+                    if p.on_act.is_none() && p.on_pick.is_some() {
+                        p.on_act = Some(f);
+                    }
+                });
+            }
+        }
         _ => {}
     }
 }
@@ -433,17 +501,19 @@ fn round_corners(window: &gtk::Window, w: i32, h: i32, r: i32) {
 /// A message in the themed dialog: first line = title, the rest = text.
 pub fn message(text: &str) {
     let (title, body) = text.split_once("\n\n").or_else(|| text.split_once('\n')).unwrap_or((text, ""));
-    let mut items = vec![Item::heading(title.trim())];
+    let mut items = vec![Item::heading(crate::i18n::tr(title.trim()))];
     if !body.trim().is_empty() {
-        items.push(Item::text(body.trim()));
+        items.push(Item::text(crate::i18n::tr(body.trim())));
     }
     items.push(Item::sep());
-    items.push(Item::new(1, "OK").hot(true));
+    items.push(Item::new(1, crate::i18n::tr("OK")).hot(true));
     show("message", items, POINT::default(), false, |_| {});
 }
 
 /// Yes / no question in the themed dialog.
 pub fn confirm(title: &str, text: &str, yes: &str, no: &str, on_answer: impl FnOnce(bool) + 'static) {
+    let (title, text, yes, no) = (crate::i18n::tr(title), crate::i18n::tr(text), crate::i18n::tr(yes), crate::i18n::tr(no));
+    let (title, text, yes, no) = (title.as_str(), text.as_str(), yes.as_str(), no.as_str());
     let items = vec![Item::heading(title), Item::text(text), Item::new(2, no), Item::new(1, yes).hot(true)];
     show("confirm", items, POINT::default(), false, move |pick| on_answer(pick == Some(1)));
 }

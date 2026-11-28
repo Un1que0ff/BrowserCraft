@@ -104,6 +104,7 @@ pub const CMD_TRANSLATE_PAGE: u16 = 187;
 pub const CMD_FEATURE: u16 = 188;
 pub const CMD_BUG: u16 = 189;
 pub const CMD_DONATE: u16 = 190;
+pub const CMD_TRANSLATE_DONE: u16 = 191;
 
 pub const CMD_NEW_TAB: u16 = 100;
 pub const CMD_CLOSE_TAB: u16 = 101;

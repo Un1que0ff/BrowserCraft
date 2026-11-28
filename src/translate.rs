@@ -1,9 +1,7 @@
 // Google Translate:
 //  * right-click selected text -> "Translate": opens Google Translate with it;
 //  * ≡ -> Translate page: the page is translated where it is, keeping its look,
-//    links and your login (Google's translate widget, its bar hidden). Sites
-//    that don't allow outside scripts get Google's translated copy instead
-//    (translate.goog).
+//    links and your login - no reload (translate_core.rs). Again: the original.
 // Into the interface language (Settings -> Appearance -> Language).
 use windows::core::HSTRING;
 
@@ -32,74 +30,53 @@ pub fn selection(text: &str) {
     tabs::new_tab(Some(url), true);
 }
 
-/// Google's translated copy of a page.
-fn proxy_url(url: &str) -> String {
-    format!("https://translate.google.com/translate?sl=auto&tl={}&u={}", target(), util::url_encode(url))
-}
-
-/// ≡ -> Translate page.
+/// ≡ -> Translate page (again: back to the original).
 pub fn page() {
     let r = app::with(|s| s.active_tab().and_then(|t| Some((t.webview.clone()?, t.url.clone())))).flatten();
     let Some((wv, url)) = r else { return };
     if !util::is_web_url(&url) {
         return;
     }
-    let js = PAGE_JS.replace("__TL__", target());
+    let js = crate::translate_core::PAGE_JS.replace("__TL__", target());
     unsafe {
         let _ = wv.ExecuteScript(&HSTRING::from(js), None::<&ICoreWebView2ExecuteScriptCompletedHandler>);
     }
 }
 
-/// The page reported that the widget could not load there (content security
-/// policy, trusted types): open Google's translated copy instead.
-pub fn fallback(id: u32) {
-    let r = app::with(|s| s.tab(id).and_then(|t| Some((t.webview.clone()?, t.url.clone())))).flatten();
-    let Some((wv, url)) = r else { return };
-    if url.contains("translate.goog") || url.contains("translate.google.") {
-        return;
-    }
-    util::log("translate: widget blocked by the page, using Google's translated copy");
-    unsafe {
-        let _ = wv.Navigate(&HSTRING::from(proxy_url(&url)));
-    }
+/// `suppa-translate:{...}` from a page: its texts go to Google (background).
+pub fn on_message(id: u32, json: &str) {
+    crate::translate_core::request(id, json, get, wake);
 }
 
-/// Loads Google's translate widget into the page and picks the language; hides
-/// its bar so the page looks as before. Reports back if the page blocks it.
-const PAGE_JS: &str = r#"(function (tl) {
-  var fail = function () { try { window.chrome.webview.postMessage('suppa-translate-failed'); } catch (e) {} };
-  var pick = function () {
-    var n = 0;
-    var t = setInterval(function () {
-      var c = document.querySelector('.goog-te-combo');
-      if (c && c.options.length > 1) {
-        c.value = tl;
-        c.dispatchEvent(new Event('change'));
-        clearInterval(t);
-      } else if (++n > 60) { clearInterval(t); fail(); }
-    }, 200);
-  };
-  if (window.__suppaGT) { pick(); return; }
-  window.__suppaGT = true;
-  try {
-    var st = document.createElement('style');
-    st.textContent = '.goog-te-banner-frame,.skiptranslate>iframe,#goog-gt-tt,.goog-te-balloon-frame,#google_translate_element,.VIpgJd-ZVi9od-ORHb-OEVmcd{display:none!important}'
-      + 'body{top:0!important}.goog-text-highlight{background:none!important;box-shadow:none!important}';
-    (document.head || document.documentElement).appendChild(st);
-    var d = document.createElement('div');
-    d.id = 'google_translate_element';
-    d.style.display = 'none';
-    document.body.appendChild(d);
-    window.googleTranslateElementInit = function () {
-      new google.translate.TranslateElement({ pageLanguage: 'auto', autoDisplay: false }, 'google_translate_element');
-      pick();
-    };
-    document.addEventListener('securitypolicyviolation', function (e) {
-      if (String(e.blockedURI).indexOf('translate') >= 0) fail();
-    });
-    var s = document.createElement('script');
-    s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
-    s.onerror = fail;
-    (document.head || document.documentElement).appendChild(s);
-  } catch (e) { fail(); }
-})('__TL__')"#;
+fn get(url: &str) -> Result<String, String> {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    unsafe {
+        // The download uses COM (this is a background thread); harmless when already on.
+        let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
+    }
+    let tmp = util::data_dir().join(format!("translate-{}-{n}.json", std::process::id()));
+    let r = util::download(url, &tmp).and_then(|_| std::fs::read_to_string(&tmp).map_err(|e| e.to_string()));
+    let _ = std::fs::remove_file(&tmp);
+    r
+}
+
+fn wake() {
+    util::post(app::hwnd(), crate::app::WM_APP_COMMAND, crate::app::CMD_TRANSLATE_DONE as usize, 0);
+}
+
+/// CMD_TRANSLATE_DONE: translations go into their pages.
+pub fn on_done() {
+    for (id, batch, list) in crate::translate_core::take_done() {
+        if crate::translate_core::should_warn(&list) {
+            crate::popup::message(crate::translate_core::FAILED);
+        }
+        let wv = app::with(|s| s.tab(id).and_then(|t| t.webview.clone())).flatten();
+        if let Some(wv) = wv {
+            let js = crate::translate_core::apply_js(batch, &list);
+            unsafe {
+                let _ = wv.ExecuteScript(&HSTRING::from(js), None::<&ICoreWebView2ExecuteScriptCompletedHandler>);
+            }
+        }
+    }
+}

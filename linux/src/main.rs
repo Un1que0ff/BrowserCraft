@@ -12,14 +12,35 @@
 //   saved.rs         saved tabs bar        groups.rs   tab groups
 //   settings_page.rs the Settings tab      adblock.rs  ad & tracker blocking
 //   scripts.rs       the scripts folder, Update / rebuild
-//   ../src/settings.rs  settings.ini + session (shared with Windows)
+//   downloads.rs     downloads list, popup and page   pages.rs  History / Downloads / start page
+//   media.rs         player popup, per-tab volume      savemedia.rs  Save video / MP3 (yt-dlp)
+//   translate.rs     Google Translate                  notify.rs  desktop notifications
+//   updater.rs       updates from GitHub releases      tooltip.rs  themed tooltips
+//   ../src/settings.rs, history.rs, i18n.rs  shared with Windows
 mod adblock;
 mod app;
+mod downloads;
+mod fileicon;
 mod groups;
+#[path = "../../src/history.rs"]
+#[allow(dead_code)] // shared with Windows
+mod history;
+#[path = "../../src/i18n.rs"]
+mod i18n;
 mod icon;
+mod media;
 mod menu;
+mod notify;
+mod pages;
 mod popup;
 mod saved;
+mod savemedia;
+mod sqlite;
+mod tooltip;
+mod translate;
+#[path = "../../src/translate_core.rs"]
+mod translate_core;
+mod updater;
 #[path = "../../src/settings.rs"]
 #[allow(dead_code)] // shared with Windows: some parts are Windows-only
 mod settings;
@@ -37,7 +58,8 @@ use gtk::prelude::*;
 mod wk {
     pub use javascriptcore::ValueExt as _;
     pub use webkit2gtk::{
-        CookieManagerExt as _, DownloadExt as _, NavigationPolicyDecisionExt as _, PolicyDecisionExt as _,
+        ContextMenuExt as _, CookieManagerExt as _, DownloadExt as _, HitTestResultExt as _,
+        NotificationExt as _, PermissionRequestExt as _, URIResponseExt as _, NavigationPolicyDecisionExt as _, PolicyDecisionExt as _,
         PrintOperationExt as _, ResponsePolicyDecisionExt as _, SecurityManagerExt as _, SettingsExt as _,
         URIRequestExt as _, URISchemeRequestExt as _, UserContentManagerExt as _, WebContextExt as _,
         WebInspectorExt as _, WebViewExt as _, WebsiteDataManagerExt as _, WebsiteDataManagerExtManual as _,
@@ -101,6 +123,8 @@ fn main() {
                 return;
             }
             scripts::ensure_defaults();
+            updater::note_version();
+            notify::register(a);
             window::build(a, window::Launch { urls: urls.borrow_mut().drain(..).collect(), secondary, incognito });
         });
     }
@@ -118,6 +142,8 @@ fn main() {
                 return;
             }
             scripts::ensure_defaults();
+            updater::note_version();
+            notify::register(a);
             window::build(a, window::Launch { urls: list, secondary, incognito });
         });
     }

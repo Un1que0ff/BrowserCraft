@@ -52,6 +52,30 @@ pub const CMD_OPEN_DATA_DIR: u16 = 128;
 pub const CMD_HARD_RELOAD: u16 = 129;
 pub const CMD_CLOSE_OTHER_TABS: u16 = 131;
 pub const CMD_DUPLICATE_TAB: u16 = 132;
+pub const CMD_HISTORY: u16 = 144;
+pub const CMD_DL_POPUP: u16 = 145;
+pub const CMD_CHECK_UPDATE: u16 = 146;
+pub const CMD_INSTALL_UPDATE: u16 = 147;
+pub const CMD_WHATS_NEW: u16 = 148;
+pub const CMD_STAR: u16 = 160;
+pub const CMD_TOGGLE_SAVED_BAR: u16 = 161;
+pub const CMD_MUTE_TAB: u16 = 163;
+pub const CMD_MOVE_TAB_LEFT: u16 = 164;
+pub const CMD_MOVE_TAB_RIGHT: u16 = 165;
+pub const CMD_VIEW_SOURCE: u16 = 167;
+pub const CMD_KEEP_AWAKE: u16 = 168;
+pub const CMD_PLAYER: u16 = 169;
+pub const CMD_SHORTCUTS: u16 = 175;
+pub const CMD_CLOSE_ALL: u16 = 176;
+pub const CMD_TOGGLE_PLAYER_BTN: u16 = 178;
+pub const CMD_SAVE_VIDEO: u16 = 181;
+pub const CMD_SAVE_MP3: u16 = 182;
+pub const CMD_DL_FOLDER: u16 = 185;
+pub const CMD_DL_FOLDER_RESET: u16 = 186;
+pub const CMD_TRANSLATE_PAGE: u16 = 187;
+pub const CMD_FEATURE: u16 = 188;
+pub const CMD_BUG: u16 = 189;
+pub const CMD_DONATE: u16 = 190;
 pub const CMD_TAB_BASE: u16 = 200; // +0..8  (Ctrl+1..Ctrl+9)
 
 // ---- Data ---------------------------------------------------------------------
@@ -71,6 +95,28 @@ pub struct Tab {
     pub focus_address: bool,
     /// Tab group id (0 = not in a group).
     pub group: u32,
+    /// The engine says it plays sound / it is muted.
+    pub audible: bool,
+    pub muted: bool,
+    /// This tab's own volume 0..=100 (scripts/media.js).
+    pub volume: u8,
+    /// What it plays (scripts/media.js): title, artist, cover, position...
+    pub media: Option<serde_json::Value>,
+    /// Last time it played sound (playing tabs are never unloaded).
+    pub last_sound: Option<Instant>,
+    /// ≡ -> This page -> Keep this tab awake.
+    pub awake: bool,
+    /// An http:// address being tried as https:// first (the original address).
+    pub https_try: Option<String>,
+}
+
+impl Tab {
+    /// Played sound in the last minutes (or still does).
+    pub fn playing(&self) -> bool {
+        self.audible
+            || self.media.as_ref().is_some_and(|m| m["playing"].as_bool().unwrap_or(false))
+            || self.last_sound.is_some_and(|t| t.elapsed().as_secs() < 120)
+    }
 }
 
 impl Tab {
@@ -86,6 +132,13 @@ impl Tab {
             favicon: String::new(),
             focus_address: false,
             group: 0,
+            audible: false,
+            muted: false,
+            volume: 100,
+            media: None,
+            last_sound: None,
+            awake: false,
+            https_try: None,
         }
     }
 }
@@ -134,6 +187,9 @@ impl State {
     }
     pub fn tab_mut(&mut self, id: u32) -> Option<&mut Tab> {
         self.tabs.iter_mut().find(|t| t.id == id)
+    }
+    pub fn tab(&self, id: u32) -> Option<&Tab> {
+        self.tabs.iter().find(|t| t.id == id)
     }
     pub fn active_tab(&self) -> Option<&Tab> {
         self.tabs.get(self.active)

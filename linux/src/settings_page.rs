@@ -28,6 +28,25 @@ pub fn on_message(view: &WebView, json: &str) {
                 "log" => CMD_OPEN_LOG,
                 "incognito" => CMD_NEW_INCOGNITO,
                 "make_default" => CMD_MAKE_DEFAULT,
+                "check_update" => CMD_CHECK_UPDATE,
+                "whats_new" => CMD_WHATS_NEW,
+                "history" => CMD_HISTORY,
+                "downloads" => CMD_DOWNLOADS,
+                "download_dir" => CMD_DL_FOLDER,
+                "download_dir_reset" => CMD_DL_FOLDER_RESET,
+                "feature" => CMD_FEATURE,
+                "bug" => CMD_BUG,
+                "donate" => CMD_DONATE,
+                "clear_history" => {
+                    app::later(|| {
+                        crate::popup::confirm("Delete all history?", "Pages you visited are removed from Suppa's history and the start page shortcuts.", "Delete", "Cancel", |yes| {
+                            if yes {
+                                crate::history::clear(0);
+                            }
+                        })
+                    });
+                    return;
+                }
                 "clear_passwords" | "store" | "backup" | "restore" | "import" | "load_unpacked" => {
                     app::later(move || {
                         crate::popup::message(&format!(
@@ -65,10 +84,10 @@ pub fn broadcast() {
     }
 }
 
-fn send_state(view: &WebView) {
+pub fn send_state(view: &WebView) {
     let json = app::with(|s| {
         let st = &s.settings;
-        serde_json::json!({
+        let mut j = serde_json::json!({
             "type": "settings",
             "home": st.home,
             "search": st.search,
@@ -106,8 +125,30 @@ fn send_state(view: &WebView) {
             "engine": crate::window::engine_version(),
             "scripts": crate::scripts::dir().display().to_string(),
             "data": util::data_dir().display().to_string(),
-        })
-        .to_string()
+        });
+        // Added separately (one json! this long hits the macro's recursion limit).
+        if let Some(m) = j.as_object_mut() {
+            m.insert("cookie_mode".into(), st.cookie_mode.clone().into());
+            m.insert("language".into(), st.language.clone().into());
+            m.insert("lang".into(), crate::i18n::resolve(&st.language).into());
+            m.insert("windows_lang".into(), crate::i18n::windows_lang().into());
+            m.insert("languages".into(), serde_json::json!(crate::i18n::names()));
+            m.insert("ui_font".into(), st.ui_font.clone().into());
+            m.insert("text_size".into(), st.text_size.into());
+            m.insert("fonts".into(), serde_json::json!(fonts()));
+            m.insert("show_donate".into(), st.show_donate.into());
+            m.insert("notifications".into(), st.notifications.into());
+            m.insert("http_warning".into(), st.http_warning.into());
+            m.insert("auto_update".into(), st.auto_update.into());
+            m.insert("download_dir".into(), crate::downloads::folder().display().to_string().into());
+            m.insert("download_dir_custom".into(), (!st.download_dir.is_empty()).into());
+            m.insert("player_button".into(), st.player_button.into());
+            m.insert("dl_button".into(), st.dl_button.into());
+            if st.theme_system {
+                m.insert("theme".into(), "system".into());
+            }
+        }
+        j.to_string()
     });
     if let Some(json) = json {
         tabs::run_js(view, &format!("window.__suppaRecv({json})"));
@@ -122,6 +163,8 @@ fn set(key: &str, v: &serde_json::Value) {
     let mut scripts_changed = false;
     let mut layout_changed = false;
     let mut adblock_changed = false;
+    let mut lang_changed = false;
+    let mut bar_buttons = false;
     app::with(|s| {
         let st = &mut s.settings;
         match key {
@@ -135,10 +178,17 @@ fn set(key: &str, v: &serde_json::Value) {
             }
             "search" => st.search = (n as usize).min(SEARCH_ENGINES.len() - 1),
             "dark" => {
+                st.theme_system = false;
                 st.set_dark(b);
                 theme_changed = true;
             }
+            "theme" if text == "system" => {
+                st.theme_system = true;
+                st.set_dark(ui::system_dark());
+                theme_changed = true;
+            }
             "theme" => {
+                st.theme_system = false;
                 st.set_theme(&text);
                 theme_changed = true;
             }
@@ -215,12 +265,48 @@ fn set(key: &str, v: &serde_json::Value) {
             "sleep" => st.sleep_minutes = n.clamp(1, 600),
             "discard" => st.discard_minutes = n.min(1440),
             "allow_remove" => st.allow.retain(|a| *a != text),
+            "cookie_mode" => {
+                st.cookie_mode = if text == "all" { "all".into() } else { "necessary".into() };
+                scripts_changed = true;
+            }
+            "language" => {
+                st.language = if crate::i18n::LANGS.contains(&text.as_str()) { text.clone() } else { "auto".into() };
+                lang_changed = true;
+            }
+            "show_donate" => st.show_donate = b,
+            "notifications" => st.notifications = b,
+            "http_warning" => st.http_warning = b,
+            "auto_update" => st.auto_update = b,
+            "ui_font" => {
+                // A font name only (it goes into the pages' styles).
+                st.ui_font = text.chars().filter(|c| c.is_alphanumeric() || " -_.".contains(*c)).take(80).collect();
+                lang_changed = true;
+            }
+            "text_size" => {
+                st.text_size = settings::clamp_row(n as i32, settings::TEXT_SIZE);
+                lang_changed = true;
+            }
+            "player_button" => {
+                st.player_button = b;
+                bar_buttons = true;
+            }
+            "dl_button" => {
+                st.dl_button = b;
+                bar_buttons = true;
+            }
             _ => return,
         }
         settings::save(&s.settings);
     });
-    if theme_changed {
+    if theme_changed || lang_changed {
         ui::push_theme();
+    }
+    if lang_changed {
+        broadcast();
+    }
+    if bar_buttons {
+        crate::downloads::sync_bar();
+        crate::media::sync_bar();
     }
     if scripts_changed {
         tabs::apply_scripts_setting();
@@ -238,4 +324,10 @@ fn set(key: &str, v: &serde_json::Value) {
 pub fn set_saved_bar(on: bool) {
     set("saved_bar", &serde_json::Value::Bool(on));
     broadcast();
+}
+
+/// Installed fonts, read once (Settings -> Appearance -> Font).
+fn fonts() -> &'static Vec<String> {
+    static F: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    F.get_or_init(crate::fileicon::fonts)
 }

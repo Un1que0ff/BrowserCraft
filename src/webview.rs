@@ -1035,8 +1035,8 @@ fn on_resource_requested(id: u32, args: &ICoreWebView2WebResourceRequestedEventA
 /// Messages of Suppa's own page scripts (media.js, forms.js, youtube.js).
 /// Returns true when the message was one of them.
 fn page_message(id: u32, sender: &ICoreWebView2, url: &str, msg: &str) -> bool {
-    if msg == "suppa-translate-failed" {
-        app::later(move || crate::translate::fallback(id));
+    if let Some(json) = msg.strip_prefix("suppa-translate:") {
+        crate::translate::on_message(id, json);
         return true;
     }
     if let Some(name) = msg.strip_prefix("suppa-key:") {

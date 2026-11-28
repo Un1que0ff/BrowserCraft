@@ -235,7 +235,7 @@
   </div>
 
   <div class="page" id="p-appearance" data-title="Appearance">
-    <section data-win>
+    <section>
       <h2>Language</h2>
       <div class="row">
         <div class="label">Language<small>Language of menus, settings and Suppa's pages. Automatic = the Windows display language. The right-click menu of web pages follows after a restart</small></div>
@@ -337,11 +337,11 @@
         <div class="label">Show saved tabs bar<small>Right-click a tab and choose "Save" to add it (Ctrl+Shift+B)</small></div>
         <label class="sw"><input type="checkbox" id="saved_bar"><span></span></label>
       </div>
-      <div class="row" data-win>
+      <div class="row">
         <div class="label">Show download button<small>Next to the address bar; fills with the accent colour while files download</small></div>
         <label class="sw"><input type="checkbox" id="dl_button"><span></span></label>
       </div>
-      <div class="row" data-win>
+      <div class="row">
         <div class="label">Show player button<small>Next to the download button while a tab plays music or a video: cover or video preview, play / pause, next, and a volume for each tab (Ctrl+Shift+M)</small></div>
         <label class="sw"><input type="checkbox" id="player_button"><span></span></label>
       </div>
@@ -359,8 +359,8 @@
         <div class="label">Warn before opening sites without HTTPS<small>Suppa tries the secure address first; if a site has none, it asks before opening it</small></div>
         <label class="sw"><input type="checkbox" id="http_warning"><span></span></label>
       </div>
-      <div class="row" data-win>
-        <div class="label">Windows notifications<small>Websites can ask to send notifications, and Suppa tells you when a download is finished while it is in the background</small></div>
+      <div class="row">
+        <div class="label">Notifications<small>Websites can ask to send notifications, and Suppa tells you when a download is finished while it is in the background</small></div>
         <label class="sw"><input type="checkbox" id="notifications"><span></span></label>
       </div>
     </section>
@@ -377,7 +377,7 @@
         <div class="label">Answer cookie popups automatically<small>Suppa clicks the cookie banner's button for you (edit scripts\cookies.js to change how)</small></div>
         <label class="sw"><input type="checkbox" id="cookies"><span></span></label>
       </div>
-      <div class="row" id="cookie-mode-row" data-win>
+      <div class="row" id="cookie-mode-row">
         <div class="label">Which cookies<small>Only necessary = "Reject all" / "Only necessary" (or the banner's × when it has no such button). Changes apply to newly loaded pages</small></div>
         <div class="seg" id="cookie_mode" style="flex-wrap:nowrap">
           <button data-v="necessary">Only necessary</button>
@@ -392,7 +392,7 @@
         <label class="sw"><input type="checkbox" id="autofill"><span></span></label>
       </div>
     </section>
-    <section data-win>
+    <section>
       <h2>History and downloads</h2>
       <div class="row">
         <div class="label">History<small>Pages you opened in normal tabs (Ctrl+H). The start page shows your most-used sites from it</small></div>
@@ -652,10 +652,10 @@
   </div>
 
   <div class="page" id="p-about" data-title="Update and files">
-    <section data-win>
+    <section>
       <h2>New versions</h2>
       <div class="row">
-        <div class="label">Check for updates automatically<small>Once a day Suppa asks GitHub for the newest version (only the version number is read; nothing about you is sent). Installed with the setup, Suppa updates itself with one click</small></div>
+        <div class="label">Check for updates automatically<small>Once a day Suppa asks GitHub for the newest version (only the version number is read; nothing about you is sent). Suppa updates itself with one click</small></div>
         <label class="sw"><input type="checkbox" id="auto_update"><span></span></label>
       </div>
       <div class="row">
@@ -667,7 +667,7 @@
     <section>
       <h2>Scripts</h2>
       <div class="row">
-        <div class="label">Reload scripts<small>Restarts Suppa and loads changes from the scripts folder; rebuilds Suppa.exe if the Rust code changed</small></div>
+        <div class="label">Reload scripts<small>Restarts Suppa and loads changes from the scripts folder; rebuilds Suppa if the Rust code changed</small></div>
         <button data-action="update">Reload now</button>
       </div>
       <div class="row">
