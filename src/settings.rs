@@ -43,6 +43,8 @@ pub struct Settings {
     pub fill_forms: bool,
     /// Offer to save addresses and cards typed into forms.
     pub offer_save: bool,
+    /// Folder for downloads (and saved videos / MP3s); empty = Windows' Downloads.
+    pub download_dir: String,
     /// Sync passwords, addresses and cards through a Dropbox folder.
     pub sync_on: bool,
     /// Folder used for syncing; empty = the Dropbox folder found on this PC.
@@ -285,6 +287,7 @@ impl Default for Settings {
             player_button: true,
             fill_forms: true,
             offer_save: true,
+            download_dir: String::new(),
             sync_on: false,
             sync_folder: String::new(),
             ask_default: true,
@@ -413,6 +416,7 @@ pub fn load() -> Settings {
             "offer_save" => s.offer_save = v != "0",
             "sync_on" => s.sync_on = v != "0",
             "sync_folder" => s.sync_folder = v.to_string(),
+            "download_dir" => s.download_dir = v.to_string(),
             "ask_default" => s.ask_default = v != "0",
             "row_tabs" => s.row_tabs = clamp_row(v.parse().unwrap_or(ROW_TABS.1), ROW_TABS),
             "row_nav" => s.row_nav = clamp_row(v.parse().unwrap_or(ROW_NAV.1), ROW_NAV),
@@ -493,6 +497,7 @@ pub fn save(s: &Settings) {
     out.push_str(&format!("dl_button={}\n", s.dl_button as u8));
     out.push_str(&format!("player_button={}\nfill_forms={}\noffer_save={}\n", s.player_button as u8, s.fill_forms as u8, s.offer_save as u8));
     out.push_str(&format!("sync_on={}\nsync_folder={}\n", s.sync_on as u8, s.sync_folder));
+    out.push_str(&format!("download_dir={}\n", s.download_dir));
     out.push_str(&format!("ask_default={}\n", s.ask_default as u8));
     out.push_str(&format!("row_tabs={}\nrow_nav={}\nrow_saved={}\n", s.row_tabs, s.row_nav, s.row_saved));
     out.push_str(&format!("lock_sizes={}\n", s.lock_sizes as u8));

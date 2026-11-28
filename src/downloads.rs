@@ -447,8 +447,51 @@ fn open_folder() {
     let dir = with(|s| s.list.iter().rev().find(|d| !d.path.is_empty()).map(|d| d.path.clone()))
         .and_then(|p| std::path::Path::new(&p).parent().map(|x| x.to_path_buf()))
         .filter(|p| p.exists())
-        .unwrap_or_else(|| std::path::PathBuf::from(std::env::var("USERPROFILE").unwrap_or_default()).join("Downloads"));
+        .unwrap_or_else(folder);
     util::open_in_explorer(&dir);
+}
+
+/// Where downloads go: Settings -> Privacy -> Download folder, else Windows' Downloads.
+pub fn folder() -> std::path::PathBuf {
+    let custom = app::with(|s| s.settings.download_dir.clone()).unwrap_or_default();
+    let d = if !custom.is_empty() && std::path::Path::new(&custom).is_dir() {
+        std::path::PathBuf::from(custom)
+    } else {
+        std::path::PathBuf::from(std::env::var("USERPROFILE").unwrap_or_default()).join("Downloads")
+    };
+    let _ = std::fs::create_dir_all(&d);
+    d
+}
+
+/// The engine saves new downloads in that folder (each profile: normal, incognito).
+pub fn apply_folder(wv: &ICoreWebView2) {
+    let dir = folder();
+    unsafe {
+        if let Ok(p) = windows::core::Interface::cast::<ICoreWebView2_13>(wv).and_then(|w| w.Profile()) {
+            let _ = p.SetDefaultDownloadFolderPath(&HSTRING::from(dir.as_os_str()));
+        }
+    }
+}
+
+/// Settings -> Download folder -> Change... (or Default).
+pub fn choose_folder(reset: bool) {
+    let new = if reset {
+        String::new()
+    } else {
+        match crate::extensions::pick_folder_titled("Folder for downloads") {
+            Some(p) => p.display().to_string(),
+            None => return,
+        }
+    };
+    app::with(|s| {
+        s.settings.download_dir = new;
+        crate::settings::save(&s.settings);
+    });
+    let wvs = app::with(|s| s.tabs.iter().filter_map(|t| t.webview.clone()).collect::<Vec<_>>()).unwrap_or_default();
+    for w in &wvs {
+        apply_folder(w);
+    }
+    crate::settings_page::broadcast();
 }
 
 /// One action on one download.

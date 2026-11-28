@@ -42,7 +42,7 @@
   "Duotone": "Двухцветные",
   "Interface scale": "Масштаб интерфейса",
   "Size of tabs, address bar, saved tabs, menus and dialogs. Web pages keep their own zoom (Ctrl + / -)": "Размер вкладок, адресной строки, сохранённых вкладок, меню и диалогов. Веб-страницы сохраняют свой масштаб (Ctrl + / -)",
-  "Position": "Расположение",
+  "Position": "Позиция",
   "Everything at": "Всё",
   "Puts tabs, address bar and saved tabs at one place. Below you can place each of them on its own": "Размещает вкладки, адресную строку и сохранённые вкладки в одном месте. Ниже можно расположить каждую отдельно",
   "Top": "Сверху",
@@ -388,7 +388,15 @@
   "Getting the video tools: FFmpeg": "Загрузка инструментов для видео: FFmpeg",
   "Unpacking FFmpeg": "Распаковка FFmpeg",
   "Updating yt-dlp": "Обновление yt-dlp",
-  "Cancelling...": "Отмена..."
+  "Cancelling...": "Отмена...",
+  "Pick a colour from the screen": "Взять цвет с экрана",
+  "Hue": "Тон",
+  "dark theme": "тёмная тема",
+  "light theme": "светлая тема",
+  "Download folder": "Папка загрузок",
+  "Files, saved videos and MP3s go here": "Сюда сохраняются файлы, видео и MP3",
+  "Default": "По умолчанию",
+  "Change...": "Изменить..."
  },
  "de": {
   "Settings": "Einstellungen",
@@ -772,7 +780,15 @@
   "Getting the video tools: FFmpeg": "Video-Werkzeuge werden geholt: FFmpeg",
   "Unpacking FFmpeg": "FFmpeg wird entpackt",
   "Updating yt-dlp": "yt-dlp wird aktualisiert",
-  "Cancelling...": "Wird abgebrochen..."
+  "Cancelling...": "Wird abgebrochen...",
+  "Pick a colour from the screen": "Farbe vom Bildschirm aufnehmen",
+  "Hue": "Farbton",
+  "dark theme": "dunkles Design",
+  "light theme": "helles Design",
+  "Download folder": "Download-Ordner",
+  "Files, saved videos and MP3s go here": "Dateien, gespeicherte Videos und MP3s landen hier",
+  "Default": "Standard",
+  "Change...": "Ändern..."
  },
  "es": {
   "Settings": "Ajustes",
@@ -1156,7 +1172,15 @@
   "Getting the video tools: FFmpeg": "Obteniendo las herramientas de vídeo: FFmpeg",
   "Unpacking FFmpeg": "Descomprimiendo FFmpeg",
   "Updating yt-dlp": "Actualizando yt-dlp",
-  "Cancelling...": "Cancelando..."
+  "Cancelling...": "Cancelando...",
+  "Pick a colour from the screen": "Tomar un color de la pantalla",
+  "Hue": "Tono",
+  "dark theme": "tema oscuro",
+  "light theme": "tema claro",
+  "Download folder": "Carpeta de descargas",
+  "Files, saved videos and MP3s go here": "Aquí se guardan los archivos, vídeos y MP3",
+  "Default": "Predeterminada",
+  "Change...": "Cambiar..."
  },
  "zh": {
   "Settings": "设置",
@@ -1194,7 +1218,7 @@
   "Duotone": "双色",
   "Interface scale": "界面缩放",
   "Size of tabs, address bar, saved tabs, menus and dialogs. Web pages keep their own zoom (Ctrl + / -)": "标签页、地址栏、已保存标签页、菜单和对话框的大小。网页保留各自的缩放（Ctrl + / -）",
-  "Position": "位置",
+  "Position": "播放位置",
   "Everything at": "全部位于",
   "Puts tabs, address bar and saved tabs at one place. Below you can place each of them on its own": "将标签页、地址栏和已保存标签页放在同一位置。下面可以分别放置",
   "Top": "顶部",
@@ -1540,6 +1564,14 @@
   "Getting the video tools: FFmpeg": "正在获取视频工具：FFmpeg",
   "Unpacking FFmpeg": "正在解压 FFmpeg",
   "Updating yt-dlp": "正在更新 yt-dlp",
-  "Cancelling...": "正在取消..."
+  "Cancelling...": "正在取消...",
+  "Pick a colour from the screen": "从屏幕上取色",
+  "Hue": "色相",
+  "dark theme": "深色主题",
+  "light theme": "浅色主题",
+  "Download folder": "下载文件夹",
+  "Files, saved videos and MP3s go here": "文件、保存的视频和 MP3 都存放在这里",
+  "Default": "默认",
+  "Change...": "更改..."
  }
 }

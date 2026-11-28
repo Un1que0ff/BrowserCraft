@@ -176,6 +176,7 @@ pub fn show_popup() {
                 "volume" => set_volume(id, data["value"].as_f64().unwrap_or(100.0).round().clamp(0.0, 100.0) as u8),
                 "mute" => toggle_mute(id),
                 a @ ("toggle" | "next" | "prev" | "back10" | "fwd10") => control(id, a),
+                "seek" => seek(id, data["value"].as_f64().unwrap_or(0.0)),
                 "save_video" => crate::savemedia::save_tab(Some(id), false),
                 "save_mp3" => crate::savemedia::save_tab(Some(id), true),
                 _ => {}
@@ -229,6 +230,14 @@ fn grab_frames() {
                 })),
             );
         }
+    }
+}
+
+/// The player's position slider: jump to `secs` in the video / song.
+pub fn seek(id: u32, secs: f64) {
+    let wv = app::with(|s| s.tab(id).and_then(|t| t.webview.clone())).flatten();
+    if let Some(wv) = wv {
+        exec(&wv, &format!("window.__suppaMedia && window.__suppaMedia('seek', {})", secs.max(0.0)));
     }
 }
 

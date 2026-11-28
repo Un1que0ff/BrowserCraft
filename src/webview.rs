@@ -255,6 +255,7 @@ fn setup(id: u32, controller: ICoreWebView2Controller) {
         }
     }
     extensions::on_webview_ready(&wv);
+    crate::downloads::apply_folder(&wv);
 }
 
 fn add_cookie_script(id: u32, wv: &ICoreWebView2) {

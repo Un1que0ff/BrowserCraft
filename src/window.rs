@@ -524,6 +524,8 @@ pub fn command(id: u16) {
         CMD_DL_CHANGED => crate::downloads::notify(),
         CMD_DL_POLL => crate::downloads::poll(),
         CMD_DL_EXT => crate::downloads::apply_external(),
+        CMD_DL_FOLDER => crate::downloads::choose_folder(false),
+        CMD_DL_FOLDER_RESET => crate::downloads::choose_folder(true),
         CMD_CHECK_UPDATE => crate::updater::check(true),
         CMD_INSTALL_UPDATE => crate::updater::install(),
         CMD_WHATS_NEW => crate::updater::whats_new(),

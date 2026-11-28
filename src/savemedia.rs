@@ -33,9 +33,7 @@ fn ffmpeg() -> PathBuf {
 }
 
 fn downloads_dir() -> PathBuf {
-    let d = PathBuf::from(std::env::var("USERPROFILE").unwrap_or_default()).join("Downloads");
-    let _ = std::fs::create_dir_all(&d);
-    d
+    crate::downloads::folder()
 }
 
 fn report(title: &str, text: &str) {
