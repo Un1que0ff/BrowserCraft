@@ -458,7 +458,7 @@ fn on_message(json: &str) {
     let num = |k: &str| v.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0);
     match v.get("cmd").and_then(|c| c.as_str()).unwrap_or("") {
         "ready" => page_ready(),
-        "size" => place(num("w"), num("h")),
+        "size" => place(num("w"), num("h"), num("dpr"), num("iw")),
         "pick" => finish(Some(num("id") as i64), true),
         "close" => finish(None, true),
         "act" => {
@@ -488,7 +488,7 @@ fn on_message(json: &str) {
 }
 
 /// Positions the popup for content of w x h CSS pixels and shows it.
-fn place(wc: f64, hc: f64) {
+fn place(wc: f64, hc: f64, dpr: f64, inner_w: f64) {
     let Some((hwnd, mut anchor, right, ctrl, open, was_visible, center)) =
         with(|p| (p.hwnd, p.anchor, p.right, p.controller.clone(), p.on_pick.is_some(), p.visible, p.center))
     else {
@@ -498,8 +498,21 @@ fn place(wc: f64, hc: f64) {
         return;
     }
     let (dpi, zoom) = app::with(|s| (s.dpi as f64, ui::zoom(s))).unwrap_or((96.0, 1.0));
-    // DPI x interface scale (the menu page is zoomed by the same factor).
-    let scale = dpi / 96.0 * zoom;
+    // The page says how many screen pixels one of its CSS pixels is (monitor
+    // scale, interface scale, Windows text size). Without that: DPI x interface scale.
+    let guess = dpi / 96.0 * zoom;
+    let mut scale = if dpr > 0.25 && dpr < 8.0 { dpr.max(guess) } else { guess };
+    // Best: measured. The window's real width in pixels / the page's width in
+    // CSS px (it fills the window) = exactly what one CSS px is on screen.
+    unsafe {
+        let mut rc = RECT::default();
+        if was_visible && GetClientRect(hwnd, &mut rc).is_ok() && rc.right >= 40 && inner_w >= 20.0 {
+            let measured = rc.right as f64 / inner_w;
+            if measured > 0.25 && measured < 8.0 {
+                scale = measured;
+            }
+        }
+    }
     unsafe {
         let mon = MonitorFromPoint(anchor, MONITOR_DEFAULTTONEAREST);
         let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
