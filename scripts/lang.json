@@ -430,7 +430,20 @@
   "Made by Un1que0ff": "Автор — Un1que0ff",
   "Ideas and problems": "Идеи и проблемы",
   "Opens GitHub with a short form (you need a GitHub account)": "Открывает GitHub с короткой формой (нужен аккаунт GitHub)",
-  "Segoe UI (default)": "Segoe UI (по умолчанию)"
+  "Segoe UI (default)": "Segoe UI (по умолчанию)",
+  "Notifications": "Уведомления",
+  "Once a day Suppa asks GitHub for the newest version (only the version number is read; nothing about you is sent). Suppa updates itself with one click": "Раз в день Suppa спрашивает GitHub о новой версии (читается только номер версии, о вас ничего не отправляется). Suppa обновляется одним нажатием",
+  "Restarts Suppa and loads changes from the scripts folder; rebuilds Suppa if the Rust code changed": "Перезапускает Suppa и загружает изменения из папки scripts; пересобирает Suppa, если изменился код Rust",
+  "Translate selection": "Перевести выделенное",
+  "Show notifications?": "Показывать уведомления?",
+  "{} wants to show notifications.": "{} хочет показывать уведомления.",
+  "Allow": "Разрешить",
+  "Block": "Блокировать",
+  "This copy of Suppa cannot update itself. Download the new version?": "Эта копия Suppa не может обновиться сама. Скачать новую версию?",
+  "The update could not be installed": "Не удалось установить обновление",
+  "Downloading the update…": "Загрузка обновления…",
+  "The page was not translated": "Страница не переведена",
+  "Google Translate did not answer. Check your internet connection and try again.": "Google Переводчик не ответил. Проверьте подключение к интернету и попробуйте снова."
  },
  "de": {
   "Settings": "Einstellungen",
@@ -856,7 +869,20 @@
   "Made by Un1que0ff": "Von Un1que0ff",
   "Ideas and problems": "Ideen und Probleme",
   "Opens GitHub with a short form (you need a GitHub account)": "Öffnet GitHub mit einem kurzen Formular (ein GitHub-Konto wird benötigt)",
-  "Segoe UI (default)": "Segoe UI (Standard)"
+  "Segoe UI (default)": "Segoe UI (Standard)",
+  "Notifications": "Benachrichtigungen",
+  "Once a day Suppa asks GitHub for the newest version (only the version number is read; nothing about you is sent). Suppa updates itself with one click": "Einmal am Tag fragt Suppa GitHub nach der neuesten Version (nur die Versionsnummer wird gelesen, nichts über dich gesendet). Suppa aktualisiert sich mit einem Klick",
+  "Restarts Suppa and loads changes from the scripts folder; rebuilds Suppa if the Rust code changed": "Startet Suppa neu und lädt Änderungen aus dem Ordner scripts; baut Suppa neu, wenn sich der Rust-Code geändert hat",
+  "Translate selection": "Auswahl übersetzen",
+  "Show notifications?": "Benachrichtigungen anzeigen?",
+  "{} wants to show notifications.": "{} möchte Benachrichtigungen anzeigen.",
+  "Allow": "Erlauben",
+  "Block": "Blockieren",
+  "This copy of Suppa cannot update itself. Download the new version?": "Diese Kopie von Suppa kann sich nicht selbst aktualisieren. Neue Version herunterladen?",
+  "The update could not be installed": "Das Update konnte nicht installiert werden",
+  "Downloading the update…": "Update wird heruntergeladen…",
+  "The page was not translated": "Die Seite wurde nicht übersetzt",
+  "Google Translate did not answer. Check your internet connection and try again.": "Google Übersetzer hat nicht geantwortet. Prüfe deine Internetverbindung und versuche es erneut."
  },
  "es": {
   "Settings": "Ajustes",
@@ -1282,7 +1308,20 @@
   "Made by Un1que0ff": "Hecho por Un1que0ff",
   "Ideas and problems": "Ideas y problemas",
   "Opens GitHub with a short form (you need a GitHub account)": "Abre GitHub con un formulario corto (necesitas una cuenta de GitHub)",
-  "Segoe UI (default)": "Segoe UI (predeterminada)"
+  "Segoe UI (default)": "Segoe UI (predeterminada)",
+  "Notifications": "Notificaciones",
+  "Once a day Suppa asks GitHub for the newest version (only the version number is read; nothing about you is sent). Suppa updates itself with one click": "Una vez al día Suppa pregunta a GitHub por la versión más reciente (solo se lee el número de versión; no se envía nada sobre ti). Suppa se actualiza con un clic",
+  "Restarts Suppa and loads changes from the scripts folder; rebuilds Suppa if the Rust code changed": "Reinicia Suppa y carga los cambios de la carpeta scripts; recompila Suppa si cambió el código Rust",
+  "Translate selection": "Traducir la selección",
+  "Show notifications?": "¿Mostrar notificaciones?",
+  "{} wants to show notifications.": "{} quiere mostrar notificaciones.",
+  "Allow": "Permitir",
+  "Block": "Bloquear",
+  "This copy of Suppa cannot update itself. Download the new version?": "Esta copia de Suppa no puede actualizarse sola. ¿Descargar la nueva versión?",
+  "The update could not be installed": "No se pudo instalar la actualización",
+  "Downloading the update…": "Descargando la actualización…",
+  "The page was not translated": "La página no se tradujo",
+  "Google Translate did not answer. Check your internet connection and try again.": "Google Traductor no respondió. Comprueba tu conexión a internet e inténtalo de nuevo."
  },
  "zh": {
   "Settings": "设置",
@@ -1708,6 +1747,19 @@
   "Made by Un1que0ff": "由 Un1que0ff 制作",
   "Ideas and problems": "想法和问题",
   "Opens GitHub with a short form (you need a GitHub account)": "打开 GitHub 上的简短表单（需要 GitHub 账户）",
-  "Segoe UI (default)": "Segoe UI（默认）"
+  "Segoe UI (default)": "Segoe UI（默认）",
+  "Notifications": "通知",
+  "Once a day Suppa asks GitHub for the newest version (only the version number is read; nothing about you is sent). Suppa updates itself with one click": "Suppa 每天向 GitHub 查询一次最新版本（只读取版本号，不发送任何关于你的信息）。Suppa 一键即可更新",
+  "Restarts Suppa and loads changes from the scripts folder; rebuilds Suppa if the Rust code changed": "重启 Suppa 并加载 scripts 文件夹中的更改；如果 Rust 代码有变化则重新构建 Suppa",
+  "Translate selection": "翻译所选内容",
+  "Show notifications?": "显示通知？",
+  "{} wants to show notifications.": "{} 想要显示通知。",
+  "Allow": "允许",
+  "Block": "阻止",
+  "This copy of Suppa cannot update itself. Download the new version?": "此 Suppa 副本无法自行更新。要下载新版本吗？",
+  "The update could not be installed": "无法安装更新",
+  "Downloading the update…": "正在下载更新…",
+  "The page was not translated": "页面未翻译",
+  "Google Translate did not answer. Check your internet connection and try again.": "Google 翻译没有响应。请检查网络连接后重试。"
  }
 }

@@ -16,6 +16,7 @@ fn dict() -> &'static serde_json::Value {
 }
 
 /// The Windows display language, if Suppa has it.
+#[cfg(windows)]
 pub fn windows_lang() -> &'static str {
     let id = unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() };
     match id & 0x3ff {
@@ -25,6 +26,26 @@ pub fn windows_lang() -> &'static str {
         0x04 => "zh",
         _ => "en",
     }
+}
+
+/// Linux: the desktop's language (LANGUAGE / LC_ALL / LC_MESSAGES / LANG), if Suppa has it.
+#[cfg(not(windows))]
+pub fn windows_lang() -> &'static str {
+    for var in ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"] {
+        let v = std::env::var(var).unwrap_or_default();
+        let first = v.split(':').next().unwrap_or("").to_ascii_lowercase();
+        if first.is_empty() || first == "c" || first.starts_with("c.") || first == "posix" {
+            continue;
+        }
+        return match first.get(..2).unwrap_or("") {
+            "ru" => "ru",
+            "de" => "de",
+            "es" => "es",
+            "zh" => "zh",
+            _ => "en",
+        };
+    }
+    "en"
 }
 
 /// "auto" -> the Windows language; anything unknown -> English.

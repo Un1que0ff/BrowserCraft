@@ -48,6 +48,7 @@ mod media;
 mod notify;
 mod tooltip;
 mod translate;
+mod translate_core;
 mod savemedia;
 mod sync;
 mod vault;

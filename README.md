@@ -25,7 +25,7 @@ Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is al
 - **Strong passwords** - sign-up forms get a generated password like `A%$3G&8^ga12Kq` that Suppa fills in and saves for that site.
 - **Sync and share with Dropbox** (optional) - passwords, addresses and cards in one file encrypted with your passphrase, through the Dropbox app; every PC or person with the same folder and passphrase gets them.
 - **Player and per-tab volume** - a player button next to the downloads shows what plays (album cover from Spotify / Tidal, a small video preview from YouTube) with play / pause, next, and a volume slider for each tab, independent of the Windows volume. Tabs show a speaker you can click to mute.
-- **Translate**: right-click selected text → *Translate*, or ≡ → **Translate page** to translate the whole page in place with Google Translate.
+- **Translate**: right-click selected text → *Translate*, or ≡ → **Translate page** to translate the whole page in place with Google Translate (nothing reloads; press it again for the original).
 - **HTTPS warning, notifications, font and text size**: Suppa warns before opening sites without HTTPS, shows Windows notifications (websites, finished downloads), and lets you choose the interface font and text size (Settings → Appearance → Text).
 - **Save video / Save as MP3** - right-click a video (or a YouTube page) and save it, or just its sound as an MP3.
 - **Keep a tab awake** - tabs you choose never fall asleep in the background.
@@ -252,7 +252,7 @@ It installs for your user only (no root): the program in `~/.local/share/suppa-b
 
 **Build it yourself:** `sh linux/build.sh` installs what is missing (Rust, the WebKitGTK development files), then builds `dist/linux/` with `suppa`, `scripts/` and `install.sh`.
 
-Not in the Linux version (yet): Chrome extensions (WebKitGTK has no extension support), saved passwords and form filling, history and downloads pages, updates, backup and bookmark import, the setup program, freezing background tabs (they are unloaded after the set time instead), and the new features of 0.12 (addresses and payments, player, Save video). On Wayland desktops Suppa runs through XWayland so its menus can be placed exactly.
+Not in the Linux version (yet): Chrome extensions (WebKitGTK has no extension support), saved passwords and form filling (addresses and payments), backup and bookmark import, the setup program (use `install.sh`; updates install themselves), freezing background tabs (they are unloaded after the set time instead) and the interface tint. Everything else is there since 0.14: history, downloads with progress, the player with per-tab volume, Save video / MP3, Translate, the HTTPS warning, desktop notifications, languages, font and text size, and updates from GitHub.
 
 ---
 

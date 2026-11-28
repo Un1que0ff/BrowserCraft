@@ -577,6 +577,7 @@ pub fn command(id: u16) {
         CMD_SYNC_DONE => crate::sync::on_done(),
         CMD_MEDIA_SAVED => crate::savemedia::on_done(),
         CMD_TRANSLATE_PAGE => crate::translate::page(),
+        CMD_TRANSLATE_DONE => crate::translate::on_done(),
         CMD_FEATURE => feedback(false),
         CMD_BUG => feedback(true),
         CMD_DONATE => {

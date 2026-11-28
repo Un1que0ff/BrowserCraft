@@ -42,8 +42,11 @@ pub fn add_scripts(ucm: &UserContentManager, incognito: bool) {
         add(adblock::COLLECTOR_SCRIPT, false, true);
     }
     if cookies {
-        add(crate::scripts::cookie_script(), true, false);
+        let mode = app::with(|s| s.settings.cookie_mode.clone()).unwrap_or_default();
+        add(&format!("window.__suppaCookieMode = {};\n{}", serde_json::Value::from(mode), crate::scripts::cookie_script()), true, false);
     }
+    // Player info and each tab's own volume (every frame: embedded players too).
+    add(&crate::scripts::read_text("media.js"), true, true);
     let _ = incognito; // private tabs run your user scripts too, like on Windows
     for code in crate::scripts::user_scripts() {
         add(&code, false, false);
@@ -96,12 +99,43 @@ fn make_view(id: u32, incognito: bool, related: Option<&WebView>) -> Option<WebV
 fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
     view.connect_title_notify(move |v| {
         let title = v.title().map(|t| t.to_string()).unwrap_or_default();
-        app::with(|s| {
-            if let Some(t) = s.tab_mut(id) {
-                t.title = title;
-            }
-        });
+        let r = app::with(|s| {
+            let t = s.tab_mut(id)?;
+            t.title = title.clone();
+            (!t.incognito).then(|| t.url.clone())
+        })
+        .flatten();
+        if let Some(url) = r {
+            crate::history::set_title(&url, &title);
+        }
         ui::request_sync();
+    });
+    // Sound: the speaker on the tab, the player button.
+    view.connect_is_playing_audio_notify(move |v| crate::media::on_audio(id, v));
+    view.connect_is_muted_notify(move |v| crate::media::on_audio(id, v));
+    // Websites' notifications -> desktop notifications.
+    view.connect_show_notification(move |_, n| {
+        let title = n.title().map(|t| t.to_string()).unwrap_or_default();
+        let body = n.body().map(|t| t.to_string()).unwrap_or_default();
+        crate::notify::show(&title, &body, crate::notify::Click::Tab(id));
+        true
+    });
+    view.connect_permission_request(move |v, req| on_permission(v, req));
+    view.connect_context_menu(move |v, menu, _ev, hit| {
+        context_menu(id, v, menu, hit);
+        false
+    });
+    // https:// tried for an http:// address and it failed: ask (Continue / Close).
+    view.connect_load_failed(move |_, _ev, uri, err| {
+        let cancelled = err.matches(webkit2gtk::NetworkError::Cancelled) || err.matches(webkit2gtk::PolicyError::FrameLoadInterruptedByPolicyChange);
+        if !cancelled {
+            https_failed(id, uri);
+        }
+        false
+    });
+    view.connect_load_failed_with_tls_errors(move |_, uri, _, _| {
+        https_failed(id, uri);
+        false
     });
     view.connect_uri_notify(move |v| {
         let uri = v.uri().map(|u| u.to_string()).unwrap_or_default();
@@ -123,6 +157,7 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
                         t.favicon.clear();
                     }
                 });
+                crate::media::on_load_started(id);
                 // "Allow ads on this site": no blocking rules for that page.
                 if let Some(ucm) = v.user_content_manager() {
                     let on = app::with(|s| s.settings.adblock && !s.settings.is_allowed(&util::host_of(&uri))).unwrap_or(true);
@@ -130,6 +165,11 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
                 }
             }
             LoadEvent::Committed => {
+                // History (normal tabs only).
+                let r = app::with(|s| s.tab(id).filter(|t| !t.incognito).map(|t| t.title.clone())).flatten();
+                if let Some(title) = r {
+                    crate::history::record(&uri, &title);
+                }
                 // Site-specific hiding rules and anti-ad scriptlets.
                 let on = app::with(|s| s.settings.adblock && !s.settings.is_allowed(&util::host_of(&uri))).unwrap_or(false);
                 if on {
@@ -143,8 +183,13 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
                 app::with(|s| {
                     if let Some(t) = s.tab_mut(id) {
                         t.loading = false;
+                        // The https:// try worked.
+                        if t.https_try.is_some() && uri.starts_with("https://") {
+                            t.https_try = None;
+                        }
                     }
                 });
+                crate::media::on_loaded(id, v);
                 // Favicon URL for the tab (the bar loads it itself).
                 if util::is_web_url(&uri) {
                     run_js(v, "window.webkit.messageHandlers.suppa.postMessage(JSON.stringify({t:'suppa-icon',u:(function(){var l=document.querySelector('link[rel~=\"icon\"]');return l&&l.href?l.href:location.origin+'/favicon.ico';})()}));");
@@ -186,8 +231,20 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
         ui::request_sync();
         Some(w)
     });
-    view.connect_decide_policy(move |_v, decision, kind| {
+    view.connect_decide_policy(move |v, decision, kind| {
         match kind {
+            PolicyDecisionType::NavigationAction => {
+                // An http:// address: https:// is tried first, else a warning.
+                if let Some(nav) = decision.downcast_ref::<NavigationPolicyDecision>() {
+                    if let Some(uri) = nav.navigation_action().and_then(|a| a.request()).and_then(|r| r.uri()) {
+                        if insecure_check(id, v, uri.as_str()) {
+                            decision.ignore();
+                            return true;
+                        }
+                    }
+                }
+                false
+            }
             PolicyDecisionType::NewWindowAction => {
                 // Ctrl/middle click on a link: background tab.
                 if let Some(nav) = decision.downcast_ref::<NavigationPolicyDecision>() {
@@ -256,16 +313,44 @@ fn on_page_message(view: &WebView, id: u32, text: &str) {
         crate::settings_page::on_message(view, text);
         return;
     }
+    if let Some(host) = crate::pages::host_of_page(&uri) {
+        crate::pages::on_message(view, &host, text);
+        return;
+    }
+    if let Some(json) = text.strip_prefix("suppa-media:") {
+        crate::media::on_page(id, json);
+        return;
+    }
+    if let Some(name) = text.strip_prefix("suppa-key:") {
+        let cmd = match name {
+            "star" => crate::app::CMD_STAR,
+            "search" => crate::app::CMD_FOCUS_ADDRESS,
+            "mute" => crate::app::CMD_MUTE_TAB,
+            "source" => crate::app::CMD_VIEW_SOURCE,
+            _ => return,
+        };
+        crate::app::post_command(cmd);
+        return;
+    }
+    if let Some(json) = text.strip_prefix("suppa-translate:") {
+        crate::translate::on_message(id, json);
+        return;
+    }
     let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else { return };
     match v.get("t").and_then(|t| t.as_str()) {
         Some("suppa-icon") => {
             let u = v.get("u").and_then(|u| u.as_str()).unwrap_or("").to_string();
             if u.starts_with("http") {
-                app::with(|s| {
-                    if let Some(t) = s.tab_mut(id) {
-                        t.favicon = u;
-                    }
-                });
+                let normal = app::with(|s| {
+                    let t = s.tab_mut(id)?;
+                    t.favicon = u.clone();
+                    Some(!t.incognito)
+                })
+                .flatten()
+                .unwrap_or(false);
+                if normal {
+                    crate::history::learn_icon(&uri, &u);
+                }
                 ui::request_sync();
             }
         }
@@ -537,7 +622,7 @@ pub fn unload_idle() {
         let mut out = Vec::new();
         for (i, t) in s.tabs.iter_mut().enumerate() {
             let idle = t.last_active.elapsed().as_secs() >= minutes * 60;
-            if i != active && idle && !t.incognito && !t.loading {
+            if i != active && idle && !t.incognito && !t.loading && !t.awake && !t.playing() {
                 if let Some(v) = t.view.take() {
                     out.push(v);
                 }
@@ -561,7 +646,7 @@ pub fn unload_all_background() {
         let active = s.active;
         let mut out = Vec::new();
         for (i, t) in s.tabs.iter_mut().enumerate() {
-            if i != active && !t.incognito {
+            if i != active && !t.incognito && !t.playing() {
                 if let Some(v) = t.view.take() {
                     out.push(v);
                 }
@@ -575,4 +660,179 @@ pub fn unload_all_background() {
     .unwrap_or_default();
     drop(views);
     ui::request_sync();
+}
+
+/// Opens one of Suppa's own pages (History, Downloads): an open one is reused.
+pub fn open_internal(url: &str) {
+    let open = app::with(|s| s.tabs.iter().position(|t| t.url.starts_with(url))).flatten();
+    match open {
+        Some(i) => activate(i),
+        None => {
+            new_tab(Some(url.to_string()), true);
+        }
+    }
+}
+
+// ---- sites without HTTPS ---------------------------------------------------------------
+
+thread_local! {
+    /// Sites allowed without HTTPS in this session ("Continue").
+    static HTTP_OK: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// Sites allowed to show notifications in this session.
+    static NOTIFY_OK: std::cell::RefCell<Vec<(String, bool)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The local network and this PC (routers, NAS, dev servers) are not warned about.
+fn is_local(host: &str) -> bool {
+    let h = host.trim_matches(['[', ']']);
+    if h == "localhost" || h.ends_with(".local") || h.ends_with(".lan") || h.ends_with(".home") || !h.contains('.') {
+        return true;
+    }
+    if let Ok(ip) = h.parse::<std::net::IpAddr>() {
+        return match ip {
+            std::net::IpAddr::V4(v) => v.is_private() || v.is_loopback() || v.is_link_local(),
+            std::net::IpAddr::V6(v) => v.is_loopback() || (v.segments()[0] & 0xfe00) == 0xfc00,
+        };
+    }
+    false
+}
+
+/// A navigation to an http:// address: https:// is tried instead. True when
+/// the navigation was replaced (the decision is then ignored).
+fn insecure_check(id: u32, view: &WebView, uri: &str) -> bool {
+    if !uri.starts_with("http://") || !app::with(|s| s.settings.http_warning).unwrap_or(true) {
+        return false;
+    }
+    let host = util::host_of(uri);
+    if is_local(&host) || HTTP_OK.with(|l| l.borrow().contains(&host)) {
+        return false;
+    }
+    // Already tried https:// for this address (it sent us back to http://): ask.
+    let tried = app::with(|s| s.tab(id).and_then(|t| t.https_try.clone())).flatten();
+    if tried.is_some() {
+        app::with(|s| s.tab_mut(id).map(|t| t.https_try = None));
+        let orig = uri.to_string();
+        app::later(move || insecure_warning(id, orig));
+        return true;
+    }
+    app::with(|s| s.tab_mut(id).map(|t| t.https_try = Some(uri.to_string())));
+    let secure = format!("https://{}", &uri["http://".len()..]);
+    let v = view.clone();
+    app::later(move || v.load_uri(&secure));
+    true
+}
+
+/// The https:// try of an http:// address failed: warn now.
+fn https_failed(id: u32, uri: &str) {
+    if !uri.starts_with("https://") {
+        return;
+    }
+    let orig = app::with(|s| {
+        let t = s.tab_mut(id)?;
+        let o = t.https_try.clone()?;
+        (o["http://".len()..] == uri["https://".len()..]).then(|| t.https_try.take()).flatten()
+    })
+    .flatten();
+    if let Some(orig) = orig {
+        app::later(move || insecure_warning(id, orig));
+    }
+}
+
+/// The site has no working HTTPS: Continue (allowed for this session) or Close.
+fn insecure_warning(id: u32, url: String) {
+    let host = util::host_of(&url);
+    let text = crate::i18n::trf(
+        "{} does not use a secure connection (HTTPS). What you send or see there can be read or changed by others on the network. Don't enter passwords or card details there.",
+        &[&host],
+    );
+    crate::popup::confirm("This site is not secure", &text, "Continue", "Close", move |go| {
+        let Some((view, idx)) = app::with(|s| {
+            let i = s.tab_index(id)?;
+            Some((s.tabs.get(i)?.view.clone()?, i))
+        })
+        .flatten() else {
+            return;
+        };
+        if go {
+            HTTP_OK.with(|l| l.borrow_mut().push(host.clone()));
+            view.load_uri(&url);
+        } else if !view.can_go_back() {
+            // Nothing else in this tab: close it.
+            close_tab(idx);
+        }
+    });
+}
+
+// ---- permissions (notifications) ------------------------------------------------------
+
+fn on_permission(view: &WebView, req: &webkit2gtk::PermissionRequest) -> bool {
+    if req.downcast_ref::<webkit2gtk::NotificationPermissionRequest>().is_none() {
+        return false; // the engine's default (camera, location...: denied)
+    }
+    if !crate::notify::enabled() {
+        req.deny();
+        return true;
+    }
+    let host = util::host_of(&view.uri().map(|u| u.to_string()).unwrap_or_default());
+    if let Some(ok) = NOTIFY_OK.with(|l| l.borrow().iter().find(|(h, _)| *h == host).map(|x| x.1)) {
+        if ok { req.allow() } else { req.deny() }
+        return true;
+    }
+    let req = req.clone();
+    let text = crate::i18n::trf("{} wants to show notifications.", &[&host]);
+    crate::popup::confirm("Show notifications?", &text, "Allow", "Block", move |yes| {
+        NOTIFY_OK.with(|l| l.borrow_mut().push((host, yes)));
+        if yes { req.allow() } else { req.deny() }
+    });
+    true
+}
+
+// ---- right-click menu of pages -------------------------------------------------------
+
+fn context_menu(id: u32, view: &WebView, menu: &webkit2gtk::ContextMenu, hit: &webkit2gtk::HitTestResult) {
+    use gtk::gio;
+    use crate::i18n::tr;
+    let add = |name: &str, label: &str, f: Box<dyn Fn()>| {
+        let a = gio::SimpleAction::new(name, None);
+        a.connect_activate(move |_, _| f());
+        menu.append(&webkit2gtk::ContextMenuItem::from_gaction(&a, label, None));
+    };
+    let mut sep = true;
+    let mut separator = || {
+        if sep {
+            menu.append(&webkit2gtk::ContextMenuItem::new_separator());
+            sep = false;
+        }
+    };
+    if hit.context_is_selection() {
+        separator();
+        let v = view.clone();
+        add(
+            "suppa-translate",
+            &tr("Translate selection"),
+            Box::new(move || {
+                v.evaluate_javascript("String(window.getSelection())", None, None, None::<&gtk::gio::Cancellable>, |r| {
+                    let text = r.ok().map(|x| x.to_str().to_string()).unwrap_or_default();
+                    crate::translate::selection(&text);
+                });
+            }),
+        );
+    }
+    let page = view.uri().map(|u| u.to_string()).unwrap_or_default();
+    let src = if hit.context_is_media() { hit.media_uri().map(|u| u.to_string()).unwrap_or_default() } else { String::new() };
+    if hit.context_is_media() || crate::savemedia::is_video_page(&page) {
+        separator();
+        for audio in [false, true] {
+            let (page, src) = (page.clone(), src.clone());
+            add(
+                if audio { "suppa-save-mp3" } else { "suppa-save-video" },
+                &tr(if audio { "Save as MP3" } else { "Save video" }),
+                Box::new(move || {
+                    let (page, src) = (page.clone(), src.clone());
+                    app::later(move || crate::savemedia::save(page, src, audio));
+                }),
+            );
+        }
+    }
+    let _ = id;
 }

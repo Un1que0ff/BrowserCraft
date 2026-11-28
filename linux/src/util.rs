@@ -173,3 +173,73 @@ pub fn mark_start() {
 pub fn since_start_ms() -> u128 {
     START.get_or_init(std::time::Instant::now).elapsed().as_millis()
 }
+
+pub fn url_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Some(v) = std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok()) {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(if b[i] == b'+' { b' ' } else { b[i] });
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// HTTP(S) download with progress, through curl. `progress(got, total)` is
+/// called about three times a second (total 0 = unknown size); it returns false
+/// to stop (the partial file is removed). Writes to "<dest>.part" first, then
+/// renames. Call from a background thread only.
+pub fn download_progress(url: &str, dest: &Path, progress: &mut dyn FnMut(u64, u64) -> bool) -> Result<(), String> {
+    let tmp = PathBuf::from(format!("{}.part", dest.display()));
+    let _ = std::fs::remove_file(&tmp);
+    // The size first (servers that don't tell it: unknown).
+    let total = std::process::Command::new("curl")
+        .args(["-sIL", "--max-time", "20"])
+        .arg(url)
+        .output()
+        .ok()
+        .map(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .lines()
+                .filter_map(|l| {
+                    let (k, v) = l.split_once(':')?;
+                    k.trim().eq_ignore_ascii_case("content-length").then(|| v.trim().parse::<u64>().ok()).flatten()
+                })
+                .last()
+                .unwrap_or(0)
+        })
+        .unwrap_or(0);
+    let mut child = std::process::Command::new("curl")
+        .args(["-fsSL", "--retry", "2", "-o"])
+        .arg(&tmp)
+        .arg(url)
+        .spawn()
+        .map_err(|e| format!("curl did not start: {e}"))?;
+    let status = loop {
+        if let Some(st) = child.try_wait().map_err(|e| e.to_string())? {
+            break st;
+        }
+        let got = std::fs::metadata(&tmp).map(|m| m.len()).unwrap_or(0);
+        if !progress(got, total) {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = std::fs::remove_file(&tmp);
+            return Err("cancelled".into());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
+    };
+    let len = std::fs::metadata(&tmp).map(|m| m.len()).unwrap_or(0);
+    if !status.success() || len == 0 {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(format!("download failed: {url}"));
+    }
+    progress(len, total.max(len));
+    std::fs::rename(&tmp, dest).map_err(|e| e.to_string())
+}

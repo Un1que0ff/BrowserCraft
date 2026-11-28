@@ -131,12 +131,6 @@ pub fn menu_anchor() -> POINT {
     MENU_AT.with(|m| m.get())
 }
 
-/// Screen point under the ≡ button (right edge of the bar) for notices.
-pub fn corner_anchor() -> POINT {
-    let r = app::with(|s| (s.bar.allocated_width(), s.settings.row_tabs + s.settings.row_nav - 4, zoom(&s.settings)));
-    let Some((w, below, z)) = r else { return POINT::default() };
-    bar_to_screen(w as f64 / z - 12.0, below as f64)
-}
 
 // ---- Focus ----------------------------------------------------------------------------
 
@@ -178,6 +172,7 @@ fn command_for(name: &str) -> Option<u16> {
         "reopen" => CMD_REOPEN_TAB,
         "fullscreen" => CMD_FULLSCREEN,
         "downloads" => CMD_DOWNLOADS,
+        "history" => CMD_HISTORY,
         _ => return None,
     })
 }
@@ -198,6 +193,11 @@ fn on_message(json: &str) {
             post_update();
             crate::saved::sync();
             post(json!({ "type": "exts", "items": [] }).to_string());
+            crate::downloads::sync_bar();
+            crate::media::sync_bar();
+            if first {
+                crate::updater::on_ready();
+            }
         }
         "drag" => crate::window::begin_drag(&s_str("edge")),
         "navigate" => tabs::navigate_active(&s_str("text")),
@@ -239,6 +239,14 @@ fn on_message(json: &str) {
             app::with(|s| s.accent = c);
         }
         "tab_menu" => crate::menu::show_tab(num("index") as usize, bar_to_screen(num("x"), num("y"))),
+        "tab_mute" => {
+            if let Some(id) = app::with(|s| s.tabs.get(num("index") as usize).map(|t| t.id)).flatten() {
+                crate::media::toggle_mute(id);
+            }
+        }
+        "tab_volume" => crate::media::volume_popup(num("index") as usize, bar_to_screen(num("x"), num("y"))),
+        "tip" => crate::tooltip::show(&s_str("text"), bar_to_screen(num("x"), num("y"))),
+        "tip_hide" => crate::tooltip::hide(),
         c @ ("saved_open" | "saved_folder" | "saved_menu" | "saved_move" | "saved_rename") => {
             let pt = bar_to_screen(num("x"), num("y"));
             crate::saved::on_message(c, &v, pt);
@@ -247,6 +255,8 @@ fn on_message(json: &str) {
             MENU_AT.with(|m| m.set(bar_to_screen(num("x"), num("y"))));
             match s_str("which").as_str() {
                 "adblock" => crate::menu::show_adblock(),
+                "downloads" => crate::downloads::show_popup(),
+                "player" => crate::media::show_popup(),
                 "extensions" => crate::popup::message("Extensions\nChrome extensions are not available in the Linux version (WebKitGTK does not support them)."),
                 _ => crate::menu::show_main(),
             }
@@ -279,6 +289,9 @@ pub fn push_theme() {
             // Linux: one bar panel (all rows at bar_pos), window buttons stay in it.
             "native_buttons": false,
             "squircle": st.corner_shape == "squircle", "icons": st.icon_pack, "tab_corners": st.tab_corners,
+            "theme": st.theme_name(),
+            "lang": crate::i18n::resolve(&st.language),
+            "font": st.ui_font, "text_size": st.text_size,
         })
         .to_string()
     });
@@ -303,6 +316,52 @@ pub fn system_accent() -> String {
         _ => "#3584e4",
     }
     .to_string()
+}
+
+/// The desktop prefers a dark look (GNOME / GTK colour scheme or a "-dark" GTK theme).
+pub fn system_dark() -> bool {
+    let get = |key: &str| {
+        std::process::Command::new("gsettings")
+            .args(["get", "org.gnome.desktop.interface", key])
+            .output()
+            .ok()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().trim_matches('\'').to_ascii_lowercase())
+            .unwrap_or_default()
+    };
+    let scheme = get("color-scheme");
+    if scheme.contains("dark") {
+        return true;
+    }
+    if scheme.contains("light") {
+        return false;
+    }
+    let theme = get("gtk-theme");
+    if theme.is_empty() {
+        // No GNOME settings: Suppa's own default.
+        return true;
+    }
+    theme.contains("dark")
+}
+
+/// The desktop switched light / dark: Suppa follows when its theme is "System".
+pub fn follow_system_theme() {
+    let changed = app::with(|s| {
+        if !s.settings.theme_system {
+            return false;
+        }
+        let dark = system_dark();
+        if s.settings.dark == dark {
+            return false;
+        }
+        s.settings.set_dark(dark);
+        settings::save(&s.settings);
+        true
+    })
+    .unwrap_or(false);
+    if changed {
+        push_theme();
+        crate::settings_page::broadcast();
+    }
 }
 
 /// Accent setting as the bar understands it: "cycle" or a colour.
@@ -344,7 +403,11 @@ pub fn sync_now() {
                     ""
                 };
                 let fav = if t.incognito || !t.favicon.starts_with("http") { "" } else { t.favicon.as_str() };
-                json!({ "id": t.id, "t": tab_title(t), "s": state, "i": t.incognito, "f": fav, "g": t.group })
+                json!({
+                    "id": t.id, "t": tab_title(t), "s": state, "i": t.incognito, "f": fav, "g": t.group,
+                    // sound: playing / muted / own volume; kept awake
+                    "a": t.audible, "m": t.muted, "v": t.volume, "k": t.awake,
+                })
             })
             .collect();
         let t = s.active_tab();
@@ -387,12 +450,20 @@ pub fn sync_now() {
 }
 
 pub fn tab_title(t: &app::Tab) -> String {
+    // No "https://", "http://" or "www." in tab names (a page without a title
+    // shows its address; some pages use their address as title).
+    let clean = |s: &str| -> String {
+        let s = s.trim();
+        let s = s.strip_prefix("https://").or_else(|| s.strip_prefix("http://")).unwrap_or(s);
+        let s = s.strip_prefix("www.").unwrap_or(s);
+        s.strip_suffix('/').unwrap_or(s).to_string()
+    };
     if !t.title.is_empty() {
-        t.title.clone()
+        clean(&t.title)
     } else if tabs::is_newtab(&t.url) {
-        "New Tab".to_string()
+        crate::i18n::tr("New Tab")
     } else {
-        util::host_of(&t.url)
+        clean(&util::host_of(&t.url))
     }
 }
 

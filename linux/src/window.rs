@@ -10,7 +10,7 @@ use crate::wk::*;
 use webkit2gtk::{WebContext, WebsiteDataManager};
 
 use crate::app::{self, *};
-use crate::popup::{self, Item};
+use crate::popup;
 use crate::{adblock, scripts, settings, tabs, ui, util};
 
 /// What this process was started with.
@@ -23,32 +23,25 @@ pub struct Launch {
 
 // ---- Web contexts (profile) ---------------------------------------------------------------
 
-/// Serves suppa://ui/..., suppa://settings/ and suppa://newtab/ from the scripts folder.
-fn register_scheme(ctx: &WebContext) {
+/// Serves suppa://ui/..., suppa://settings/, suppa://history/, suppa://downloads/
+/// and suppa://newtab/ from the scripts folder (their scripts and lang.json too).
+fn register_scheme(ctx: &WebContext, incognito: bool) {
     ctx.register_uri_scheme("suppa", |req| {
         let uri = req.uri().map(|u| u.to_string()).unwrap_or_default();
         let rest = uri.strip_prefix("suppa://").unwrap_or("");
         let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+        let path = path.split(['?', '#']).next().unwrap_or("");
         let file = match host {
-            "settings" => "settings.html".to_string(),
-            "newtab" => "newtab.html".to_string(),
             "ui" => if path.is_empty() { "ui.html".to_string() } else { path.to_string() },
-            _ => String::new(),
+            // A page's own files (i18n.js, text.js, lang.json): from the scripts folder.
+            h if !path.is_empty() && crate::pages::file_for(h).is_some() => path.to_string(),
+            h => crate::pages::file_for(h).map(str::to_string).unwrap_or_default(),
         };
         let served = scripts::serve(&file).map(|(mime, bytes)| {
             if file != "newtab.html" {
                 return (mime, bytes);
             }
-            // The start page's blanks: search engine and version (no shortcuts
-            // or theme colours on Linux yet).
-            let search = crate::app::with(|s| s.settings.search_base().to_string())
-                .unwrap_or_else(|| crate::settings::SEARCH_ENGINES[0].1.to_string());
-            let html = String::from_utf8_lossy(&bytes)
-                .replace("{{SEARCH}}", &search)
-                .replace("{{VERSION}}", env!("CARGO_PKG_VERSION"))
-                .replace("{{THEME}}", "")
-                .replace("{{SHORTCUTS}}", "[]");
-            (mime, html.into_bytes())
+            (mime, crate::pages::newtab_html(&String::from_utf8_lossy(&bytes)).into_bytes())
         });
         match served {
             Some((mime, bytes)) => {
@@ -66,8 +59,10 @@ fn register_scheme(ctx: &WebContext) {
         // Web pages cannot load Suppa's own pages.
         sm.register_uri_scheme_as_local("suppa");
         sm.register_uri_scheme_as_secure("suppa");
+        // Suppa's pages load their own files (lang.json) with fetch().
+        sm.register_uri_scheme_as_cors_enabled("suppa");
     }
-    ctx.connect_download_started(|_, dl| on_download(dl));
+    ctx.connect_download_started(move |_, dl| crate::downloads::on_started(dl, incognito));
 }
 
 fn main_context() -> WebContext {
@@ -88,7 +83,7 @@ fn main_context() -> WebContext {
     }
     let ctx = WebContext::with_website_data_manager(&dm);
     ctx.set_cache_model(webkit2gtk::CacheModel::WebBrowser);
-    register_scheme(&ctx);
+    register_scheme(&ctx, false);
     ctx
 }
 
@@ -99,7 +94,7 @@ pub fn private_context() -> WebContext {
     }
     let dm = WebsiteDataManager::new_ephemeral();
     let ctx = WebContext::with_website_data_manager(&dm);
-    register_scheme(&ctx);
+    register_scheme(&ctx, true);
     app::with(|s| s.private_ctx = Some(ctx.clone()));
     ctx
 }
@@ -116,7 +111,11 @@ fn lock_file() -> PathBuf {
 
 /// Builds the window and opens the first tabs.
 pub fn build(app_: &gtk::Application, launch: Launch) {
-    let settings = settings::load();
+    let mut settings = settings::load();
+    // Theme "System": the desktop's light / dark.
+    if settings.theme_system {
+        settings.set_dark(ui::system_dark());
+    }
     let crashed = !launch.secondary && lock_file().exists();
     if !launch.secondary {
         let _ = std::fs::write(lock_file(), std::process::id().to_string());
@@ -238,6 +237,11 @@ fn connect_window(window: &gtk::ApplicationWindow) {
     });
     window.connect_focus_in_event(|_, _| {
         crate::saved::reload_if_changed();
+        ui::follow_system_theme();
+        glib::Propagation::Proceed
+    });
+    window.connect_focus_out_event(|_, _| {
+        crate::tooltip::hide();
         glib::Propagation::Proceed
     });
 }
@@ -297,7 +301,9 @@ pub fn set_fullscreen(on: bool) {
 /// Saves everything and closes this window (the program ends with it).
 pub fn close_window() {
     popup::close();
+    crate::tooltip::hide();
     save_session_now();
+    crate::history::save();
     let r = app::with(|s| {
         if !s.secondary {
             let (x, y) = s.window.position();
@@ -418,6 +424,17 @@ fn shortcut(ev: &gdk::EventKey) -> Option<u16> {
         (false, false, false) if is(&k::F12) => CMD_DEVTOOLS,
         (true, true, false) if is(&k::i) || is(&k::I) => CMD_DEVTOOLS,
         (true, false, false) if is(&k::j) => CMD_DOWNLOADS,
+        (true, false, false) if is(&k::h) => CMD_HISTORY,
+        (true, true, false) if is(&k::m) || is(&k::M) => CMD_PLAYER,
+        (true, true, false) if is(&k::b) || is(&k::B) => CMD_TOGGLE_SAVED_BAR,
+        (true, true, false) if is(&k::Page_Up) => CMD_MOVE_TAB_LEFT,
+        (true, true, false) if is(&k::Page_Down) => CMD_MOVE_TAB_RIGHT,
+        (true, true, false) if is(&k::w) || is(&k::W) => CMD_CLOSE_ALL,
+        (true, true, false) if is(&k::Delete) => CMD_CLEAR_DATA,
+        (true, false, false) if is(&k::comma) => CMD_SETTINGS,
+        (false, false, false) if is(&k::F1) => CMD_SHORTCUTS,
+        (false, false, false) if is(&k::F10) => CMD_MENU,
+        (false, false, true) if is(&k::f) || is(&k::e) => CMD_MENU,
         (true, false, false) if is(&k::p) => CMD_PRINT,
         (false, false, false) if is(&k::Escape) && fullscreen => CMD_ESCAPE,
         (false, false, true) if is(&k::Home) => CMD_HOME,
@@ -574,7 +591,63 @@ pub fn command(cmd: u16) {
                 op.run_dialog(w.as_ref());
             }
         }
-        CMD_DOWNLOADS => util::open_path(&util::downloads_dir()),
+        CMD_DOWNLOADS => crate::downloads::open_page(),
+        CMD_DL_POPUP => crate::downloads::show_popup(),
+        CMD_DL_FOLDER => crate::downloads::choose_folder(false),
+        CMD_DL_FOLDER_RESET => crate::downloads::choose_folder(true),
+        CMD_HISTORY => tabs::open_internal(crate::pages::HISTORY_URL),
+        CMD_PLAYER => crate::media::show_popup(),
+        CMD_MUTE_TAB => crate::media::toggle_mute_active(),
+        CMD_KEEP_AWAKE => {
+            app::with(|s| {
+                let a = s.active;
+                if let Some(t) = s.tabs.get_mut(a) {
+                    t.awake = !t.awake;
+                }
+            });
+            ui::request_sync();
+        }
+        CMD_SAVE_VIDEO => crate::savemedia::save_tab(None, false),
+        CMD_SAVE_MP3 => crate::savemedia::save_tab(None, true),
+        CMD_TRANSLATE_PAGE => crate::translate::page(),
+        CMD_CHECK_UPDATE => crate::updater::check(true),
+        CMD_INSTALL_UPDATE => crate::updater::install(),
+        CMD_WHATS_NEW => crate::updater::whats_new(),
+        CMD_SHORTCUTS => crate::menu::show_shortcuts(),
+        CMD_FEATURE => feedback(false),
+        CMD_BUG => feedback(true),
+        CMD_DONATE => {
+            tabs::new_tab(Some("https://www.buymeacoffee.com/Un1que0ff".into()), true);
+        }
+        CMD_STAR => crate::saved::toggle_active(),
+        CMD_TOGGLE_SAVED_BAR => {
+            let on = !app::with(|s| s.settings.show_saved).unwrap_or(true);
+            crate::settings_page::set_saved_bar(on);
+        }
+        CMD_TOGGLE_PLAYER_BTN => {
+            app::with(|s| {
+                s.settings.player_button = !s.settings.player_button;
+                settings::save(&s.settings);
+            });
+            crate::media::sync_bar();
+            crate::settings_page::broadcast();
+        }
+        CMD_MOVE_TAB_LEFT | CMD_MOVE_TAB_RIGHT => {
+            if let Some((a, n)) = app::with(|s| (s.active, s.tabs.len())) {
+                let to = if cmd == CMD_MOVE_TAB_LEFT { a.checked_sub(1) } else { (a + 1 < n).then_some(a + 1) };
+                if let Some(to) = to {
+                    tabs::move_tab(a, to);
+                }
+            }
+        }
+        CMD_CLOSE_ALL => close_window(),
+        CMD_VIEW_SOURCE => {
+            if let Some(url) = app::with(|s| s.active_tab().map(|t| t.url.clone())).flatten() {
+                if util::is_web_url(&url) {
+                    tabs::new_tab(Some(format!("view-source:{url}")), true);
+                }
+            }
+        }
         CMD_SLEEP_NOW => tabs::unload_all_background(),
         CMD_CLEAR_DATA => clear_data(),
         CMD_OPEN_LOG => util::open_path(&util::data_dir().join("suppa.log")),
@@ -598,10 +671,38 @@ pub fn command(cmd: u16) {
     }
 }
 
+/// ≡ -> Help and feedback -> feature request / bug report: a GitHub issue form.
+fn feedback(bug: bool) {
+    let ver = env!("CARGO_PKG_VERSION");
+    let (title, labels, body) = if bug {
+        let os = std::fs::read_to_string("/etc/os-release")
+            .ok()
+            .and_then(|t| t.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=").map(|v| v.trim_matches('"').to_string())))
+            .unwrap_or_else(|| "Linux".into());
+        (
+            "Bug: ",
+            "bug",
+            format!(
+                "**What happened**\n\n\n**What I expected**\n\n\n**Steps to see it**\n1. \n2. \n\n**Screenshot** (if it helps)\n\n---\nSuppa {ver} · {} · {os} ({})",
+                engine_version(),
+                std::env::consts::ARCH
+            ),
+        )
+    } else {
+        ("Feature: ", "enhancement", "**What I would like**\n\n\n**Why it would help**\n\n".to_string())
+    };
+    let url = format!(
+        "https://github.com/Un1que0ff/suppa-browser/issues/new?labels={labels}&title={}&body={}",
+        util::url_encode(title),
+        util::url_encode(&body)
+    );
+    tabs::new_tab(Some(url), true);
+}
+
 fn about() {
     let n = app::with(|s| s.tabs.len()).unwrap_or(0);
     popup::message(&format!(
-        "About Suppa Browser\n\nVersion: {}\nPlatform: Linux ({})\nEngine: {}\nAd blocker: {}\nOpen tabs: {}\nData folder: {}\n\nhttps://github.com/Un1que0ff/suppa-browser",
+        "About Suppa Browser\n\nVersion: {}\nPlatform: Linux ({})\nEngine: {}\nAd blocker: {}\nOpen tabs: {}\nData folder: {}\n\nMade by Un1que0ff\nhttps://github.com/Un1que0ff/suppa-browser",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::ARCH,
         engine_version(),
@@ -664,7 +765,7 @@ fn do_update() {
     }
 }
 
-fn restart() {
+pub fn restart() {
     save_session_now();
     let exe = scripts::exe_path();
     let pid = std::process::id().to_string();
@@ -684,58 +785,6 @@ pub fn wait_for_previous(pid: &str) {
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
-}
-
-// ---- Downloads ------------------------------------------------------------------------------
-
-fn on_download(dl: &webkit2gtk::Download) {
-    dl.connect_decide_destination(|dl, name| {
-        let dir = util::downloads_dir();
-        let name = if name.trim().is_empty() { "download" } else { name };
-        let name: String = name.chars().map(|c| if c == '/' { '_' } else { c }).collect();
-        let mut path = dir.join(&name);
-        let (stem, ext) = match name.rsplit_once('.') {
-            Some((a, b)) if !a.is_empty() => (a.to_string(), format!(".{b}")),
-            _ => (name.clone(), String::new()),
-        };
-        let mut n = 1;
-        while path.exists() {
-            path = dir.join(format!("{stem} ({n}){ext}"));
-            n += 1;
-        }
-        if let Ok(uri) = glib::filename_to_uri(&path, None) {
-            dl.set_destination(&uri);
-        }
-        util::log(&format!("download started: {}", path.display()));
-        true
-    });
-    dl.connect_finished(|dl| {
-        let Some(dest) = dl.destination() else { return };
-        let path = glib::filename_from_uri(&dest).map(|(p, _)| p).unwrap_or_default();
-        let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        if !path.exists() {
-            return; // failed or cancelled
-        }
-        util::log(&format!("download finished: {}", path.display()));
-        let folder = path.parent().map(|p| p.to_path_buf()).unwrap_or_default();
-        popup::show(
-            "download",
-            vec![
-                Item::heading("Download finished"),
-                Item::text(name),
-                Item::new(2, "Close"),
-                Item::new(1, "Open folder").hot(true),
-            ],
-            ui::corner_anchor(),
-            true,
-            move |pick| {
-                if pick == Some(1) {
-                    util::open_path(&folder);
-                }
-            },
-        );
-    });
-    dl.connect_failed(|_, e| util::log(&format!("download failed: {e}")));
 }
 
 // ---- Default browser ----------------------------------------------------------------------
