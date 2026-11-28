@@ -154,3 +154,30 @@ mod tests {
         assert_eq!(&p[1..4], b"PNG");
     }
 }
+
+/// The font families installed on this PC (for Settings -> Appearance -> Font).
+pub fn fonts() -> Vec<String> {
+    use windows::Win32::Foundation::LPARAM;
+    unsafe extern "system" fn each(lf: *const LOGFONTW, _tm: *const TEXTMETRICW, _kind: u32, lp: LPARAM) -> i32 {
+        unsafe {
+            let list = &mut *(lp.0 as *mut Vec<String>);
+            let face = &(*lf).lfFaceName;
+            let name = String::from_utf16_lossy(&face[..face.iter().position(|&c| c == 0).unwrap_or(face.len())]);
+            // "@Font" = the same font turned for vertical writing
+            if !name.is_empty() && !name.starts_with('@') {
+                list.push(name);
+            }
+        }
+        1
+    }
+    let mut list: Vec<String> = Vec::new();
+    unsafe {
+        let dc = GetDC(None);
+        let lf = LOGFONTW { lfCharSet: DEFAULT_CHARSET, ..Default::default() };
+        EnumFontFamiliesExW(dc, &lf, Some(each), LPARAM(&mut list as *mut _ as isize), 0);
+        ReleaseDC(None, dc);
+    }
+    list.sort_by_key(|n| n.to_lowercase());
+    list.dedup();
+    list
+}

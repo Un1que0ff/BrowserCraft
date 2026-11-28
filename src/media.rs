@@ -138,7 +138,7 @@ fn items() -> Vec<Item> {
                     "playing": m["playing"].as_bool().unwrap_or(t.audible),
                     "pos": m["pos"], "dur": m["dur"], "at": m["at"],
                     "video": m["video"].as_bool().unwrap_or(false), "frame": frame,
-                    "next": m["next"], "prev": m["prev"],
+                    "next": m["next"], "prev": m["prev"], "live": m["live"].as_bool().unwrap_or(false),
                     "vol": t.volume, "muted": t.muted, "site": site_of(&t.url), "fav": t.favicon,
                 })
             })
@@ -156,7 +156,7 @@ pub fn show_popup() {
     OPEN.with(|o| o.set(true));
     grab_frames();
     unsafe {
-        let _ = windows::Win32::UI::WindowsAndMessaging::SetTimer(Some(app::hwnd()), TIMER_MEDIA, 1_500, None);
+        let _ = windows::Win32::UI::WindowsAndMessaging::SetTimer(Some(app::hwnd()), TIMER_MEDIA, frame_ms(), None);
     }
     popup::show_cards(
         "player",
@@ -202,6 +202,31 @@ pub fn tick() {
         return;
     }
     grab_frames();
+    // follow the video's frame rate
+    unsafe {
+        let _ = windows::Win32::UI::WindowsAndMessaging::SetTimer(Some(app::hwnd()), TIMER_MEDIA, frame_ms(), None);
+    }
+}
+
+/// Time between preview frames: the playing video's frame rate, at most 30 fps
+/// (25 when it isn't known yet), less for slower videos.
+fn frame_ms() -> u32 {
+    let fps = app::with(|s| {
+        s.tabs
+            .iter()
+            .filter_map(|t| t.media.as_ref())
+            .filter(|m| m["video"].as_bool().unwrap_or(false) && m["playing"].as_bool().unwrap_or(false))
+            .filter_map(|m| m["fps"].as_f64())
+            .fold(0.0f64, f64::max)
+    })
+    .unwrap_or(0.0);
+    let fps = if fps >= 1.0 { fps.min(30.0) } else { 25.0 };
+    (1000.0 / fps).round() as u32
+}
+
+thread_local! {
+    /// Tabs whose frame is being taken right now (no pile-up when a page is slow).
+    static BUSY: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 fn grab_frames() {
@@ -215,21 +240,28 @@ fn grab_frames() {
     })
     .unwrap_or_default();
     for (id, wv) in list {
+        if BUSY.with(|b| b.borrow().contains(&id)) {
+            continue;
+        }
+        BUSY.with(|b| b.borrow_mut().push(id));
         unsafe {
             let _ = wv.ExecuteScript(
                 &HSTRING::from("window.__suppaMedia ? window.__suppaMedia('frame') : ''"),
                 &ExecuteScriptCompletedHandler::create(Box::new(move |res, json| {
+                    BUSY.with(|b| b.borrow_mut().retain(|x| *x != id));
                     if res.is_ok() {
                         let url = serde_json::from_str::<String>(&json).unwrap_or_default();
                         if url.starts_with("data:image/") {
                             let changed = FRAMES.with(|f| {
                                 let mut f = f.borrow_mut();
+                                let same = f.iter().any(|(i, u)| *i == id && *u == url);
                                 f.retain(|(i, _)| *i != id);
-                                f.push((id, url));
-                                true
+                                f.push((id, url.clone()));
+                                !same
                             });
+                            // Only the picture changes (not the whole player).
                             if changed && OPEN.with(|o| o.get()) && popup::open_key() == "player" {
-                                popup::refresh(items());
+                                popup::send(serde_json::json!({ "type": "frame", "tab": id, "src": url }).to_string());
                             }
                         }
                     }

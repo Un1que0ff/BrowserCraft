@@ -119,6 +119,25 @@
   }
 
   let force = false;   // the next report goes out even if only the position changed
+  // The video's frame rate (for the player's preview: as smooth as the video,
+  // at most 30 fps). Measured from the frames the video really shows.
+  let fps = 0, fpsEl = null;
+  function watchFps(v) {
+    if (fpsEl === v || !v.requestVideoFrameCallback) return;
+    fpsEl = v;
+    let last = null;
+    const tick = (now, md) => {
+      if (fpsEl !== v) return;
+      if (last && md.mediaTime - last.mediaTime > 1) {
+        const f = (md.presentedFrames - last.presentedFrames) / (md.mediaTime - last.mediaTime);
+        const r = Math.round(Math.min(60, Math.max(1, f)));
+        if (r !== fps) { fps = r; report(); }
+        last = md;
+      } else if (!last || md.mediaTime < last.mediaTime) last = md;
+      v.requestVideoFrameCallback(tick);
+    };
+    v.requestVideoFrameCallback(tick);
+  }
   function report(e) {
     if (!top) return;
     if (e && e.type && e.type !== 'timeupdate') force = true;
@@ -137,6 +156,11 @@
       art = best && /^https?:/.test(best.src) ? best.src : '';
     }
     const playing = el ? !el.paused && !el.ended : ms && ms.playbackState === 'playing';
+    // A live stream (YouTube live, Twitch...): no end, or a "duration" of days.
+    const badge = document.querySelector('.ytp-live-badge');
+    const live = !!el && (!isFinite(el.duration) || el.duration > 86400)
+      || !!(badge && badge.offsetParent && !badge.hasAttribute('disabled') && /ytp-live/.test(document.querySelector('#movie_player') ? document.querySelector('#movie_player').className : ''));
+    if (el && el.tagName === 'VIDEO') watchFps(el);
     const info = {
       has,
       title: meta && meta.title || '',
@@ -148,6 +172,8 @@
       pos: el && isFinite(el.currentTime) ? el.currentTime : 0,
       dur: el && isFinite(el.duration) ? el.duration : 0,
       next: !!handlers.nexttrack || !!document.querySelector('.ytp-next-button'),
+      live,
+      fps,
       prev: !!handlers.previoustrack,
     };
     const key = JSON.stringify(Object.assign({}, info, { pos: 0 }));
@@ -193,10 +219,10 @@
         if (!el || el.tagName !== 'VIDEO' || !el.videoWidth) return '';
         try {
           const c = document.createElement('canvas');
-          c.width = 240;
-          c.height = Math.round(240 * el.videoHeight / el.videoWidth);
+          c.width = 320;
+          c.height = Math.round(320 * el.videoHeight / el.videoWidth);
           c.getContext('2d').drawImage(el, 0, 0, c.width, c.height);
-          return c.toDataURL('image/jpeg', 0.7);
+          return c.toDataURL('image/jpeg', 0.72);
         } catch (e) { return ''; }
       }
     }

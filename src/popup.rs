@@ -39,6 +39,11 @@ pub struct Item {
     pub para: bool,
     /// Custom content drawn by menu.html instead of a plain row (the player card).
     pub extra: serde_json::Value,
+    /// A line icon from menu.html's GLYPHS (drawn in the theme's text colour).
+    pub glyph: String,
+    /// Small icon buttons at the end of the row: (id, glyph, title). A click
+    /// sends {btn: id} to the popup's on_act and leaves the popup open.
+    pub buttons: Vec<(i64, String, String)>,
 }
 
 impl Item {
@@ -78,6 +83,14 @@ impl Item {
         self.icon = i.to_string();
         self
     }
+    pub fn button(mut self, id: i64, glyph: &str, title: &str) -> Self {
+        self.buttons.push((id, glyph.to_string(), title.to_string()));
+        self
+    }
+    pub fn glyph(mut self, g: &str) -> Self {
+        self.glyph = g.to_string();
+        self
+    }
     pub fn hot(mut self, h: bool) -> Self {
         self.hot = h;
         self
@@ -98,7 +111,8 @@ impl Item {
         serde_json::json!({
             "id": self.id, "l": self.label, "k": self.key, "i": self.icon,
             "c": self.checked, "e": self.enabled, "s": self.sep, "h": self.hot, "d": self.drag,
-            "H": self.heading, "P": self.para, "x": self.extra,
+            "H": self.heading, "P": self.para, "x": self.extra, "g": self.glyph,
+            "b": self.buttons.iter().map(|(id, g, t)| serde_json::json!({ "id": id, "g": g, "t": t })).collect::<Vec<_>>(),
             "sub": self.sub.iter().map(Item::json).collect::<Vec<_>>(),
             "ctx": self.ctx.iter().map(Item::json).collect::<Vec<_>>(),
         })
@@ -137,9 +151,11 @@ struct Popup {
     hidden: Option<(String, Instant)>,
     /// Checks of the shown window against its content (see verify_fit).
     fit_tries: u32,
-    /// What those checks had to add (px, width / height), applied to every
-    /// later placement so the window doesn't shrink back and flicker.
-    fix: (i32, i32),
+    /// What those checks had to change (px, width / height), per kind of popup
+    /// (player, main menu, ...), applied to later placements of the same kind so
+    /// the window doesn't jump back and flicker. Kept per kind: the player's
+    /// correction made ordinary menus too tall (empty space at the bottom).
+    fix: std::collections::HashMap<String, (i32, i32)>,
 }
 
 thread_local! {
@@ -252,6 +268,11 @@ fn setup(c: ICoreWebView2Controller) {
     });
 }
 
+/// A message to the open menu page (e.g. a new video frame for the player).
+pub fn send(json: String) {
+    post(json);
+}
+
 fn post(json: String) {
     if let Some(Some(wv)) = with(|p| p.webview.clone()) {
         unsafe {
@@ -332,6 +353,7 @@ pub fn open_key() -> String {
 }
 
 fn show_ex(key: &str, items: Vec<Item>, anchor: POINT, right: bool, on_pick: PickFn, on_reorder: Option<ReorderFn>) {
+    crate::tooltip::hide();
     let recently = with(|p| matches!(&p.hidden, Some((k, t)) if k == key && t.elapsed().as_millis() < 350)).unwrap_or(false);
     if recently {
         with(|p| p.hidden = None);
@@ -364,6 +386,8 @@ fn show_ex(key: &str, items: Vec<Item>, anchor: POINT, right: bool, on_pick: Pic
         "colors": app::with(|s| ui::colors_json(&s.settings)).unwrap_or_default(),
         "on_accent": app::with(|s| s.settings.on_accent.clone()).unwrap_or_default(),
         "lang": crate::i18n::lang(),
+        "font": app::with(|s| s.settings.ui_font.clone()).unwrap_or_default(),
+        "text_size": app::with(|s| s.settings.text_size).unwrap_or(100),
     })
     .to_string();
     let ready = with(|p| {
@@ -526,7 +550,7 @@ fn place(wc: f64, hc: f64, dpr: f64, inner_w: f64) {
         let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
         let _ = GetMonitorInfoW(mon, &mut mi);
         let wa = mi.rcWork;
-        let fix = with(|p| p.fix).unwrap_or((0, 0));
+        let fix = with(|p| p.fix.get(&p.key).copied().unwrap_or((0, 0))).unwrap_or((0, 0));
         let w = ((wc * scale).ceil() as i32 + fix.0).min(wa.right - wa.left);
         let h = ((hc * scale).ceil() as i32 + fix.1).min(wa.bottom - wa.top);
         if center {
@@ -655,19 +679,23 @@ fn grow_to_fit(hwnd: HWND, w: f64, h: f64, iw: f64, ih: f64) {
         let (sx, sy) = (cw as f64 / iw, ch as f64 / ih);
         let need_w = (w * sx).ceil() as i32;
         let need_h = (h * sy).ceil() as i32;
-        if need_w <= cw + 1 && need_h <= ch + 1 {
-            return; // fits
+        // Fits, without more than 2 px left over.
+        if need_w <= cw + 1 && need_h <= ch + 1 && need_h >= ch - 2 {
+            return;
         }
         let mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
         let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
         let _ = GetMonitorInfoW(mon, &mut mi);
         let wa = mi.rcWork;
+        // Wider if needed (never narrower: wrapped text would change the height),
+        // and exactly as tall as the content.
         let nw = need_w.max(cw).min(wa.right - wa.left);
-        let nh = need_h.max(ch).min(wa.bottom - wa.top);
-        // Remember it for the next placements (at most a quarter of the size).
+        let nh = need_h.max(40).min(wa.bottom - wa.top);
+        // Remember it for the next placements of this kind (within a quarter of the size).
         with(|p| {
-            p.fix.0 = (p.fix.0 + nw - cw).clamp(0, nw / 4);
-            p.fix.1 = (p.fix.1 + nh - ch).clamp(0, nh / 4);
+            let e = p.fix.entry(p.key.clone()).or_insert((0, 0));
+            e.0 = (e.0 + nw - cw).clamp(-nw / 4, nw / 4);
+            e.1 = (e.1 + nh - ch).clamp(-nh / 4, nh / 4);
         });
         let x = wr.left.clamp(wa.left, (wa.right - nw).max(wa.left));
         let mut y = wr.top;

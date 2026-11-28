@@ -367,6 +367,8 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                     tabs::save_session_now();
                 } else if wp.0 == TIMER_SLEEP {
                     sleeper::tick(false);
+                } else if wp.0 == crate::notify::TIMER_TRAY {
+                    crate::notify::remove();
                 } else if wp.0 == TIMER_MEDIA {
                     crate::media::tick();
                 } else if wp.0 == TIMER_SYNC {
@@ -397,6 +399,10 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                     }
                 }
                 DefWindowProcW(hwnd, msg, wp, lp)
+            }
+            WM_APP_TRAY => {
+                crate::notify::on_tray(wp, lp);
+                LRESULT(0)
             }
             WM_APP_LATER => {
                 app::run_later();
@@ -570,6 +576,12 @@ pub fn command(id: u16) {
         CMD_SHORTCUTS => menu::show_shortcuts(),
         CMD_SYNC_DONE => crate::sync::on_done(),
         CMD_MEDIA_SAVED => crate::savemedia::on_done(),
+        CMD_TRANSLATE_PAGE => crate::translate::page(),
+        CMD_FEATURE => feedback(false),
+        CMD_BUG => feedback(true),
+        CMD_DONATE => {
+            tabs::new_tab(Some("https://www.buymeacoffee.com/Un1que0ff".into()), true);
+        }
         CMD_PLAYER_POPUP => crate::media::show_popup(),
         CMD_SAVE_VIDEO => crate::savemedia::save_tab(None, false),
         CMD_SAVE_MP3 => crate::savemedia::save_tab(None, true),
@@ -749,7 +761,7 @@ fn about() {
     util::info(
         hwnd,
         &format!(
-            "About Suppa Browser\n\nVersion: {}\nPlatform: Windows (64-bit)\nEngine: Microsoft Edge WebView2 {}\nDisplay scale: {}\nAd blocker: {}\nOpen tabs: {}\nData folder: {}\n\nhttps://github.com/Un1que0ff/suppa-browser",
+            "About Suppa Browser\n\nVersion: {}\nPlatform: Windows (64-bit)\nEngine: Microsoft Edge WebView2 {}\nDisplay scale: {}\nAd blocker: {}\nOpen tabs: {}\nData folder: {}\n\nMade by Un1que0ff\nhttps://github.com/Un1que0ff/suppa-browser",
             env!("CARGO_PKG_VERSION"),
             if ver.is_empty() { "(starting)" } else { &ver },
             display,
@@ -811,7 +823,61 @@ fn restart() {
     }
 }
 
+/// ≡ -> Help and feedback -> "Want a new feature?" / "Report a bug": a new
+/// issue on GitHub, filled in with a template (and, for bugs, the version
+/// and system, nothing else).
+fn feedback(bug: bool) {
+    let ver = env!("CARGO_PKG_VERSION");
+    let engine = app::with(|s| s.browser_version.clone()).unwrap_or_default();
+    let (title, labels, body) = if bug {
+        (
+            "Bug: ",
+            "bug",
+            format!(
+                "**What happened**\n\n\n**What I expected**\n\n\n**Steps to see it**\n1. \n2. \n\n**Screenshot** (if it helps)\n\n---\nSuppa {ver} · WebView2 {engine} · Windows {}",
+                windows_version()
+            ),
+        )
+    } else {
+        ("Feature: ", "enhancement", "**What I would like**\n\n\n**Why it would help**\n\n".to_string())
+    };
+    let url = format!(
+        "https://github.com/Un1que0ff/suppa-browser/issues/new?labels={labels}&title={}&body={}",
+        util::url_encode(title),
+        util::url_encode(&body)
+    );
+    tabs::new_tab(Some(url), true);
+}
+
+/// "10.0.22631" from the registry (for bug reports).
+fn windows_version() -> String {
+    use windows::Win32::System::Registry::*;
+    let read = |name: &str, dword: bool| -> String {
+        let mut buf = [0u16; 64];
+        let mut size = (buf.len() * 2) as u32;
+        let mut v = 0u32;
+        unsafe {
+            if dword {
+                let mut sz = 4u32;
+                if RegGetValueW(HKEY_LOCAL_MACHINE, w!(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"), &windows::core::HSTRING::from(name), RRF_RT_REG_DWORD, None, Some(&mut v as *mut u32 as *mut _), Some(&mut sz)).is_ok() {
+                    return v.to_string();
+                }
+                return String::new();
+            }
+            if RegGetValueW(HKEY_LOCAL_MACHINE, w!(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"), &windows::core::HSTRING::from(name), RRF_RT_REG_SZ, None, Some(buf.as_mut_ptr() as *mut _), Some(&mut size)).is_ok() {
+                return String::from_utf16_lossy(&buf[..buf.iter().position(|&c| c == 0).unwrap_or(0)]);
+            }
+        }
+        String::new()
+    };
+    let build = read("CurrentBuild", false);
+    let ubr = read("UBR", true);
+    let name = read("DisplayVersion", false);
+    format!("{} (build {build}.{ubr})", if name.is_empty() { "10/11".to_string() } else { name })
+}
+
 fn shutdown() {
+    crate::notify::remove();
     // An extra window only closes its tabs; the main window keeps the session,
     // window position and settings.
     if app::with(|s| s.secondary).unwrap_or(false) {

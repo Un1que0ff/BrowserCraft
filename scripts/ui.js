@@ -368,7 +368,7 @@ function renderTabs() {
     }
     if (el._title.textContent !== t.t) el._title.textContent = t.t;
     const tip = t.i ? t.t + ' (incognito)' : t.t;
-    if (el.title !== tip) el.title = tip;
+    if (el.dataset.tip !== tip) el.dataset.tip = tip;   // themed tooltip (below)
     setIcon(el, t);
   });
   layoutTabs();
@@ -406,7 +406,12 @@ function layoutTabs() {
   let w = Math.floor((row - used) / visible) - TAB_GAP;
   w = Math.max(TAB_MIN, Math.min(TAB_MAX, w));
   if (frozenW) w = Math.min(w, Math.round(frozenW));
-  for (const el of tabEls) el.style.width = w + 'px';
+  for (const el of tabEls) {
+    el.style.width = w + 'px';
+    // Narrow tabs: no × (except on hover / the selected tab) and less padding,
+    // so the name gets the room.
+    el.classList.toggle('narrow', w < 120);
+  }
 }
 $('tabs').addEventListener('mouseleave', () => { if (frozenW && !tabDrag) { frozenW = 0; layoutTabs(); } });
 window.addEventListener('resize', layoutTabs);
@@ -959,6 +964,7 @@ window.chrome.webview.addEventListener('message', (e) => {
   const m = e.data;
   if (m.type === 'init') {
     if (window.SuppaI18n) SuppaI18n.set(m.lang || 'en');   // interface language
+    if (window.SuppaText) SuppaText.apply(m.font || '', m.text_size || 100);   // font and text size
     accent = m.accent || 'cycle';
     onAccent = m.on_accent || 'auto';
     applyColors(m.colors);
@@ -1158,5 +1164,36 @@ const blurRename = (e) => {
 document.addEventListener('pointerdown', blurRename, true);
 window.addEventListener('blur', () => blurRename());
 document.addEventListener('contextmenu', (e) => { if (e.target !== addr && !e.target.closest('input.rename')) e.preventDefault(); });
+
+// ---------- tooltips in the theme ----------
+// The browser's own tooltips are white; Suppa draws its own (tooltip.rs). Any
+// element with a title (or data-tip) shows it after a short pause.
+let tipEl = null, tipT = 0, tipShown = false;
+function tipHide() {
+  clearTimeout(tipT);
+  tipEl = null;
+  if (tipShown) { tipShown = false; post({ cmd: 'tip_hide' }); }
+}
+document.addEventListener('mouseover', (e) => {
+  let el = e.target.closest && e.target.closest('[title], [data-tip]');
+  if (el && el.hasAttribute('title')) {
+    const t = el.getAttribute('title');
+    el.removeAttribute('title');     // no white browser tooltip
+    if (t) el.dataset.tip = t;
+  }
+  if (el === tipEl) return;
+  tipHide();
+  if (!el || !el.dataset.tip || document.body.classList.contains('detaching')) return;
+  tipEl = el;
+  tipT = setTimeout(() => {
+    if (tipEl !== el || !el.isConnected) return;
+    const r = el.getBoundingClientRect();
+    tipShown = true;
+    post({ cmd: 'tip', text: el.dataset.tip, x: Math.max(0, r.left), y: r.bottom + 6 });
+  }, 550);
+});
+document.addEventListener('mouseout', (e) => { if (!e.relatedTarget || !tipEl || !tipEl.contains(e.relatedTarget)) tipHide(); });
+for (const ev of ['mousedown', 'wheel', 'keydown']) document.addEventListener(ev, tipHide, true);
+window.addEventListener('blur', tipHide);
 
 post({ cmd: 'ready' });

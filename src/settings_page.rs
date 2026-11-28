@@ -45,6 +45,9 @@ pub fn on_message(wv: &ICoreWebView2, json: &str) {
                 "sync_now" => CMD_SYNC_NOW,
                 "sync_folder" => CMD_SYNC_FOLDER,
                 "download_dir" => CMD_DL_FOLDER,
+                "feature" => CMD_FEATURE,
+                "bug" => CMD_BUG,
+                "donate" => CMD_DONATE,
                 "download_dir_reset" => CMD_DL_FOLDER_RESET,
                 _ => return,
             };
@@ -167,6 +170,12 @@ pub fn send_state(wv: &ICoreWebView2) {
         if let Some(m) = j.as_object_mut() {
             m.insert("cookie_mode".into(), st.cookie_mode.clone().into());
             m.insert("language".into(), st.language.clone().into());
+            m.insert("ui_font".into(), st.ui_font.clone().into());
+            m.insert("text_size".into(), st.text_size.into());
+            m.insert("fonts".into(), serde_json::json!(fonts()));
+            m.insert("show_donate".into(), st.show_donate.into());
+            m.insert("notifications".into(), st.notifications.into());
+            m.insert("http_warning".into(), st.http_warning.into());
             m.insert("download_dir".into(), crate::downloads::folder().display().to_string().into());
             m.insert("download_dir_custom".into(), (!st.download_dir.is_empty()).into());
             m.insert("lang".into(), crate::i18n::resolve(&st.language).into());
@@ -322,6 +331,19 @@ fn set(key: &str, v: &serde_json::Value) {
                 lang_changed = true;
             }
             "fill_forms" => st.fill_forms = b,
+            "show_donate" => st.show_donate = b,
+            "notifications" => st.notifications = b,
+            "http_warning" => st.http_warning = b,
+            "ui_font" => {
+                st.ui_font = text.chars().filter(|c| !"\"\\;{}<>".contains(*c)).take(80).collect();
+                theme_changed = true;
+                lang_changed = true;
+            }
+            "text_size" => {
+                st.text_size = settings::clamp_row(n as i32, settings::TEXT_SIZE);
+                theme_changed = true;
+                lang_changed = true;
+            }
             "offer_save" => st.offer_save = b,
             "sync_on" => {
                 st.sync_on = b;
@@ -406,4 +428,10 @@ pub fn refresh_wallet() {
             let _ = w.PostWebMessageAsJson(&HSTRING::from(json.clone()));
         }
     }
+}
+
+/// Installed fonts, read once.
+fn fonts() -> &'static Vec<String> {
+    static F: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    F.get_or_init(crate::fileicon::fonts)
 }

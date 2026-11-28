@@ -351,9 +351,15 @@ button.nav { width: calc(var(--ctl) + 2px); height: var(--ctl); padding: 0; disp
 @keyframes suppa-beat { 50% { transform: scale(1.12); } }
 /* Sound on a tab: speaker (click = mute); crossed out when muted. */
 .tab .snd {
-  flex: 0 0 18px; height: 18px; border-radius: 9px; display: none; align-items: center; justify-content: center; opacity: .8;
+  /* hidden: no width; it slides and fades in when the tab starts playing, out when it stops */
+  flex: 0 0 auto; width: 0; height: 18px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; opacity: 0; transform: scale(.4); margin-left: -3px;
+  transition: width .22s ease, opacity .22s ease, transform .22s ease, margin .22s ease;
 }
-.tab.audible .snd, .tab.muted .snd { display: flex; }
+.tab.audible .snd, .tab.muted .snd { width: 18px; opacity: .8; transform: none; margin-left: 0; }
+/* narrow tabs: the name gets the room */
+.tab.narrow { padding-left: 8px; padding-right: 6px; gap: 5px; }
+.tab.narrow:not(.active):not(:hover) .x { display: none; }
 .tab .snd:hover { opacity: 1; background: rgba(127,127,127,.35); }
 .tab .snd .eq { display: flex; align-items: flex-end; gap: 1.5px; height: 11px; }
 .tab .snd .eq i { width: 2.5px; height: 100%; background: currentColor; border-radius: 1px; transform-origin: bottom; animation: suppa-eq .9s ease-in-out infinite; }
