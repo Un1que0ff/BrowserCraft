@@ -38,6 +38,9 @@ Escrito en Rust sobre Microsoft **WebView2**, el motor Chromium que ya forma par
 - **Historial, descargas y accesos directos**: una página de historial con búsqueda, un botón de descargas junto a la barra de direcciones que se llena con tu color de acento mientras descarga, y tus sitios más visitados con sus iconos en una página de inicio con tu tema.
 - **Iconos de sitios acordes a tu tema**: en pestañas, pestañas guardadas, historial y página de inicio; los iconos blancos se oscurecen en el tema claro y los negros se aclaran en el oscuro.
 - **Se actualiza solo**: consulta GitHub una vez al día; instalado con el instalador, se actualiza con un clic y muestra las novedades.
+- **Traducir**: clic derecho en un texto seleccionado → *Traducir*, o ≡ → **Traducir página**: las palabras cambian en la propia página, nada se recarga y el sitio conserva su aspecto (también GitHub y YouTube); púlsalo otra vez para ver el original.
+- **Más seguro y cómodo**: un aviso antes de sitios sin HTTPS (Suppa prueba primero la dirección segura), notificaciones de sitios web y de descargas terminadas, y la fuente y el tamaño de texto de la interfaz que prefieras.
+- **También para Linux**: el mismo navegador sobre GTK + WebKitGTK con historial, descargas, reproductor, guardar vídeo, traducción y actualización automática ([Linux](#linux)).
 - **Modificable**: toda la interfaz es HTML/CSS/JS sencillo en una carpeta junto al exe; edítala y pulsa **Update**.
 
 ---
@@ -48,17 +51,20 @@ Escrito en Rust sobre Microsoft **WebView2**, el motor Chromium que ya forma par
 |---|---|
 | ![Tema oscuro](docs/screenshots/main-dark.png) | ![Tema claro](docs/screenshots/main-light.png) |
 | **Tema oscuro** (acento azul): grupo de pestañas «Reading», barra de pestañas guardadas, botón de descargas junto a la barra de direcciones | **Tema claro** (acento índigo): los iconos de los sitios se adaptan al tema |
-| ![Menú](docs/screenshots/menu.png) | ![Barra lateral](docs/screenshots/side-tabs.png) |
-| **El menú ≡** (acento naranja): todos los menús siguen el tema del navegador | **Barra a la izquierda** (acento lima): pestañas verticales, dirección y pestañas guardadas en una columna |
-| ![Carpeta de pestañas guardadas](docs/screenshots/saved-folder.png) | ![Ajustes](docs/screenshots/settings.png) |
-| **Pestañas guardadas** (acento rosa): las carpetas se abren como menús; arrastra para ordenar | **Ajustes** (acento amarillo): agrupados en secciones a la izquierda: aspecto, esquinas, diseño, privacidad, contraseñas, copia de seguridad, actualizaciones |
-| ![Gestor de contraseñas](docs/screenshots/passwords.png) | ![Pestañas a la izquierda, tinte rojo](docs/screenshots/layout-tint.png) |
-| **Gestor de contraseñas** (acento rojo, entradas de ejemplo): buscar, mostrar, copiar, eliminar; importar desde Firefox, Chrome, Edge o Brave y exportar a `.csv` | **Tu diseño y tu aspecto** (acento rosado): pestañas a la izquierda, barra de direcciones arriba, tema oscuro con un 20 % de tinte rojo |
+| ![Menú](docs/screenshots/menu.png) | ![Reproductor](docs/screenshots/player.png) |
+| **El menú ≡** (acento naranja): un icono en cada opción, Traducir página, Buscar actualizaciones, Ayuda y comentarios | **Reproductor** (acento azul): vista previa del vídeo en directo, barra de avance, Guardar vídeo / MP3 y un volumen solo para esta pestaña |
+| ![Descargas](docs/screenshots/downloads.png) | ![Ajustes](docs/screenshots/settings.png) |
+| **Descargas** (acento verde): la ventana emergente con un botón para detener una descarga en curso y la página de descargas | **Ajustes** (acento amarillo): iconos en cada página; Aspecto con fuente y tamaño de texto |
+| ![Aviso de sitio no seguro](docs/screenshots/https-warning.png) | ![Barra lateral](docs/screenshots/side-tabs.png) |
+| **Sitios sin HTTPS** (acento rojo): Suppa prueba primero la dirección segura y pregunta antes de abrir un sitio no seguro | **Barra a la izquierda** (acento lima): pestañas verticales, dirección y pestañas guardadas en una columna |
+| ![Carpeta de pestañas guardadas](docs/screenshots/saved-folder.png) | ![Gestor de contraseñas](docs/screenshots/passwords.png) |
+| **Pestañas guardadas** (acento rosa): las carpetas se abren como menús; arrastra para ordenar | **Gestor de contraseñas** (acento rojo, entradas de ejemplo): buscar, mostrar, copiar, borrar; importar y exportar `.csv` |
 | ![Historial](docs/screenshots/history.png) | ![Página de inicio y descargas](docs/screenshots/downloads-start.png) |
-| **Historial** (`Ctrl+H`, acento morado): agrupado por días, con iconos de sitios y búsqueda | **Página de inicio** (acento verde azulado): tus sitios más visitados con sus iconos y una descarga llenando el botón de descargas |
+| **Historial** (`Ctrl+H`, acento morado): agrupado por días, con iconos de los sitios y búsqueda | **Página de inicio** (acento verde azulado): tus sitios más visitados con sus iconos y una descarga llenando el botón de descargas |
+| ![Pestañas a la izquierda, tinte rojo](docs/screenshots/layout-tint.png) | ![Colores personalizados](docs/screenshots/settings-colors.png) |
+| **Tu diseño y tu aspecto** (acento rosado): pestañas a la izquierda, barra de direcciones arriba, tema oscuro con un 20 % de tinte rojo | **Colores personalizados** (acento cian): cambia cada color de la interfaz, por separado para el tema claro y el oscuro |
 
-![Colores personalizados](docs/screenshots/settings-colors.png)
-*Ajustes → Colores personalizados (acento cian): cambia cualquier color de la interfaz (por separado para el tema claro y el oscuro).*
+*Las capturas del menú, el reproductor, las descargas, los ajustes y el aviso HTTPS son de Suppa 0.14 (la versión para Linux muestra la misma interfaz), con páginas de demostración locales.*
 
 ---
 
@@ -99,6 +105,7 @@ Las únicas conexiones que hace Suppa por sí mismo:
 | Solo cuando pulsas **Add to Suppa** | clients2.google.com | descargar esa extensión de la Chrome Web Store |
 | Una vez al día (se desactiva en Ajustes → Actualizaciones y archivos) y cuando pulsas **Buscar actualizaciones** | api.github.com, github.com | leer el número de la versión más reciente y sus notas; descargar la actualización cuando pulsas **Actualizar ahora** |
 | Lo que escribes en la barra de direcciones | el buscador que elegiste (Google, DuckDuckGo, Bing, Brave) | tu búsqueda |
+| Solo cuando usas **Traducir** o **Traducir página** | translate.googleapis.com, translate.google.com | el texto seleccionado o el texto de la página se envía a Google Traductor para traducirlo |
 | Solo la primera vez que usas **Guardar vídeo / MP3** (se te pregunta antes) y luego, como mucho una vez por semana al guardar algo, una comprobación de actualizaciones de yt-dlp | github.com | descargar yt-dlp y FFmpeg en la carpeta de datos de Suppa (`tools\`) |
 
 **La sincronización con Dropbox** (desactivada hasta que la actives) no hace ninguna conexión por sí misma: Suppa escribe un archivo en tu carpeta de Dropbox y la app de Dropbox lo sincroniza. El archivo está cifrado con tu frase de contraseña (PBKDF2-SHA256 + AES-256-GCM), así que Dropbox no puede leerlo.
@@ -142,6 +149,7 @@ Privacidad extra integrada: se bloquean anuncios y rastreadores, las peticiones 
 - Las pestañas que reproducen muestran **barras animadas** (en segundo plano, con el color de acento; un altavoz tachado si está silenciada). Haz clic en ellas, o clic derecho en la pestaña, para **silenciar y un control de volumen** de esa pestaña en el propio menú; `Ctrl+M` silencia. Una pestaña que reproduce nunca se suspende, tampoco durante 3 minutos tras su último sonido (pausa entre canciones).
 - **Guardar vídeo / MP3**: clic derecho en un vídeo o audio (o en cualquier parte de una página de YouTube, Vimeo, SoundCloud...), el reproductor o ≡ → Esta página. Los archivos de vídeo normales se descargan directamente; los sitios de streaming y los MP3 usan los programas gratuitos yt-dlp y FFmpeg, que Suppa descarga una vez después de preguntar. Los archivos van a tu carpeta de Descargas. (Guarda solo lo que tengas permitido.)
 - **Mantener activa**: clic derecho en una pestaña → *Mantener activa* (o ≡ → Esta página): nunca se congela ni se descarga en segundo plano (aparece un pequeño sol en la pestaña).
+- Las **emisiones en directo** muestran una etiqueta *LIVE* en lugar de la barra de avance y no se pueden guardar; la vista previa del vídeo va a la velocidad de fotogramas del propio vídeo (hasta 30 fps).
 
 ### Extensiones
 - Abre una extensión en la Chrome Web Store y pulsa **Add to Suppa** (Suppa la descarga e instala él mismo).
@@ -166,27 +174,38 @@ Privacidad extra integrada: se bloquean anuncios y rastreadores, las peticiones 
 - **Importar marcadores** desde Chrome, Edge, Brave, Vivaldi, Opera o Firefox (se encuentran automáticamente) o desde un archivo de marcadores `.html` exportado.
 - **Importar contraseñas** desde una exportación de contraseñas de Firefox, Chrome, Edge o Brave (`.csv`): Ajustes → Contraseñas → Importar, o ≡ → Copia de seguridad e importación → Importar contraseñas desde un archivo. En Brave: brave://password-manager/settings → Export passwords. En Firefox: about:logins → ⋯ → Exportar inicios de sesión. Las contraseñas se cifran al momento para tu cuenta de Windows y pasan al almacén de Suppa al reiniciar; después Suppa ofrece eliminar el archivo exportado (contiene las contraseñas en texto sin cifrar).
 
+### Traducción, seguridad y notificaciones
+- **Traducir página** (≡): Suppa reúne el texto de la página, obtiene él mismo la traducción de Google Traductor y la pone en lugar de las palabras: nada se recarga, el diseño, los enlaces y tu sesión se mantienen, y funciona en sitios que bloquean scripts externos (GitHub, YouTube). El texto que aparece después también se traduce; pulsa **Traducir página** otra vez para volver. Al idioma de la interfaz.
+- **Traducir una selección**: clic derecho en un texto seleccionado → *Traducir* lo abre en Google Traductor.
+- **Sitios sin HTTPS**: una dirección `http://` se prueba primero como `https://`; si el sitio no tiene versión segura, Suppa pregunta antes de abrirlo (*Continuar* / *Cerrar*). Las direcciones de tu red local (router, NAS) no generan aviso. Ajustes → Privacidad.
+- **Notificaciones**: los sitios web pueden pedir mostrar notificaciones (como notificaciones de Windows o del escritorio), y Suppa avisa cuando termina una descarga mientras está en segundo plano. Se desactivan en Ajustes → Privacidad.
+- **Fuente y tamaño de texto** de la barra, los menús, Ajustes y las páginas de Suppa: Ajustes → Aspecto → Texto (cualquier fuente instalada en tu PC).
+
 ### Historial y descargas
 - **Historial** (`Ctrl+H`, ≡ → Historial): cada página abierta en una pestaña normal, agrupada por días, con búsqueda; elimina páginas sueltas, la última hora o todo. El primer inicio copia el historial que ya tenía el motor. Las pestañas de incógnito nunca se registran.
 - **Accesos directos de la página de inicio**: la página de inicio de Suppa muestra tus 8 sitios más visitados de los últimos 90 días con los iconos de sus pestañas (una letra de color si el sitio no tiene); la × quita uno. La página de inicio usa tu tema y tu color de acento y muestra la versión de Suppa. Las pestañas guardadas y el historial muestran los mismos iconos, así que los marcadores importados obtienen el suyo en cuanto visitas el sitio.
 - **Descargas**: adiós a la ventana de descargas de Edge. Cuando empieza una descarga se abre una ventana emergente con su progreso, y el botón de descargas junto a la barra de direcciones se llena con el color de acento en el sentido de las agujas del reloj (se oculta en ≡ → Mostrar el botón de descargas). Clic = abrir / pausar / reanudar, clic derecho = Mostrar en la carpeta, Cancelar, Volver a descargar, Quitar. La **página de descargas** (`Ctrl+J`) muestra todas las descargas con búsqueda, Abrir, Mostrar en la carpeta, Pausar / Reanudar y Cancelar.
+- La ventana emergente de descargas tiene **botones de pausa / reanudar y detener** en cada descarga en curso (Linux: detener).
 
 ### Actualizaciones
 - Una vez al día Suppa pregunta a GitHub por la versión más reciente (solo el número de versión; se desactiva en Ajustes → Actualizaciones y archivos). ≡ → **Buscar actualizaciones** pregunta al momento.
 - Instalado con el instalador: **Actualizar ahora** descarga el nuevo `SuppaSetup.exe` y lo ejecuta en silencio; Suppa se cierra, se actualiza y se vuelve a abrir con tus pestañas. Una copia portable abre en su lugar la página de descargas.
 - Tras una actualización, **Novedades** muestra las notas de esa versión desde GitHub (también en Ajustes → Actualizaciones y archivos).
+- **Linux**: Suppa consulta GitHub igual y se actualiza con un clic (el programa y su carpeta `scripts`; tus reglas de filtro y scripts de usuario se conservan).
 
 ### Todo lo demás
 - Menús con el tema del navegador en todas partes (≡, pestañas, pestañas guardadas, clic derecho en páginas) y diálogos a juego. Clic derecho en una página → **Inspeccionar** abre las herramientas para desarrolladores en ese elemento.
 - Haz de Suppa tu **navegador predeterminado** (en Ajustes o con la pregunta del primer inicio).
 - Recuerda el tamaño y la posición de la ventana; pantalla completa (`F11`), imprimir, herramientas para desarrolladores, administrador de tareas.
 - Tus propios scripts de usuario: `scripts\userscripts\*.js` (con patrones `// @match`).
+- **Ayuda y comentarios** (≡): atajos de teclado, novedades, **¿Quieres una función nueva? Escríbeme** y **Informar de un error** (abren un formulario de GitHub ya preparado), Acerca de. **Buy me a coffee** al final del menú ≡ (se oculta en Ajustes → Aspecto → Menú).
+- Información emergente (el nombre completo de una pestaña, los nombres de los botones) con los colores y la fuente de Suppa.
 
 ---
 
 ## Atajos de teclado
 
-Las mismas teclas que en Chrome, Edge y Firefox. `F1` (≡ → Ayuda y actualizaciones → Atajos de teclado) los muestra todos en Suppa.
+Las mismas teclas que en Chrome, Edge y Firefox. `F1` (≡ → Ayuda y comentarios → Atajos de teclado) los muestra todos en Suppa.
 
 | Teclas | Acción |
 |---|---|
@@ -251,7 +270,7 @@ Se instala solo para tu usuario (sin root): el programa en `~/.local/share/suppa
 
 **Compílalo tú mismo:** `sh linux/build.sh` instala lo que falte (Rust, los archivos de desarrollo de WebKitGTK) y luego genera `dist/linux/` con `suppa`, `scripts/` e `install.sh`.
 
-Lo que (aún) no tiene la versión para Linux: extensiones de Chrome (WebKitGTK no admite extensiones), contraseñas guardadas y relleno de formularios, páginas de historial y descargas, actualizaciones, copias de seguridad e importación de marcadores, el instalador, la congelación de pestañas en segundo plano (en su lugar se descargan pasado el tiempo fijado) y las novedades de la 0.12 (direcciones y pagos, reproductor, guardar vídeo). En escritorios Wayland, Suppa funciona mediante XWayland para poder colocar sus menús con exactitud.
+Lo que (aún) no tiene la versión para Linux: extensiones de Chrome (WebKitGTK no admite extensiones), contraseñas guardadas y relleno de formularios (direcciones y pagos), copias de seguridad e importación de marcadores, el instalador (`install.sh` lo instala y después Suppa se actualiza solo), la congelación de pestañas en segundo plano (en su lugar se descargan pasado el tiempo fijado) y el tinte de la interfaz. Desde la 0.14 tiene historial, descargas con progreso y botón de detener, el reproductor con volumen para cada pestaña, guardar vídeo / MP3, traducción, el aviso de sitios sin HTTPS, notificaciones, los cinco idiomas, fuente y tamaño de texto y actualizaciones desde GitHub. En escritorios Wayland, Suppa funciona mediante XWayland para poder colocar sus menús con exactitud.
 
 ---
 
@@ -269,6 +288,7 @@ Todo lo que hay en `scripts\` junto a `Suppa.exe` se puede editar:
 | `youtube.js` | el saltador de anuncios de YouTube (funciona en youtube.com mientras el bloqueador esté activo allí) |
 | `forms.js` | el botón de llave en formularios: direcciones, tarjetas, PayPal, contraseñas |
 | `media.js` | los datos del reproductor y el volumen por pestaña |
+| `text.js` | la fuente y el tamaño de texto de la interfaz |
 | `webstore.js` | el ayudante «Add to Suppa» de la Chrome Web Store |
 | `newtab.html` | la página de inicio opcional de Suppa (búsqueda y sitios más visitados) |
 | `history.html`, `downloads.html` | las páginas de historial y descargas |

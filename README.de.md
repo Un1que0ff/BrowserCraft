@@ -38,6 +38,9 @@ Geschrieben in Rust auf Basis von Microsoft **WebView2**, der Chromium-Engine, d
 - **Verlauf, Downloads und Verknüpfungen** – eine durchsuchbare Verlaufsseite, eine Download-Schaltfläche neben der Adressleiste, die sich beim Herunterladen mit deiner Akzentfarbe füllt, und deine meistbesuchten Seiten mit ihren Symbolen auf einer Startseite in deinem Design.
 - **Seitensymbole passend zum Design** – in Tabs, gespeicherten Tabs, im Verlauf und auf der Startseite; weiße Symbole werden im hellen Design dunkel, schwarze im dunklen hell.
 - **Aktualisiert sich selbst** – prüft einmal am Tag GitHub; mit dem Setup installiert, aktualisiert es sich mit einem Klick und zeigt, was neu ist.
+- **Übersetzen** – Rechtsklick auf markierten Text → *Übersetzen*, oder ≡ → **Seite übersetzen**: Die Wörter ändern sich direkt auf der Seite, nichts wird neu geladen und die Seite behält ihr Aussehen (auch GitHub und YouTube); nochmal drücken zeigt das Original.
+- **Sicherer und aufgeräumter** – eine Warnung vor Seiten ohne HTTPS (Suppa versucht zuerst die sichere Adresse), Benachrichtigungen von Websites und für fertige Downloads, eigene Schriftart und Textgröße der Oberfläche.
+- **Auch für Linux** – derselbe Browser auf GTK + WebKitGTK mit Verlauf, Downloads, Player, Video speichern, Übersetzen und Selbst-Update ([Linux](#linux)).
 - **Anpassbar** – die ganze Oberfläche ist einfaches HTML/CSS/JS in einem Ordner neben der exe; bearbeiten und **Update** drücken.
 
 ---
@@ -47,18 +50,21 @@ Geschrieben in Rust auf Basis von Microsoft **WebView2**, der Chromium-Engine, d
 | | |
 |---|---|
 | ![Dunkles Design](docs/screenshots/main-dark.png) | ![Helles Design](docs/screenshots/main-light.png) |
-| **Dunkles Design** (blauer Akzent) – Tab-Gruppe „Reading“, Leiste mit gespeicherten Tabs, Download-Schaltfläche neben der Adressleiste | **Helles Design** (Indigo-Akzent) – Seitensymbole passen sich dem Design an |
-| ![Menü](docs/screenshots/menu.png) | ![Seitenleiste](docs/screenshots/side-tabs.png) |
-| **Das ≡-Menü** (orangefarbener Akzent) – jedes Menü folgt dem Design des Browsers | **Leiste links** (limettengrüner Akzent) – senkrechte Tabs, Adresse und gespeicherte Tabs in einer Spalte |
-| ![Ordner gespeicherter Tabs](docs/screenshots/saved-folder.png) | ![Einstellungen](docs/screenshots/settings.png) |
-| **Gespeicherte Tabs** (rosa Akzent) – Ordner öffnen sich als Menüs; zum Sortieren ziehen | **Einstellungen** (gelber Akzent) – links in Bereiche gegliedert: Aussehen, Ecken, Anordnung, Datenschutz, Passwörter, Sicherung, Updates |
-| ![Passwortmanager](docs/screenshots/passwords.png) | ![Tabs links, rote Tönung](docs/screenshots/layout-tint.png) |
-| **Passwortmanager** (roter Akzent, Demo-Einträge) – suchen, anzeigen, kopieren, löschen; Import aus Firefox, Chrome, Edge oder Brave und Export als `.csv` | **Deine Anordnung und dein Aussehen** (Rosé-Akzent) – Tabs links, Adressleiste oben, dunkles Design mit 20 % roter Tönung |
+| **Dunkles Design** (blauer Akzent) – Tab-Gruppe „Reading“, Leiste gespeicherter Tabs, Download-Schaltfläche neben der Adressleiste | **Helles Design** (Indigo-Akzent) – Website-Symbole passen sich dem Design an |
+| ![Menü](docs/screenshots/menu.png) | ![Player](docs/screenshots/player.png) |
+| **Das ≡-Menü** (oranger Akzent) – ein Symbol für jeden Eintrag, Seite übersetzen, Nach Updates suchen, Hilfe und Feedback | **Player** (blauer Akzent) – Live-Vorschau des Videos, Suchleiste, Video / MP3 speichern und eine Lautstärke nur für diesen Tab |
+| ![Downloads](docs/screenshots/downloads.png) | ![Einstellungen](docs/screenshots/settings.png) |
+| **Downloads** (grüner Akzent) – das Popup mit Stopp-Schaltfläche für einen laufenden Download und die Downloads-Seite | **Einstellungen** (gelber Akzent) – Symbole für jede Seite; Aussehen mit Schriftart und Textgröße |
+| ![Warnung: unsichere Seite](docs/screenshots/https-warning.png) | ![Seitenleiste](docs/screenshots/side-tabs.png) |
+| **Seiten ohne HTTPS** (roter Akzent) – Suppa versucht zuerst die sichere Adresse und fragt, bevor eine unsichere Seite geöffnet wird | **Leiste links** (Limetten-Akzent) – senkrechte Tabs, Adresse und gespeicherte Tabs in einer Spalte |
+| ![Ordner gespeicherter Tabs](docs/screenshots/saved-folder.png) | ![Passwortmanager](docs/screenshots/passwords.png) |
+| **Gespeicherte Tabs** (pinker Akzent) – Ordner öffnen sich als Menü; per Ziehen sortieren | **Passwortmanager** (roter Akzent, Demo-Einträge) – suchen, anzeigen, kopieren, löschen; `.csv` importieren und exportieren |
 | ![Verlauf](docs/screenshots/history.png) | ![Startseite und Downloads](docs/screenshots/downloads-start.png) |
-| **Verlauf** (`Strg+H`, violetter Akzent) – nach Tagen gruppiert, mit Seitensymbolen und Suche | **Startseite** (petrolfarbener Akzent) – deine meistbesuchten Seiten mit Symbolen und ein Download, der die Download-Schaltfläche füllt |
+| **Verlauf** (`Strg+H`, lila Akzent) – nach Tagen geordnet, mit Website-Symbolen und Suche | **Startseite** (Petrol-Akzent) – deine meistbesuchten Seiten mit ihren Symbolen und ein Download, der die Download-Schaltfläche füllt |
+| ![Tabs links, rote Tönung](docs/screenshots/layout-tint.png) | ![Eigene Farben](docs/screenshots/settings-colors.png) |
+| **Deine Anordnung und dein Aussehen** (Rosé-Akzent) – Tabs links, Adressleiste oben, dunkles Design mit 20 % roter Tönung | **Eigene Farben** (Cyan-Akzent) – jede Farbe der Oberfläche ändern, getrennt für helles und dunkles Design |
 
-![Eigene Farben](docs/screenshots/settings-colors.png)
-*Einstellungen → Eigene Farben (Cyan-Akzent): jede Farbe der Oberfläche ändern (getrennt für helles und dunkles Design).*
+*Die Bilder von Menü, Player, Downloads, Einstellungen und HTTPS-Warnung stammen aus Suppa 0.14 (die Linux-Version zeigt dieselbe Oberfläche), mit lokalen Demo-Seiten.*
 
 ---
 
@@ -99,6 +105,7 @@ Die einzigen Verbindungen, die Suppa selbst aufbaut:
 | Nur wenn du **Add to Suppa** klickst | clients2.google.com | diese Erweiterung aus dem Chrome Web Store herunterladen |
 | Einmal am Tag (abschaltbar unter Einstellungen → Updates und Dateien) und wenn du **Nach Updates suchen** klickst | api.github.com, github.com | die neueste Versionsnummer und ihre Versionshinweise lesen; das Update herunterladen, wenn du **Jetzt aktualisieren** klickst |
 | Was du in die Adressleiste tippst | die gewählte Suchmaschine (Google, DuckDuckGo, Bing, Brave) | deine Suche |
+| Nur wenn du **Übersetzen** oder **Seite übersetzen** verwendest | translate.googleapis.com, translate.google.com | der markierte Text oder der Text der Seite wird zum Übersetzen an Google Übersetzer gesendet |
 | Nur beim ersten Mal **Video / MP3 speichern** (du wirst vorher gefragt), danach höchstens einmal pro Woche beim Speichern eine Update-Prüfung von yt-dlp | github.com | yt-dlp und FFmpeg in Suppas Datenordner (`tools\`) herunterladen |
 
 **Dropbox-Synchronisation** (aus, bis du sie einschaltest) baut selbst keine Verbindung auf: Suppa schreibt eine Datei in deinen Dropbox-Ordner, und die Dropbox-App synchronisiert sie. Die Datei ist mit deiner Passphrase verschlüsselt (PBKDF2-SHA256 + AES-256-GCM), Dropbox kann sie also nicht lesen.
@@ -142,6 +149,7 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 - Spielende Tabs zeigen **animierte Balken** (im Hintergrund in der Akzentfarbe; ein durchgestrichener Lautsprecher, wenn stumm). Ein Klick darauf oder ein Rechtsklick auf den Tab zeigt **Stumm und einen Lautstärkeregler** für diesen Tab direkt im Popup; `Strg+M` schaltet stumm. Ein spielender Tab schläft nie ein, auch 3 Minuten nach seinem letzten Ton nicht (Pause zwischen Liedern).
 - **Video / MP3 speichern**: Rechtsklick auf ein Video oder Audio (oder irgendwo auf einer Seite von YouTube, Vimeo, SoundCloud...), das Player-Popup oder ≡ → Diese Seite. Einfache Videodateien werden direkt heruntergeladen; Streaming-Seiten und MP3s nutzen die kostenlosen Programme yt-dlp und FFmpeg, die Suppa einmal nach Rückfrage herunterlädt. Die Dateien landen in deinem Download-Ordner. (Speichere nur, was du darfst.)
 - **Wach halten**: Rechtsklick auf einen Tab → *Wach halten* (oder ≡ → Diese Seite): er wird im Hintergrund nie eingefroren oder entladen (auf dem Tab ist eine kleine Sonne zu sehen).
+- **Livestreams** zeigen ein *LIVE*-Zeichen statt der Suchleiste und lassen sich nicht speichern; die Videovorschau läuft mit der Bildrate des Videos (bis 30 fps).
 
 ### Erweiterungen
 - Eine Erweiterung im Chrome Web Store öffnen und **Add to Suppa** klicken (Suppa lädt und installiert sie selbst).
@@ -166,27 +174,38 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 - **Lesezeichen importieren** aus Chrome, Edge, Brave, Vivaldi, Opera oder Firefox (werden automatisch gefunden) oder aus einer exportierten Lesezeichen-`.html`-Datei.
 - **Passwörter importieren** aus einem Passwort-Export von Firefox, Chrome, Edge oder Brave (`.csv`): Einstellungen → Passwörter → Importieren oder ≡ → Sicherung und Import → Passwörter aus einer Datei importieren. In Brave: brave://password-manager/settings → Export passwords. In Firefox: about:logins → ⋯ → Zugangsdaten exportieren. Die Passwörter werden sofort für dein Windows-Konto verschlüsselt und kommen beim Neustart in Suppas Passwortspeicher; danach bietet Suppa an, die Exportdatei zu löschen (sie enthält die Passwörter im Klartext).
 
+### Übersetzen, Sicherheit und Benachrichtigungen
+- **Seite übersetzen** (≡): Suppa sammelt den Text der Seite, holt die Übersetzung selbst bei Google Übersetzer und setzt sie an die Stelle der Wörter – nichts wird neu geladen, Layout, Links und deine Anmeldung bleiben, und es funktioniert auch auf Seiten, die fremde Skripte sperren (GitHub, YouTube). Später erscheinender Text wird ebenfalls übersetzt; nochmal **Seite übersetzen** schaltet zurück. In die Sprache der Oberfläche.
+- **Markierten Text übersetzen**: Rechtsklick auf markierten Text → *Übersetzen* öffnet ihn in Google Übersetzer.
+- **Seiten ohne HTTPS**: Eine `http://`-Adresse wird zuerst als `https://` versucht; hat die Seite keine sichere Version, fragt Suppa vor dem Öffnen (*Weiter* / *Schließen*). Adressen im eigenen Netzwerk (Router, NAS) werden nicht gemeldet. Einstellungen → Datenschutz.
+- **Benachrichtigungen**: Websites können anfragen, Benachrichtigungen zu zeigen (als Windows- bzw. Desktop-Benachrichtigungen), und Suppa meldet fertige Downloads, wenn es im Hintergrund ist. Abschalten unter Einstellungen → Datenschutz.
+- **Schriftart und Textgröße** von Leiste, Menüs, Einstellungen und Suppas Seiten: Einstellungen → Aussehen → Text (jede auf dem PC installierte Schrift).
+
 ### Verlauf und Downloads
 - **Verlauf** (`Strg+H`, ≡ → Verlauf): jede in einem normalen Tab geöffnete Seite, nach Tagen gruppiert, mit Suche; einzelne Seiten, die letzte Stunde oder alles löschen. Beim ersten Start wird der Verlauf übernommen, den die Engine schon hatte. Inkognito-Tabs werden nie aufgezeichnet.
 - **Verknüpfungen auf der Startseite**: die Suppa-Startseite zeigt deine 8 meistbesuchten Seiten der letzten 90 Tage mit den Symbolen ihrer Tabs (ein farbiger Buchstabe für eine Seite ohne Symbol); × entfernt eine. Die Startseite nutzt dein Design und deine Akzentfarbe und zeigt die Suppa-Version. Gespeicherte Tabs und der Verlauf zeigen dieselben Symbole, importierte Lesezeichen bekommen ihres also, sobald du die Seite besuchst.
 - **Downloads**: kein Download-Fenster von Edge mehr. Beginnt ein Download, öffnet sich ein Popup mit dem Fortschritt, und die Download-Schaltfläche neben der Adressleiste füllt sich im Uhrzeigersinn mit der Akzentfarbe (abschaltbar unter ≡ → Download-Schaltfläche anzeigen). Klick = öffnen / pausieren / fortsetzen, Rechtsklick = Im Ordner zeigen, Abbrechen, Erneut herunterladen, Entfernen. Die **Download-Seite** (`Strg+J`) listet jeden Download mit Suche, Öffnen, Im Ordner zeigen, Pause / Fortsetzen und Abbrechen.
+- Das Download-Popup hat für jeden laufenden Download **Pause / Fortsetzen und Stopp** (Linux: Stopp).
 
 ### Updates
 - Einmal am Tag fragt Suppa GitHub nach der neuesten Version (nur die Versionsnummer; abschaltbar unter Einstellungen → Updates und Dateien). ≡ → **Nach Updates suchen** fragt sofort.
 - Mit dem Setup installiert: **Jetzt aktualisieren** lädt die neue `SuppaSetup.exe` herunter und führt sie still aus; Suppa schließt sich, aktualisiert sich und öffnet sich wieder mit deinen Tabs. Eine portable Kopie öffnet stattdessen die Download-Seite.
 - Nach einem Update zeigt **Neuigkeiten** die Versionshinweise dieser Version von GitHub (auch unter Einstellungen → Updates und Dateien).
+- **Linux**: Suppa fragt GitHub genauso und aktualisiert sich mit einem Klick (das Programm und sein Ordner `scripts`; eigene Filterregeln und Benutzerskripte bleiben).
 
 ### Alles andere
 - Menüs im Browser-Design überall (≡, Tabs, gespeicherte Tabs, Rechtsklick auf Seiten) und passende Dialoge. Rechtsklick auf eine Seite → **Element untersuchen** öffnet die Entwicklertools an diesem Element.
 - Suppa zum **Standardbrowser** machen (Einstellungen oder die Frage beim ersten Start).
 - Merkt sich Fenstergröße und -position, Vollbild (`F11`), Drucken, Entwicklertools, Task-Manager.
 - Eigene Benutzerskripte: `scripts\userscripts\*.js` (mit `// @match`-Mustern).
+- **Hilfe und Feedback** (≡): Tastenkürzel, Neuigkeiten, **Neue Funktion gewünscht? Schreib mir** und **Fehler melden** (öffnen ein fertiges GitHub-Formular), Über Suppa. **Buy me a coffee** am Ende des ≡-Menüs (ausblendbar unter Einstellungen → Aussehen → Menü).
+- Tooltips (voller Name eines Tabs, Namen der Schaltflächen) in Suppas eigenen Farben und Schrift.
 
 ---
 
 ## Tastenkürzel
 
-Dieselben Tasten wie in Chrome, Edge und Firefox. `F1` (≡ → Hilfe und Updates → Tastenkürzel) zeigt alle in Suppa.
+Dieselben Tasten wie in Chrome, Edge und Firefox. `F1` (≡ → Hilfe und Feedback → Tastenkürzel) zeigt alle in Suppa.
 
 | Tasten | Aktion |
 |---|---|
@@ -251,7 +270,7 @@ Es installiert nur für deinen Benutzer (ohne root): das Programm nach `~/.local
 
 **Selbst bauen:** `sh linux/build.sh` installiert, was fehlt (Rust, die WebKitGTK-Entwicklungsdateien), und baut dann `dist/linux/` mit `suppa`, `scripts/` und `install.sh`.
 
-(Noch) nicht in der Linux-Version: Chrome-Erweiterungen (WebKitGTK unterstützt keine Erweiterungen), gespeicherte Passwörter und Formularausfüllen, Verlaufs- und Download-Seiten, Updates, Sicherung und Lesezeichenimport, das Setup-Programm, das Einfrieren von Hintergrund-Tabs (sie werden stattdessen nach der eingestellten Zeit entladen) sowie die neuen Funktionen von 0.12 (Adressen und Zahlungen, Player, Video speichern). Auf Wayland-Desktops läuft Suppa über XWayland, damit seine Menüs genau platziert werden können.
+(Noch) nicht in der Linux-Version: Chrome-Erweiterungen (WebKitGTK unterstützt keine Erweiterungen), gespeicherte Passwörter und Formularausfüllen (Adressen und Zahlungen), Sicherung und Lesezeichenimport, das Setup-Programm (`install.sh` installiert es, danach aktualisiert sich Suppa selbst), das Einfrieren von Hintergrund-Tabs (sie werden stattdessen nach der eingestellten Zeit entladen) und die Tönung der Oberfläche. Seit 0.14 hat sie Verlauf, Downloads mit Fortschritt und Stopp-Schaltfläche, den Player mit eigener Lautstärke je Tab, Video / MP3 speichern, Übersetzen, die HTTPS-Warnung, Benachrichtigungen, alle fünf Sprachen, Schriftart und Textgröße sowie Updates von GitHub. Auf Wayland-Desktops läuft Suppa über XWayland, damit seine Menüs genau platziert werden können.
 
 ---
 
@@ -269,6 +288,7 @@ Alles in `scripts\` neben `Suppa.exe` lässt sich bearbeiten:
 | `youtube.js` | den YouTube-Werbeüberspringer (läuft auf youtube.com, solange dort der Werbeblocker an ist) |
 | `forms.js` | die Schlüssel-Schaltfläche in Formularen: Adressen, Karten, PayPal, Passwörter |
 | `media.js` | Daten für den Player und die Lautstärke pro Tab |
+| `text.js` | Schriftart und Textgröße der Oberfläche |
 | `webstore.js` | den „Add to Suppa“-Helfer im Chrome Web Store |
 | `newtab.html` | die optionale Suppa-Startseite (Suche und meistbesuchte Seiten) |
 | `history.html`, `downloads.html` | die Verlaufs- und Download-Seiten |

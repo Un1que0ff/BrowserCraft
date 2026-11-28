@@ -25,8 +25,6 @@ Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is al
 - **Strong passwords** - sign-up forms get a generated password like `A%$3G&8^ga12Kq` that Suppa fills in and saves for that site.
 - **Sync and share with Dropbox** (optional) - passwords, addresses and cards in one file encrypted with your passphrase, through the Dropbox app; every PC or person with the same folder and passphrase gets them.
 - **Player and per-tab volume** - a player button next to the downloads shows what plays (album cover from Spotify / Tidal, a small video preview from YouTube) with play / pause, next, and a volume slider for each tab, independent of the Windows volume. Tabs show a speaker you can click to mute.
-- **Translate**: right-click selected text → *Translate*, or ≡ → **Translate page** to translate the whole page in place with Google Translate (nothing reloads; press it again for the original).
-- **HTTPS warning, notifications, font and text size**: Suppa warns before opening sites without HTTPS, shows Windows notifications (websites, finished downloads), and lets you choose the interface font and text size (Settings → Appearance → Text).
 - **Save video / Save as MP3** - right-click a video (or a YouTube page) and save it, or just its sound as an MP3.
 - **Keep a tab awake** - tabs you choose never fall asleep in the background.
 - **Chrome extensions** - install from the Chrome Web Store with **Add to Suppa**, with buttons and popups next to the address bar.
@@ -40,6 +38,9 @@ Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is al
 - **History, downloads and shortcuts** - a searchable History page, a download button next to the address bar that fills with your accent colour as files download, and your most-used sites with their icons on a start page in your theme.
 - **Site icons that fit your theme** - in tabs, saved tabs, History and on the start page; white icons turn dark in the light theme and black ones light in the dark theme.
 - **Updates itself** - checks GitHub once a day; installed with the setup, it updates with one click and shows what is new.
+- **Translate** - right-click selected text → *Translate*, or ≡ → **Translate page**: the words change right in the page, nothing reloads and the site keeps its look (GitHub and YouTube too); press it again for the original.
+- **Safer and tidier** - a warning before sites without HTTPS (Suppa tries the secure address first), desktop notifications for websites and finished downloads, and your choice of interface font and text size.
+- **Linux too** - the same browser on GTK + WebKitGTK with history, downloads, the player, Save video, Translate and self-updates ([Linux](#linux)).
 - **Hackable** - the whole interface is plain HTML/CSS/JS in a folder next to the exe; edit it and press **Update**.
 
 ---
@@ -50,17 +51,20 @@ Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is al
 |---|---|
 | ![Dark theme](docs/screenshots/main-dark.png) | ![Light theme](docs/screenshots/main-light.png) |
 | **Dark theme** (blue accent) - tab group "Reading", saved tabs bar, download button next to the address bar | **Light theme** (indigo accent) - site icons adapt to the theme |
-| ![Menu](docs/screenshots/menu.png) | ![Side bar](docs/screenshots/side-tabs.png) |
-| **The ≡ menu** (orange accent) - every menu follows the browser's theme | **Bar on the left** (lime accent) - vertical tabs, address and saved tabs in one column |
-| ![Saved tabs folder](docs/screenshots/saved-folder.png) | ![Settings](docs/screenshots/settings.png) |
-| **Saved tabs** (pink accent) - folders open as menus; drag to sort | **Settings** (yellow accent) - grouped in tabs on the left: look, corners, layout, privacy, passwords, backup, update |
-| ![Password manager](docs/screenshots/passwords.png) | ![Tabs on the left, red tint](docs/screenshots/layout-tint.png) |
-| **Password manager** (red accent, demo entries) - search, show, copy, delete; import from Firefox, Chrome, Edge or Brave and export to `.csv` | **Your layout and look** (rose accent) - tabs on the left, address bar on top, dark theme with a 20% red tint |
+| ![Menu](docs/screenshots/menu.png) | ![Player](docs/screenshots/player.png) |
+| **The ≡ menu** (orange accent) - an icon for every option, Translate page, Check for updates, Help and feedback | **Player** (blue accent) - live video preview, seek bar, Save video / MP3 and a volume for this tab only |
+| ![Downloads](docs/screenshots/downloads.png) | ![Settings](docs/screenshots/settings.png) |
+| **Downloads** (green accent) - the popup with a stop button for a running download, and the Downloads page | **Settings** (yellow accent) - icons for every page; Appearance with font and text size |
+| ![Not secure warning](docs/screenshots/https-warning.png) | ![Side bar](docs/screenshots/side-tabs.png) |
+| **Sites without HTTPS** (red accent) - Suppa tries the secure address first and asks before opening an insecure site | **Bar on the left** (lime accent) - vertical tabs, address and saved tabs in one column |
+| ![Saved tabs folder](docs/screenshots/saved-folder.png) | ![Password manager](docs/screenshots/passwords.png) |
+| **Saved tabs** (pink accent) - folders open as menus; drag to sort | **Password manager** (red accent, demo entries) - search, show, copy, delete; import and export `.csv` |
 | ![History](docs/screenshots/history.png) | ![Start page and downloads](docs/screenshots/downloads-start.png) |
 | **History** (`Ctrl+H`, purple accent) - grouped by day, with site icons and search | **Start page** (teal accent) - your most-used sites with their icons, and a download filling the download button |
+| ![Tabs on the left, red tint](docs/screenshots/layout-tint.png) | ![Custom colours](docs/screenshots/settings-colors.png) |
+| **Your layout and look** (rose accent) - tabs on the left, address bar on top, dark theme with a 20% red tint | **Custom colours** (cyan accent) - change every colour of the interface, separately for the light and dark theme |
 
-![Custom colours](docs/screenshots/settings-colors.png)
-*Settings → Custom colours (cyan accent): change every colour of the interface (separately for the light and dark theme).*
+*The menu, player, downloads, Settings and HTTPS screenshots are from Suppa 0.14 (the Linux version shows the same interface), with local demo pages.*
 
 ---
 
@@ -101,6 +105,7 @@ The only connections Suppa itself makes:
 | Only when you click **Add to Suppa** | clients2.google.com | download that extension from the Chrome Web Store |
 | Once a day (can be turned off in Settings → Update and files), and when you click **Check for updates** | api.github.com, github.com | read the newest Suppa version number and its release notes; download the update when you click **Update now** |
 | What you type in the address bar | the search engine you chose (Google, DuckDuckGo, Bing, Brave) | your search |
+| Only when you use **Translate** or **Translate page** | translate.googleapis.com, translate.google.com | the selected text or the page's text is sent to Google Translate to be translated |
 | Only the first time you use **Save video / Save as MP3** (you are asked first), then a yt-dlp update check at most once a week when you save something | github.com | download yt-dlp and FFmpeg into Suppa's data folder (`tools\`) |
 
 **Dropbox sync** (off unless you turn it on) makes no connection itself: Suppa writes one file into your Dropbox folder and the Dropbox app syncs it. The file is encrypted with your passphrase (PBKDF2-SHA256 + AES-256-GCM), so Dropbox cannot read it.
@@ -144,6 +149,7 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 - Tabs that play show **animated bars** (accent colour in the background; a crossed-out speaker when muted). Click them, or right-click the tab, for **mute and a volume slider** for that tab right in the popup; `Ctrl+M` mutes. A playing tab never falls asleep, also for 3 minutes after its last sound (a pause between songs).
 - **Save video / Save as MP3**: right-click a video or audio (or anywhere on a YouTube, Vimeo, SoundCloud... page), the player popup, or ≡ → This page. Plain video files download directly; streaming sites and MP3s use the free tools yt-dlp and FFmpeg, which Suppa downloads once after asking. Files go to your Downloads folder. (Only save what you are allowed to.)
 - **Keep awake**: right-click a tab → *Keep awake* (or ≡ → This page): it is never frozen or unloaded in the background (a small sun shows on the tab).
+- **Live streams** show a *LIVE* badge instead of a seek bar and can't be saved; the video preview runs at the video's own frame rate (up to 30 fps).
 
 ### Extensions
 - Open an extension on the Chrome Web Store and click **Add to Suppa** (Suppa downloads and installs it itself).
@@ -168,27 +174,38 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 - **Import bookmarks** from Chrome, Edge, Brave, Vivaldi, Opera or Firefox (found automatically) or from an exported bookmarks `.html` file.
 - **Import passwords** from a Firefox, Chrome, Edge or Brave password export (`.csv`): Settings → Passwords → Import, or ≡ → Backup and import → Import passwords from a file. In Brave: brave://password-manager/settings → Export passwords. In Firefox: about:logins → ⋯ → Export passwords. The passwords are encrypted for your Windows account straight away and go into Suppa's password store when it restarts; Suppa then offers to delete the export file (it holds the passwords as plain text).
 
+### Translate, safety and notifications
+- **Translate page** (≡): Suppa collects the page's text, gets the translation from Google Translate itself and puts it in place of the words - nothing reloads, the layout, links and your login stay, and it works on sites that block outside scripts (GitHub, YouTube). Text that appears later is translated too; press **Translate page** again to switch back. Into the interface language.
+- **Translate a selection**: right-click selected text → *Translate* opens it in Google Translate.
+- **Sites without HTTPS**: an `http://` address is tried as `https://` first; if the site has no secure version, Suppa asks before opening it (*Continue* / *Close*). Addresses in your local network (router, NAS) are not warned about. Settings → Privacy.
+- **Notifications**: websites can ask to show notifications (as Windows or desktop notifications), and Suppa tells you when a download finishes while it is in the background. Settings → Privacy turns them off.
+- **Font and text size** for the bar, menus, Settings and Suppa's pages: Settings → Appearance → Text (any font installed on your PC).
+
 ### History and downloads
 - **History** (`Ctrl+H`, ≡ → History): every page opened in a normal tab, grouped by day, with search; delete single pages, the last hour or everything. The first start copies the history the engine already had. Incognito tabs are never recorded.
 - **Start page shortcuts**: the Suppa start page shows your 8 most-visited sites of the last 90 days with the icons their tabs showed (a coloured letter for a site without one); × removes one. The start page uses your theme and accent colour and shows the Suppa version. Saved tabs and the History page show the same site icons, so imported bookmarks get theirs once you visit the site.
 - **Downloads**: no more Edge download box. When a download starts, a popup opens with its progress, and the download button next to the address bar fills with the accent colour clockwise as it downloads (turn the button off in ≡ -> Show download button). Click = open / pause / resume, right-click = Show in folder, Cancel, Download again, Remove. The **Downloads page** (`Ctrl+J`) lists every download with search, Open, Show in folder, Pause / Resume and Cancel.
+- The downloads popup has **pause / resume and stop buttons** on every running download (Linux: stop).
 
 ### Updates
 - Once a day Suppa asks GitHub for the newest version (only the version number; turn it off in Settings → Update and files). ≡ → **Check for updates** asks right away.
 - Installed with the setup: **Update now** downloads the new `SuppaSetup.exe` and runs it silently; Suppa closes, updates and opens again with your tabs. A portable copy opens the download page instead.
 - After an update, **What's new** shows that version's release notes from GitHub (also in Settings → Update and files).
+- **Linux**: Suppa checks GitHub the same way and updates itself with one click (the program and its `scripts` folder; your filter rules and user scripts stay).
 
 ### Everything else
 - Themed menus everywhere (≡, tabs, saved tabs, page right-click) and themed dialogs. Right-click a page → **Inspect element** opens the developer tools on that element.
 - Make Suppa your **default browser** (Settings or the prompt on first start).
 - Remembers window size and position, full screen (`F11`), print, DevTools, task manager.
 - Your own user scripts: `scripts\userscripts\*.js` (with `// @match` patterns).
+- **Help and feedback** (≡): keyboard shortcuts, what's new, **Want a new feature? Write me** and **Report a bug** (open a ready GitHub form), About. **Buy me a coffee** at the end of the ≡ menu (Settings → Appearance → Menu hides it).
+- Tooltips (a tab's full name, button names) in Suppa's own colours and font.
 
 ---
 
 ## Keyboard shortcuts
 
-The same keys as Chrome, Edge and Firefox. `F1` (≡ → Help and updates → Keyboard shortcuts) shows them all in Suppa.
+The same keys as Chrome, Edge and Firefox. `F1` (≡ → Help and feedback → Keyboard shortcuts) shows them all in Suppa.
 
 | Keys | Action |
 |---|---|
@@ -252,7 +269,7 @@ It installs for your user only (no root): the program in `~/.local/share/suppa-b
 
 **Build it yourself:** `sh linux/build.sh` installs what is missing (Rust, the WebKitGTK development files), then builds `dist/linux/` with `suppa`, `scripts/` and `install.sh`.
 
-Not in the Linux version (yet): Chrome extensions (WebKitGTK has no extension support), saved passwords and form filling (addresses and payments), backup and bookmark import, the setup program (use `install.sh`; updates install themselves), freezing background tabs (they are unloaded after the set time instead) and the interface tint. Everything else is there since 0.14: history, downloads with progress, the player with per-tab volume, Save video / MP3, Translate, the HTTPS warning, desktop notifications, languages, font and text size, and updates from GitHub.
+Not in the Linux version (yet): Chrome extensions (WebKitGTK has no extension support), saved passwords and form filling (addresses and payments), backup and bookmark import, the setup program (`install.sh` installs it; after that Suppa updates itself), freezing background tabs (they are unloaded after the set time instead) and the interface tint. Since 0.14 it has history, downloads with progress and a stop button, the player with a volume for each tab, Save video / MP3, Translate, the HTTPS warning, desktop notifications, all five languages, font and text size, and updates from GitHub. On Wayland desktops Suppa runs through XWayland so its menus can be placed exactly.
 
 ---
 
@@ -306,12 +323,14 @@ When a file changes, the **≡** button becomes **Update ≡** - click Update an
 | `src/vault.rs` / `src/sync.rs` | Addresses, cards, PayPal, generated passwords and filling forms (`scripts/forms.js`) / Dropbox sync and sharing |
 | `src/i18n.rs` | Interface language for menus and dialogs (`scripts/i18n.js` translates the pages; both use `scripts/lang.json`) |
 | `src/media.rs` / `src/savemedia.rs` | Player button and popup, per-tab volume (`scripts/media.js`) / Save video and Save as MP3 |
+| `src/translate.rs` / `src/translate_core.rs` | Translate a selection / translate a page in place (shared with Linux: collects the text, asks Google, puts the words back) |
+| `src/notify.rs` / `src/tooltip.rs` | Windows notifications / tooltips in Suppa's own colours |
 | `src/scripts.rs` | The scripts folder, change detection, rebuild |
 | `src/default_browser.rs`, `src/shortcuts.rs`, `src/menu.rs`, `src/util.rs` | Default browser, shortcuts, ≡ menu, helpers |
 | `build.rs` | Embeds the manifest and draws the icon from `assets/icon.svg`: white on a see-through background for a dark Windows theme, black for a light one (Suppa switches with Windows) |
 | `installer/` | `SuppaSetup.exe`: install, update and uninstall, in a window drawn in Suppa's style |
 | `.github/workflows/release.yml` | Builds `SuppaSetup.exe`, the zip and the tar.gz on GitHub and publishes the release |
-| `linux/` | Suppa for Linux (GTK + WebKitGTK): same scripts, same settings code (`src/settings.rs`), its own window, tabs, menus and ad-block host code; `linux/build.sh`, `linux/install.sh` |
+| `linux/` | Suppa for Linux (GTK + WebKitGTK): same scripts, shared `src/settings.rs`, `src/history.rs`, `src/i18n.rs` and `src/translate_core.rs`; its own window, tabs, menus, downloads, player, updates and ad-block host code; `linux/build.sh`, `linux/install.sh` |
 
 ---
 
