@@ -221,6 +221,10 @@ fn run_ytdlp(id: u64, url: String, audio: bool) {
     let mut cmd = std::process::Command::new(ytdlp());
     cmd.arg("--no-playlist")
         .arg("--no-simulate")
+        // yt-dlp is a packaged program that ignores PYTHONUTF8: without this it
+        // prints paths in the Windows code page, and a title in Cyrillic (or any
+        // other non-Latin script) came back garbled - the file then looked "deleted".
+        .args(["--encoding", "utf-8"])
         .arg("--newline")
         .arg("--progress")
         .args(["--progress-template", "download:SUPPA %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s"])
@@ -246,6 +250,7 @@ fn run_ytdlp(id: u64, url: String, audio: bool) {
         .stderr(std::process::Stdio::piped())
         .creation_flags(NO_WINDOW);
     util::log(&format!("save media: {} ({})", url, if audio { "mp3" } else { "video" }));
+    let started = std::time::SystemTime::now() - std::time::Duration::from_secs(2);
     let mut child = match cmd.spawn() {
         Ok(c) => c,
         Err(e) => {
@@ -326,6 +331,13 @@ fn run_ytdlp(id: u64, url: String, audio: bool) {
         }
     }
     let status = child.lock().unwrap_or_else(|e| e.into_inner()).wait();
+    // The file yt-dlp reported, or else the newest finished file it made.
+    if !file.is_empty() && !std::path::Path::new(&file).exists() {
+        file.clear();
+    }
+    if file.is_empty() {
+        file = newest_since(&downloads_dir(), started).map(|p| p.display().to_string()).unwrap_or_default();
+    }
     let _ = watcher.join();
     let err = errors.join().unwrap_or_default();
     if external_cancelled(id) {
@@ -341,6 +353,24 @@ fn run_ytdlp(id: u64, url: String, audio: bool) {
             report("It was not saved", line.trim_start_matches("ERROR: "));
         }
     }
+}
+
+/// The newest finished file in `dir` changed since `since` (not a .part / temp file).
+fn newest_since(dir: &std::path::Path, since: std::time::SystemTime) -> Option<PathBuf> {
+    std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .filter_map(|e| {
+            let p = e.path();
+            let name = p.file_name()?.to_string_lossy().to_lowercase();
+            if !p.is_file() || [".part", ".ytdl", ".temp", ".tmp", ".crdownload"].iter().any(|x| name.ends_with(x)) || name.contains(".part-") {
+                return None;
+            }
+            let t = e.metadata().ok()?.modified().ok()?;
+            (t >= since).then_some((t, p))
+        })
+        .max_by_key(|(t, _)| *t)
+        .map(|(_, p)| p)
 }
 
 /// Marks yt-dlp as just checked for updates (its modified time = now).
