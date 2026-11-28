@@ -26,7 +26,7 @@
   html, body { margin: 0; background: var(--panel); overflow: hidden; user-select: none; }
   body { font: 400 10pt "Segoe UI", system-ui, sans-serif; color: var(--fg); }
   #m {
-    position: absolute; left: 0; top: 0; width: max-content; min-width: 230px; max-width: 500px;
+    position: absolute; left: 0; top: 0; width: max-content; min-width: 230px; max-width: 570px;
     max-height: 100vh; overflow-y: auto; padding: 6px; background: var(--panel);
     border: 1px solid var(--border);
     /* 1px rounder than the window cut, so the whole outline stays inside it */
@@ -75,66 +75,66 @@
   .btn.sel { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--accent); }
   .btn.hot.sel { box-shadow: none; }
   /* ---- player popup: one card per tab that plays ---- */
-  .card { display: flex; flex-direction: column; gap: 10px; padding: 12px; width: 460px; border-radius: var(--r-item); }
+  .card { display: flex; flex-direction: column; gap: 12px; padding: 14px; width: 530px; border-radius: var(--r-item); }
   .card + .card { border-top: 1px solid var(--border); border-radius: 0; }
-  .card .head2 { display: flex; gap: 14px; align-items: center; }
+  .card .head2 { display: flex; gap: 16px; align-items: center; }
   .card .art {
-    flex: 0 0 104px; width: 104px; height: 104px; border-radius: var(--r-item); overflow: hidden; cursor: pointer;
-    background: var(--hover); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 34px;
+    flex: 0 0 120px; width: 120px; height: 120px; border-radius: var(--r-item); overflow: hidden; cursor: pointer;
+    background: var(--hover); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 40px;
   }
-  .card.video .art { flex-basis: 184px; width: 184px; }
+  .card.video .art { flex-basis: 212px; width: 212px; }
   .card .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .card .info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .card .t1 { font-weight: 600; font-size: 11pt; line-height: 1.3; cursor: pointer;
+  .card .t1 { font-weight: 600; font-size: 12.5pt; line-height: 1.3; cursor: pointer;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .card .t1:hover { color: var(--accent); }
-  .card .t2 { color: var(--muted); font-size: 9pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .links { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+  .card .t2 { color: var(--muted); font-size: 10pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .links { display: flex; gap: 8px; margin-top: 5px; flex-wrap: wrap; }
   /* Save video / Save as MP3: real buttons with a download arrow */
   .card .sbtn {
-    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 10px;
+    display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px 0 11px;
     border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--hover); color: var(--fg);
-    font: inherit; font-size: 9pt; cursor: default; outline: none; white-space: nowrap;
+    font: inherit; font-size: 10pt; cursor: default; outline: none; white-space: nowrap;
   }
   .card .sbtn:hover { border-color: var(--accent); color: var(--accent); }
-  .card .sbtn svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+  .card .sbtn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
   .card .sbtn:disabled { opacity: 1; color: var(--accent); border-color: var(--accent); }
   /* starting: a small spinner instead of the arrow */
   .card .sbtn .spin { width: 11px; height: 11px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: sp .8s linear infinite; flex: 0 0 auto; }
   @keyframes sp { to { transform: rotate(360deg); } }
   body.squircle .card .sbtn .spin { corner-shape: round; }
-  .card .prog { display: flex; align-items: center; gap: 8px; font-size: 8.5pt; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .card .prog span { min-width: 38px; }
+  .card .prog { display: flex; align-items: center; gap: 9px; font-size: 9.5pt; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .card .prog span { min-width: 44px; }
   .card .prog span:last-child { text-align: right; }
   .card .ctl { display: flex; align-items: center; gap: 4px; }
   .card .cb {
-    width: 34px; height: 32px; border: none; border-radius: var(--r-item); background: transparent; color: var(--fg);
+    width: 39px; height: 37px; border: none; border-radius: var(--r-item); background: transparent; color: var(--fg);
     display: flex; align-items: center; justify-content: center; cursor: default; padding: 0; outline: none; flex: 0 0 auto;
   }
   .card .cb:hover { background: var(--hover); }
   .card .cb:disabled { opacity: .35; }
-  .card .cb.main { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
-  .card .cb svg { width: 16px; height: 16px; fill: currentColor; }
+  .card .cb.main { width: 46px; height: 46px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+  .card .cb svg { width: 18px; height: 18px; fill: currentColor; }
   .card .cb.stroke svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .card .gap { flex: 1; }
-  .card .vol { font-size: 8.5pt; color: var(--muted); width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+  .card .vol { font-size: 9.5pt; color: var(--muted); width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
   /* Sliders like the ones in Settings: a pill track, the accent up to a round
      knob with an accent ring (the knob's shadow paints the filled part). */
   /* A tab's sound inside a menu: mute + volume slider in one row. */
-  .card.vrow { flex-direction: row; align-items: center; gap: 8px; width: 280px; padding: 4px 6px 4px 2px; }
+  .card.vrow { flex-direction: row; align-items: center; gap: 8px; width: 290px; padding: 4px 6px 4px 2px; }
   .card.vrow .vt { flex: 0 1 auto; max-width: 90px; color: var(--muted); font-size: 9pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card.vrow input[type=range] { flex: 1 1 auto; }
   .card input[type=range] {
-    -webkit-appearance: none; appearance: none; height: 18px; margin: 0; flex: 1 1 auto; min-width: 60px;
-    background: var(--hover); border-radius: 9px; overflow: hidden; cursor: pointer;
+    -webkit-appearance: none; appearance: none; height: 20px; margin: 0; flex: 1 1 auto; min-width: 60px;
+    background: var(--hover); border-radius: 10px; overflow: hidden; cursor: pointer;
   }
-  .card input.volr { flex: 0 0 120px; }
+  .card input.volr { flex: 0 0 138px; }
   .card input[type=range]:focus { outline: none; }
-  .card input[type=range]::-webkit-slider-runnable-track { height: 18px; background: transparent; }
+  .card input[type=range]::-webkit-slider-runnable-track { height: 20px; background: transparent; }
   .card input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none; appearance: none; width: 18px; height: 18px; box-sizing: border-box;
+    -webkit-appearance: none; appearance: none; width: 20px; height: 20px; box-sizing: border-box;
     border-radius: 50%; border: 3px solid var(--accent); background: var(--on-accent);
-    box-shadow: -409px 0 0 400px var(--accent);
+    box-shadow: -410px 0 0 400px var(--accent);
   }
   .card input[type=range]:hover::-webkit-slider-thumb { filter: brightness(1.15); }
   body.squircle .card input[type=range], body.squircle .card input[type=range]::-webkit-slider-thumb, body.squircle .card .cb.main { corner-shape: round; }
@@ -646,6 +646,18 @@ m.addEventListener('pointerup', endDrag);
 m.addEventListener('pointercancel', endDrag);
 
 document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// The content changed size after it was shown (a name wrapped, buttons changed
+// to "Download starting...", a picture loaded): the window follows, so nothing
+// is cut off and nothing needs scrolling.
+let lastSize = '';
+new ResizeObserver(() => {
+  if (!open) return;
+  m.style.maxHeight = 'none';
+  const size = m.offsetWidth + 'x' + m.offsetHeight;
+  m.style.maxHeight = '';
+  if (size !== lastSize) { lastSize = size; report(); }
+}).observe(m);
 
 window.chrome.webview.addEventListener('message', (e) => {
   const msg = e.data;

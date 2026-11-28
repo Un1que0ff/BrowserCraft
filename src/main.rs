@@ -41,6 +41,7 @@ mod backup;
 mod default_browser;
 mod downloads;
 mod extpopup;
+mod fileicon;
 mod groups;
 mod i18n;
 mod media;

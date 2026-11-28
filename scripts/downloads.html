@@ -40,7 +40,11 @@
     display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase;
   }
   .what { flex: 1 1 auto; min-width: 0; }
-  .what b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .what b { display: flex; font-weight: 600; white-space: nowrap; min-width: 0; }
+  /* a long name is cut before its extension, which stays visible */
+  .what b .stem { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .what b .ext { flex: 0 0 auto; }
+  .ic img { width: 24px; height: 24px; object-fit: contain; }
   .what b.link { cursor: pointer; }
   .what b.link:hover { text-decoration: underline; }
   .what b.gone { text-decoration: line-through; color: var(--muted); }
@@ -108,11 +112,25 @@ function render() {
     row.className = 'row';
     const ic = document.createElement('div');
     ic.className = 'ic';
-    ic.textContent = (d.name.includes('.') ? d.name.split('.').pop() : 'file').slice(0, 4);
+    // The icon Windows shows for the file (the program that opens it).
+    if (d.icon) {
+      const img = document.createElement('img');
+      img.src = d.icon;
+      img.alt = '';
+      ic.appendChild(img);
+    } else ic.textContent = (d.name.includes('.') ? d.name.split('.').pop() : 'file').slice(0, 4);
     const what = document.createElement('div');
     what.className = 'what';
     const b = document.createElement('b');
-    b.textContent = d.name;
+    const dot = d.name.lastIndexOf('.');
+    const cut = dot > 0 && d.name.length - dot <= 7 ? dot : d.name.length;
+    const stem = document.createElement('span');
+    stem.className = 'stem';
+    stem.textContent = d.name.slice(0, cut);
+    const ext = document.createElement('span');
+    ext.className = 'ext';
+    ext.textContent = d.name.slice(cut);
+    b.append(stem, ext);
     b.title = d.path;
     if (d.exists) { b.className = 'link'; b.onclick = () => act('open', d.id); }
     else if (d.state === 'done') b.className = 'gone';

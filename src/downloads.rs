@@ -41,6 +41,8 @@ struct Dl {
     kind: String,
     title: String,
     note: String,
+    /// Looked for the file under another name once (see find_moved).
+    looked: bool,
 }
 
 #[derive(Default)]
@@ -93,6 +95,7 @@ fn load(s: &mut Store) {
             kind: x["kind"].as_str().unwrap_or("").into(),
             title: x["title"].as_str().unwrap_or("").into(),
             note: String::new(),
+            looked: false,
         });
     }
 }
@@ -125,6 +128,69 @@ fn size(b: i64) -> String {
         format!("{:.0} KB", b / 1e3)
     } else {
         format!("{b} B")
+    }
+}
+
+/// Long names are shortened in the middle, so the end and the extension stay
+/// visible: "8K DLSS 5 3x Forza Hor…Rocket 1000.mp4".
+fn short_name(name: &str, max: usize) -> String {
+    let chars: Vec<char> = name.chars().collect();
+    if chars.len() <= max {
+        return name.to_string();
+    }
+    let dot = name.rfind('.').map(|i| name[i..].chars().count()).filter(|n| *n <= 7).unwrap_or(0);
+    let tail = (dot + 10).min(max / 2);
+    let head = max - tail - 1;
+    let a: String = chars[..head].iter().collect();
+    let b: String = chars[chars.len() - tail..].iter().collect();
+    format!("{}…{}", a.trim_end(), b.trim_start())
+}
+
+/// The file's icon (the program that opens it). Before a saved video / MP3 has
+/// its file, the icon of its kind.
+fn icon_of(d: &Dl) -> String {
+    if !d.path.is_empty() {
+        return crate::fileicon::data_url(&d.path);
+    }
+    let name = file_name(&d.path, &d.url);
+    let guess = match d.kind.as_str() {
+        "video" => "x.mp4".to_string(),
+        "mp3" => "x.mp3".to_string(),
+        _ if name.contains('.') => name,
+        _ => "x.bin".to_string(),
+    };
+    crate::fileicon::data_url(&guess)
+}
+
+/// A finished download whose file is not where it was recorded (Windows named
+/// it "file (1).exe", or the name came back wrong): the newest file in the
+/// same folder that starts with the same name and was made around that time.
+fn find_moved(s: &mut Store) {
+    for d in s.list.iter_mut().filter(|d| d.state == "done" && !d.looked) {
+        if d.path.is_empty() || std::path::Path::new(&d.path).exists() {
+            continue;
+        }
+        d.looked = true;
+        let p = std::path::PathBuf::from(&d.path);
+        let dir = p.parent().map(|x| x.to_path_buf()).filter(|x| x.is_dir()).unwrap_or_else(folder);
+        let stem = p.file_stem().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
+        let key: String = stem.chars().filter(|c| c.is_ascii_alphanumeric()).take(12).collect();
+        if key.len() < 3 {
+            continue;
+        }
+        let since = std::time::UNIX_EPOCH + std::time::Duration::from_millis(d.t.max(0) as u64) - std::time::Duration::from_secs(120);
+        let found = std::fs::read_dir(&dir).ok().into_iter().flatten().flatten().filter_map(|e| {
+            let name = e.file_name().to_string_lossy().to_lowercase();
+            let simple: String = name.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+            if !simple.starts_with(&key) || name.ends_with(".part") || name.ends_with(".crdownload") {
+                return None;
+            }
+            let t = e.metadata().ok()?.modified().ok()?;
+            (t >= since).then_some((t, e.path()))
+        });
+        if let Some((_, f)) = found.max_by_key(|(t, _)| *t) {
+            d.path = f.display().to_string();
+        }
     }
 }
 
@@ -177,7 +243,7 @@ pub fn on_starting(args: &ICoreWebView2DownloadStartingEventArgs, incognito: boo
             let id = s.next_id;
             s.list.push(Dl {
                 id, url, path, total, got: 0, state: "active".into(), t: now_ms(), incognito, op: Some(op.clone()), stalled: 0,
-                ext: false, kind: String::new(), title: String::new(), note: String::new(),
+                ext: false, kind: String::new(), title: String::new(), note: String::new(), looked: false,
             });
             if s.list.len() > MAX {
                 let extra = s.list.len() - MAX;
@@ -381,6 +447,7 @@ const A_RETRY: i64 = 6;
 
 fn popup_items() -> Vec<Item> {
     with(|s| {
+        find_moved(s);
         let mut items = Vec::new();
         let recent: Vec<&Dl> = s.list.iter().rev().take(8).collect();
         if recent.is_empty() {
@@ -416,7 +483,7 @@ fn popup_items() -> Vec<Item> {
                 "paused" => a(A_RESUME),
                 _ => a(A_RETRY),
             };
-            items.push(Item::new(click, name_of(d)).key(&status(d)).checked(d.state == "done").ctx(ctx));
+            items.push(Item::new(click, short_name(&name_of(d), 44)).key(&status(d)).icon(&icon_of(d)).ctx(ctx));
         }
         items.push(Item::sep());
         items.push(Item::new(ALL, "Show all downloads").key("Ctrl+J"));
@@ -569,13 +636,14 @@ fn set_state(id: u64, st: &str) {
 
 pub fn list_json() -> serde_json::Value {
     with(|s| {
+        find_moved(s);
         let items: Vec<_> = s
             .list
             .iter()
             .rev()
             .map(|d| {
                 serde_json::json!({
-                    "id": d.id, "name": name_of(d), "ext": d.ext, "url": d.url, "path": d.path,
+                    "id": d.id, "name": name_of(d), "ext": d.ext, "icon": icon_of(d), "url": d.url, "path": d.path,
                     "state": d.state, "status": status(d), "t": d.t, "got": d.got, "total": d.total,
                     "exists": d.state == "done" && std::path::Path::new(&d.path).exists(),
                 })
@@ -646,6 +714,7 @@ pub fn external_start(url: &str, title: &str, kind: &str, note: &str) -> u64 {
             kind: kind.into(),
             title: title.into(),
             note: note.into(),
+            looked: false,
         });
         if s.list.len() > MAX {
             let extra = s.list.len() - MAX;
