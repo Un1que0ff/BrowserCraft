@@ -541,10 +541,21 @@ function report() {
   // Measured at natural size (the window may still have the previous menu's
   // size, and a squeezed menu would add a scrollbar's width).
   m.style.maxHeight = 'none';
-  const w = m.offsetWidth, h = m.offsetHeight;
+  const r = m.getBoundingClientRect();   // exact (offsetHeight rounds down)
   m.style.maxHeight = '';
-  post({ cmd: 'size', w, h });
+  // dpr: how many screen pixels one CSS pixel of this page really is (monitor
+  // scale x interface scale x Windows text size), so the window fits exactly.
+  post({ cmd: 'size', w: Math.ceil(r.width), h: Math.ceil(r.height), dpr: window.devicePixelRatio || 0, iw: innerWidth, ih: innerHeight });
 }
+
+// After the window got its size: if the content still doesn't fit (it would
+// need a scrollbar), ask again - a few times at most per menu.
+let refits = 0;
+addEventListener('resize', () => {
+  if (!open) return;
+  const need = m.scrollHeight > m.clientHeight + 1 || m.getBoundingClientRect().bottom > innerHeight + 0.5 || m.getBoundingClientRect().right > innerWidth + 0.5;
+  if (need && refits++ < 3) report();
+});
 
 function select(i) {
   const r = rows();
@@ -680,6 +691,7 @@ window.chrome.webview.addEventListener('message', (e) => {
     document.documentElement.style.setProperty('--r-menu', (rad > 0 ? rad + 2 : 0) + 'px');
     stack = [{ title: '', items: msg.items }];
     open = true;
+    refits = 0;
     render();
   } else if (msg.type === 'items') {
     if (sliding) return;   // the next change shows it
