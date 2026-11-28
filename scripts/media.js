@@ -118,8 +118,10 @@
     return pick || null;
   }
 
-  function report() {
+  let force = false;   // the next report goes out even if only the position changed
+  function report(e) {
     if (!top) return;
+    if (e && e.type && e.type !== 'timeupdate') force = true;
     clearTimeout(timer);
     timer = setTimeout(send, 150);
   }
@@ -149,7 +151,8 @@
       prev: !!handlers.previoustrack,
     };
     const key = JSON.stringify(Object.assign({}, info, { pos: 0 }));
-    if (key === last) return;
+    if (key === last && !force) return;
+    force = false;
     last = key;
     info.at = Date.now();
     try { window.chrome.webview.postMessage('suppa-media:' + JSON.stringify(info)); } catch (e) {}
@@ -161,7 +164,7 @@
     if (b) { b.click(); return true; }
     return false;
   }
-  window.__suppaMedia = function (action) {
+  window.__suppaMedia = function (action, arg) {
     const el = mainMedia();
     const call = (a) => { if (handlers[a]) { try { handlers[a]({ action: a }); return true; } catch (e) {} } return false; };
     switch (action) {
@@ -173,6 +176,13 @@
       case 'next': call('nexttrack') || click('.ytp-next-button') || click('[data-testid="control-button-skip-forward"]'); break;
       case 'prev': call('previoustrack') || (el && (el.currentTime = 0)); break;
       case 'back10': if (el) el.currentTime = Math.max(0, el.currentTime - 10); else call('seekbackward'); break;
+      case 'seek': {
+        // The page's own seeking first (Spotify, Tidal...), else the media element.
+        const t = Math.max(0, +arg || 0);
+        if (handlers.seekto) { try { handlers.seekto({ action: 'seekto', seekTime: t, fastSeek: false }); break; } catch (e) {} }
+        if (el) el.currentTime = Math.min(el.duration || t, t);
+        break;
+      }
       case 'fwd10': if (el) el.currentTime = Math.min(el.duration || 1e9, el.currentTime + 10); else call('seekforward'); break;
       case 'frame': {
         // Small preview of the playing video (works for normal and YouTube videos,
@@ -187,6 +197,7 @@
         } catch (e) { return ''; }
       }
     }
+    force = true;
     report();
     return '';
   };

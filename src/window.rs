@@ -118,6 +118,9 @@ pub fn run() {
         crate::popup::init(hwnd);
         crate::extpopup::init(hwnd);
         ui::apply_icon(hwnd);
+        if !secondary {
+            ui::update_shortcut_icons();
+        }
 
         let dpi = GetDpiForWindow(hwnd).max(96);
         let settings = settings::load();
@@ -520,6 +523,9 @@ pub fn command(id: u16) {
         CMD_DL_POPUP => crate::downloads::show_popup(),
         CMD_DL_CHANGED => crate::downloads::notify(),
         CMD_DL_POLL => crate::downloads::poll(),
+        CMD_DL_EXT => crate::downloads::apply_external(),
+        CMD_DL_FOLDER => crate::downloads::choose_folder(false),
+        CMD_DL_FOLDER_RESET => crate::downloads::choose_folder(true),
         CMD_CHECK_UPDATE => crate::updater::check(true),
         CMD_INSTALL_UPDATE => crate::updater::install(),
         CMD_WHATS_NEW => crate::updater::whats_new(),

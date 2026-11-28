@@ -139,7 +139,7 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 
 ### Medien
 - **Player-Schaltfläche** neben der Download-Schaltfläche (≡ → Aussehen und Symbolleiste → Player-Schaltfläche anzeigen), solange ein Tab spielt: Albumcover (Spotify, Tidal, SoundCloud, YouTube Music...) oder eine kleine Live-Vorschau des Videos (YouTube und die meisten Videoseiten), Wiedergabe / Pause, Zurück / Weiter, Stumm und ein **Lautstärkeregler nur für diesen Tab** – die Windows-Lautstärke bleibt, wie sie ist. Ein Klick auf den Titel wechselt zum Tab. `Strg+Umschalt+M` öffnet ihn.
-- Spielende Tabs zeigen einen **Lautsprecher** (Klick = stumm, `Strg+M`); Rechtsklick auf einen Tab → **Ton** für Stumm und 100 / 75 / 50 / 25 / 10 % Lautstärke.
+- Spielende Tabs zeigen **animierte Balken** (im Hintergrund in der Akzentfarbe; ein durchgestrichener Lautsprecher, wenn stumm). Ein Klick darauf oder ein Rechtsklick auf den Tab zeigt **Stumm und einen Lautstärkeregler** für diesen Tab direkt im Popup; `Strg+M` schaltet stumm. Ein spielender Tab schläft nie ein, auch 3 Minuten nach seinem letzten Ton nicht (Pause zwischen Liedern).
 - **Video / MP3 speichern**: Rechtsklick auf ein Video oder Audio (oder irgendwo auf einer Seite von YouTube, Vimeo, SoundCloud...), das Player-Popup oder ≡ → Diese Seite. Einfache Videodateien werden direkt heruntergeladen; Streaming-Seiten und MP3s nutzen die kostenlosen Programme yt-dlp und FFmpeg, die Suppa einmal nach Rückfrage herunterlädt. Die Dateien landen in deinem Download-Ordner. (Speichere nur, was du darfst.)
 - **Wach halten**: Rechtsklick auf einen Tab → *Wach halten* (oder ≡ → Diese Seite): er wird im Hintergrund nie eingefroren oder entladen (auf dem Tab ist eine kleine Sonne zu sehen).
 

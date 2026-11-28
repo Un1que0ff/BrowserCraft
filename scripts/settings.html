@@ -120,6 +120,42 @@
   .swatch.sel { border-color: var(--fg); }
   .swatch.cycle { background: conic-gradient(#b07cff, #4cd37b, #3cd6e0, #ffd43b, #ff8a8a, #5b9dff, #ff9a3c, #b07cff); }
   input[type=color] { width: 34px; height: 30px; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--field); padding: 2px; cursor: pointer; }
+  /* Colour you can choose: a round swatch with an eyedropper on it (like the
+     Windows accent swatch); a click opens Suppa's colour picker. */
+  .cpick {
+    position: relative; width: 26px; height: 26px; flex: 0 0 26px; padding: 0; border-radius: 50%;
+    border: 2px solid var(--border); background: var(--c, #808080); cursor: pointer;
+  }
+  .cpick:hover { background: var(--c, #808080); border-color: var(--muted); }
+  .cpick.sel { border-color: var(--fg); }
+  .cpick::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: var(--ink, #fff); opacity: .9;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M11.6 1.6a1.9 1.9 0 0 1 2.7 2.7l-1.6 1.6.6.6-1 1-.6-.6-4.9 4.9a1.6 1.6 0 0 1-.8.4l-1.6.3-.7.7-1-1 .7-.7.3-1.6a1.6 1.6 0 0 1 .4-.8l4.9-4.9-.6-.6 1-1 .6.6z'/%3E%3C/svg%3E") center / 12px 12px no-repeat;
+  }
+  body.squircle .cpick, body.squircle #cpop .sv i, body.squircle #cpop .prev { corner-shape: round; }
+  /* The colour picker */
+  #cpop {
+    position: fixed; z-index: 50; width: 250px; padding: 12px; background: var(--panel); color: var(--fg);
+    border: 1px solid var(--border); border-radius: var(--r-box); box-shadow: 0 8px 28px rgba(0,0,0,.35);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  #cpop[hidden] { display: none; }
+  #cpop .sv { position: relative; height: 140px; border-radius: var(--r-btn); cursor: crosshair; touch-action: none;
+    background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--h, 0), 100%, 50%)); }
+  #cpop .sv i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); pointer-events: none; }
+  #cpop .hue { width: 100%; height: 14px; -webkit-appearance: none; appearance: none; border-radius: 7px; cursor: pointer; margin: 0;
+    background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+  #cpop .hue::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); background: transparent; }
+  #cpop .top { display: flex; align-items: center; gap: 8px; }
+  #cpop .prev { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border); flex: 0 0 30px; }
+  #cpop .top .grow { flex: 1; }
+  #cpop .eye { width: 30px; height: 30px; padding: 0; display: flex; align-items: center; justify-content: center; }
+  #cpop .eye svg { width: 15px; height: 15px; fill: currentColor; }
+  #cpop .codes { display: grid; grid-template-columns: 38px repeat(3, 1fr); gap: 5px 6px; align-items: center; font-size: 9pt; color: var(--muted); }
+  #cpop .codes input { width: 100%; min-width: 0; height: 26px; padding: 0 5px; font: 9.5pt Consolas, monospace; text-align: center; }
+  #cpop .codes input:focus { padding: 0 4px; }
+  #cpop .codes .hex { grid-column: 2 / 5; text-align: left; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { background: var(--btn); border: 1px solid var(--border); border-radius: var(--r-btn); padding: 3px 4px 3px 10px; display: inline-flex; gap: 6px; align-items: center; }
   .chip button { height: 22px; padding: 0 7px; border-radius: 7px; }
@@ -218,7 +254,7 @@
       </div>
       <div class="row" data-win>
         <div class="label">Tint<small>Colours the whole interface, e.g. dark theme with 20% red</small></div>
-        <input type="color" id="tint" title="Tint colour">
+        <button class="cpick" id="tint" title="Tint colour"></button>
         <input type="range" id="tint_amount" min="0" max="60" step="1">
         <span id="tint_amount-val" class="muted" style="width:38px;text-align:right"></span>
       </div>
@@ -332,6 +368,11 @@
       <div class="row">
         <div class="label">Downloads<small>Everything you downloaded (Ctrl+J)</small></div>
         <button data-action="downloads">Open downloads</button>
+      </div>
+      <div class="row">
+        <div class="label">Download folder<small>Files, saved videos and MP3s go here</small><small><code id="dl-dir"></code></small></div>
+        <button class="reset" id="dl-dir-reset" data-action="download_dir_reset">Default</button>
+        <button data-action="download_dir">Change...</button>
       </div>
     </section>
     <section>
@@ -623,6 +664,21 @@
 
 </main>
 <div id="toast" hidden></div>
+<!-- Colour picker (opened by the round colour swatches) -->
+<div id="cpop" hidden>
+  <div class="sv"><i></i></div>
+  <input type="range" class="hue" min="0" max="360" step="1" title="Hue">
+  <div class="top">
+    <div class="prev"></div>
+    <div class="grow"></div>
+    <button class="eye" title="Pick a colour from the screen"><svg viewBox="0 0 16 16"><path d="M11.6 1.6a1.9 1.9 0 0 1 2.7 2.7l-1.6 1.6.6.6-1 1-.6-.6-4.9 4.9a1.6 1.6 0 0 1-.8.4l-1.6.3-.7.7-1-1 .7-.7.3-1.6a1.6 1.6 0 0 1 .4-.8l4.9-4.9-.6-.6 1-1 .6.6z"/></svg></button>
+  </div>
+  <div class="codes notr">
+    <span>HEX</span><input class="hex" spellcheck="false" maxlength="7">
+    <span>RGB</span><input data-k="r" inputmode="numeric"><input data-k="g" inputmode="numeric"><input data-k="b" inputmode="numeric">
+    <span>HSL</span><input data-k="h" inputmode="numeric"><input data-k="s" inputmode="numeric"><input data-k="l" inputmode="numeric">
+  </div>
+</div>
 <script src="i18n.js"></script>
 <script>
 'use strict';
@@ -630,6 +686,167 @@ const $ = (id) => document.getElementById(id);
 const post = (m) => window.chrome.webview.postMessage(m);
 const set = (key, value) => post({ cmd: 'set', key, value });
 const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button'];
+// ---- Colour picker: round swatches with an eyedropper, HEX / RGB / HSL ----
+// colorInput() makes a swatch that behaves like <input type=color>: .value is
+// "#rrggbb", it fires "input" while you choose and "change" when done.
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+function rgbToHex(r, g, b) { return '#' + [r, g, b].map((x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0')).join(''); }
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx];
+}
+function hsvToRgb(h, s, v) {
+  const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return [f(5) * 255, f(3) * 255, f(1) * 255];
+}
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  return [Math.round(rgbToHsv(r * 255, g * 255, b * 255)[0]), Math.round(s * 100), Math.round(l * 100)];
+}
+function hslToRgb(h, s, l) {
+  s /= 100; l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => { const k = (n + h / 30) % 12; return (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255; };
+  return [f(0), f(8), f(4)];
+}
+function inkFor(hex) { const [r, g, b] = hexToRgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#1c1c1c' : '#ffffff'; }
+function colorInput() {
+  const el = document.createElement('button');
+  el.className = 'cpick';
+  let v = '#808080';
+  Object.defineProperty(el, 'value', {
+    get: () => v,
+    set: (x) => {
+      x = toHex(x);
+      v = x;
+      el.style.setProperty('--c', x);
+      el.style.setProperty('--ink', inkFor(x));
+    },
+  });
+  el.value = v;
+  el.addEventListener('click', (e) => { e.preventDefault(); openPicker(el); });
+  return el;
+}
+const CP = { el: null, h: 0, s: 0, v: 0, start: '' };
+function openPicker(target) {
+  const pop = $('cpop');
+  CP.el = target;
+  CP.start = target.value;
+  [CP.h, CP.s, CP.v] = rgbToHsv(...hexToRgb(target.value));
+  pop.hidden = false;
+  cpRender();
+  const r = target.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.left = clamp(r.right - w, 8, innerWidth - w - 8) + 'px';
+  pop.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - 6 - h) : r.bottom + 6) + 'px';
+}
+function closePicker() {
+  const pop = $('cpop');
+  if (pop.hidden) return;
+  pop.hidden = true;
+  const el = CP.el;
+  CP.el = null;
+  if (el && el.value !== CP.start) el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function cpHex() { return rgbToHex(...hsvToRgb(CP.h, CP.s, CP.v)); }
+// skip: the field being typed in keeps its text
+function cpRender(skip) {
+  const pop = $('cpop');
+  const hex = cpHex();
+  pop.style.setProperty('--h', Math.round(CP.h));
+  const k = pop.querySelector('.sv i');
+  k.style.left = (CP.s * 100) + '%';
+  k.style.top = ((1 - CP.v) * 100) + '%';
+  k.style.background = hex;
+  pop.querySelector('.hue').value = Math.round(CP.h);
+  pop.querySelector('.prev').style.background = hex;
+  const [r, g, b] = hexToRgb(hex);
+  const [hh, ss, ll] = rgbToHsl(r, g, b);
+  const vals = { r, g, b, h: hh, s: ss, l: ll };
+  pop.querySelectorAll('.codes input').forEach((i) => {
+    if (i === skip) return;
+    i.value = i.classList.contains('hex') ? hex : String(vals[i.dataset.k]);
+  });
+}
+function cpEmit(skip) {
+  cpRender(skip);
+  if (!CP.el) return;
+  CP.el.value = cpHex();
+  CP.el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+(function () {
+  const pop = $('cpop');
+  const sv = pop.querySelector('.sv');
+  const fromSv = (e) => {
+    const r = sv.getBoundingClientRect();
+    CP.s = clamp((e.clientX - r.left) / r.width, 0, 1);
+    CP.v = 1 - clamp((e.clientY - r.top) / r.height, 0, 1);
+    cpEmit();
+  };
+  sv.addEventListener('pointerdown', (e) => { sv.setPointerCapture(e.pointerId); fromSv(e); });
+  sv.addEventListener('pointermove', (e) => { if (e.buttons) fromSv(e); });
+  pop.querySelector('.hue').addEventListener('input', (e) => { CP.h = +e.target.value; cpEmit(); });
+  pop.querySelector('.hex').addEventListener('input', (e) => {
+    let t = e.target.value.trim();
+    if (!t.startsWith('#')) t = '#' + t;
+    if (/^#[0-9a-f]{3}$/i.test(t) || /^#[0-9a-f]{6}$/i.test(t)) {
+      [CP.h, CP.s, CP.v] = rgbToHsv(...hexToRgb(toHex(t)));
+      cpEmit(e.target);
+    }
+  });
+  pop.querySelectorAll('.codes input[data-k]').forEach((i) => i.addEventListener('input', () => {
+    const q = (k) => Number(pop.querySelector('[data-k="' + k + '"]').value);
+    const k = i.dataset.k;
+    if (['r', 'g', 'b'].includes(k)) {
+      if (['r', 'g', 'b'].some((x) => isNaN(q(x)))) return;
+      [CP.h, CP.s, CP.v] = rgbToHsv(clamp(q('r'), 0, 255), clamp(q('g'), 0, 255), clamp(q('b'), 0, 255));
+    } else {
+      if (['h', 's', 'l'].some((x) => isNaN(q(x)))) return;
+      [CP.h, CP.s, CP.v] = rgbToHsv(...hslToRgb(clamp(q('h'), 0, 360), clamp(q('s'), 0, 100), clamp(q('l'), 0, 100)));
+    }
+    cpEmit(i);
+  }));
+  pop.querySelectorAll('.codes input').forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') closePicker(); }));
+  // Eyedropper: any colour on the screen (Chromium's EyeDropper).
+  const eye = pop.querySelector('.eye');
+  if (!window.EyeDropper) eye.hidden = true;
+  eye.addEventListener('click', async () => {
+    try {
+      const r = await new EyeDropper().open();
+      [CP.h, CP.s, CP.v] = rgbToHsv(...hexToRgb(toHex(r.sRGBHex)));
+      cpEmit();
+    } catch (e) {}
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!pop.hidden && !pop.contains(e.target) && e.target !== CP.el) closePicker();
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (pop.hidden) return;
+    if (e.key === 'Escape') {
+      // Esc: back to the colour it had
+      if (CP.el && CP.el.value !== CP.start) { CP.el.value = CP.start; CP.el.dispatchEvent(new Event('input', { bubbles: true })); }
+      CP.start = CP.el ? CP.el.value : '';
+      closePicker();
+    }
+  });
+  addEventListener('scroll', () => closePicker(), true);
+  addEventListener('blur', () => closePicker());
+})();
+// The tint swatch from the page markup becomes a picker swatch too.
+(function () {
+  const old = $('tint');
+  const nu = colorInput();
+  nu.id = 'tint';
+  nu.title = old.title;
+  old.replaceWith(nu);
+})();
+
 const COLORS = ['#b07cff', '#4cd37b', '#3cd6e0', '#ffd43b', '#ff8a8a', '#5b9dff', '#ff9a3c', '#ff6fb5'];
 let S = null;
 
@@ -661,10 +878,11 @@ function renderSwatches() {
     b.onclick = () => set('accent', c);
     box.appendChild(b);
   }
-  const pick = document.createElement('input');
-  pick.type = 'color';
+  const custom = /^#[0-9a-f]{6}$/i.test(S.accent) && !COLORS.includes(S.accent.toLowerCase());
+  const pick = colorInput();
   pick.title = 'Any colour';
-  pick.value = /^#[0-9a-f]{6}$/i.test(S.accent) ? S.accent : '#b07cff';
+  pick.value = custom ? S.accent : '#b07cff';
+  pick.classList.toggle('sel', custom);
   pick.onchange = () => set('accent', pick.value);
   box.appendChild(pick);
 }
@@ -729,6 +947,8 @@ function render() {
   }
   $('ext-list').textContent = S.extensions.length ? S.extensions.join(', ') : 'No extensions installed';
   $('scripts-path').textContent = S.scripts;
+  $('dl-dir').textContent = S.download_dir || '';
+  $('dl-dir-reset').hidden = !S.download_dir_custom;
   $('data-path').textContent = S.data;
   $('default-note').textContent = S.is_default
     ? 'Suppa is your default browser - links from other apps open here'
@@ -767,7 +987,7 @@ function toHex(v) {
 let colorTimer = 0;
 function renderColors() {
   const box = $('color-list');
-  $('colors-theme').textContent = '- ' + (S.dark ? 'dark' : 'light') + ' theme';
+  $('colors-theme').textContent = '- ' + (window.SuppaI18n ? SuppaI18n.t(S.dark ? 'dark theme' : 'light theme') : (S.dark ? 'dark theme' : 'light theme'));
   if (!box.childElementCount) {
     for (const [name, label, hint] of COLORS_ALL) {
       const row = document.createElement('div');
@@ -779,8 +999,8 @@ function renderColors() {
       const small = document.createElement('small');
       small.textContent = hint;
       lab.appendChild(small);
-      const inp = document.createElement('input');
-      inp.type = 'color';
+      const inp = colorInput();
+      inp.title = label;
       inp.addEventListener('input', () => {
         document.body.style.setProperty('--' + name, inp.value);   // instant preview here
         clearTimeout(colorTimer);
@@ -797,7 +1017,7 @@ function renderColors() {
   const cs = getComputedStyle(document.body);
   for (const row of box.children) {
     const name = row.dataset.name;
-    const inp = row.querySelector('input');
+    const inp = row.querySelector('.cpick');
     if (document.activeElement !== inp) inp.value = toHex(cs.getPropertyValue('--' + name));
     row.querySelector('.reset').hidden = !(S.colors && S.colors[name]);
   }

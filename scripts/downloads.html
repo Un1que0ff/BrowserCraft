@@ -137,7 +137,8 @@ function render() {
       x.onclick = () => act(op, d.id);
       acts.appendChild(x);
     };
-    if (d.state === 'active') { btn('Pause', 'pause'); btn('Cancel', 'cancel'); }
+    // Saved videos / MP3s (d.ext) can be cancelled but not paused.
+    if (d.state === 'active') { if (!d.ext) btn('Pause', 'pause'); btn('Cancel', 'cancel'); }
     else if (d.state === 'paused') { btn('Resume', 'resume', 'primary'); btn('Cancel', 'cancel'); }
     else if (d.exists) { btn('Open', 'open'); btn('Show in folder', 'folder'); }
     else btn('Download again', 'retry');

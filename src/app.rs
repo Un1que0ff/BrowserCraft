@@ -95,6 +95,9 @@ pub const CMD_MEDIA_SAVED: u16 = 180;
 pub const CMD_SAVE_VIDEO: u16 = 181;
 pub const CMD_SAVE_MP3: u16 = 182;
 pub const CMD_PLAYER_POPUP: u16 = 183;
+pub const CMD_DL_EXT: u16 = 184;
+pub const CMD_DL_FOLDER: u16 = 185;
+pub const CMD_DL_FOLDER_RESET: u16 = 186;
 
 pub const CMD_NEW_TAB: u16 = 100;
 pub const CMD_CLOSE_TAB: u16 = 101;
@@ -178,6 +181,18 @@ pub struct Tab {
     pub volume: u8,
     /// What the page plays (scripts\media.js): title, artist, cover, state...
     pub media: Option<serde_json::Value>,
+    /// When the tab last played sound (it does not fall asleep for a while after,
+    /// so a pause between songs doesn't freeze the music).
+    pub last_sound: Option<Instant>,
+}
+
+impl Tab {
+    /// Playing (or just played) music or a video: never put to sleep.
+    pub fn playing(&self) -> bool {
+        self.audible
+            || self.media.as_ref().is_some_and(|m| m["playing"].as_bool().unwrap_or(false))
+            || self.last_sound.is_some_and(|t| t.elapsed().as_secs() < 180)
+    }
 }
 
 /// A group of tabs (label + colour in the tab row).
@@ -202,6 +217,7 @@ impl Tab {
             muted: false,
             volume: 100,
             media: None,
+            last_sound: None,
             id,
             controller: None,
             webview: None,

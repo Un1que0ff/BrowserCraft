@@ -44,6 +44,8 @@ pub fn on_message(wv: &ICoreWebView2, json: &str) {
                 "shortcuts" => CMD_SHORTCUTS,
                 "sync_now" => CMD_SYNC_NOW,
                 "sync_folder" => CMD_SYNC_FOLDER,
+                "download_dir" => CMD_DL_FOLDER,
+                "download_dir_reset" => CMD_DL_FOLDER_RESET,
                 _ => return,
             };
             // Posted, so message boxes never run inside this WebView event.
@@ -165,6 +167,8 @@ pub fn send_state(wv: &ICoreWebView2) {
         if let Some(m) = j.as_object_mut() {
             m.insert("cookie_mode".into(), st.cookie_mode.clone().into());
             m.insert("language".into(), st.language.clone().into());
+            m.insert("download_dir".into(), crate::downloads::folder().display().to_string().into());
+            m.insert("download_dir_custom".into(), (!st.download_dir.is_empty()).into());
             m.insert("lang".into(), crate::i18n::resolve(&st.language).into());
             m.insert("windows_lang".into(), crate::i18n::windows_lang().into());
             m.insert("languages".into(), serde_json::json!(crate::i18n::names()));
