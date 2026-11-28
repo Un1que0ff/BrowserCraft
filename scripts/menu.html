@@ -27,7 +27,8 @@
   body { font: 400 10pt "Segoe UI", system-ui, sans-serif; color: var(--fg); }
   #m {
     position: absolute; left: 0; top: 0; width: max-content; min-width: 230px; max-width: 570px;
-    max-height: 100vh; overflow-y: auto; padding: 6px; background: var(--panel);
+    /* fills the window (if Windows made it a little taller), never more */
+    min-height: 100vh; max-height: 100vh; overflow-y: auto; padding: 6px; background: var(--panel);
     border: 1px solid var(--border);
     /* 1px rounder than the window cut, so the whole outline stays inside it */
     border-radius: calc(var(--r-menu) + 1px);
@@ -540,9 +541,9 @@ function report() {
   // Exact size of the bordered box: the window is cut to it (no extra strip).
   // Measured at natural size (the window may still have the previous menu's
   // size, and a squeezed menu would add a scrollbar's width).
-  m.style.maxHeight = 'none';
+  m.style.maxHeight = 'none'; m.style.minHeight = '0';
   const r = m.getBoundingClientRect();   // exact (offsetHeight rounds down)
-  m.style.maxHeight = '';
+  m.style.maxHeight = ''; m.style.minHeight = '';
   // dpr: how many screen pixels one CSS pixel of this page really is (monitor
   // scale x interface scale x Windows text size), so the window fits exactly.
   post({ cmd: 'size', w: Math.ceil(r.width), h: Math.ceil(r.height), dpr: window.devicePixelRatio || 0, iw: innerWidth, ih: innerHeight });
@@ -663,9 +664,9 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 // is cut off and nothing needs scrolling.
 let lastSize = '';
 function naturalSize() {
-  m.style.maxHeight = 'none';
+  m.style.maxHeight = 'none'; m.style.minHeight = '0';
   const r = m.getBoundingClientRect();
-  m.style.maxHeight = '';
+  m.style.maxHeight = ''; m.style.minHeight = '';
   return Math.ceil(r.width) + 'x' + Math.ceil(r.height);
 }
 // The box itself is capped at the window height, so its own size doesn't
