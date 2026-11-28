@@ -396,7 +396,9 @@
   "Download folder": "Папка загрузок",
   "Files, saved videos and MP3s go here": "Сюда сохраняются файлы, видео и MP3",
   "Default": "По умолчанию",
-  "Change...": "Изменить..."
+  "Change...": "Изменить...",
+  "Muted - click for sound and volume": "Звук выключен — нажмите для звука и громкости",
+  "Playing sound - click for volume (Ctrl+M mutes)": "Играет звук — нажмите для громкости (Ctrl+M выключает)"
  },
  "de": {
   "Settings": "Einstellungen",
@@ -788,7 +790,9 @@
   "Download folder": "Download-Ordner",
   "Files, saved videos and MP3s go here": "Dateien, gespeicherte Videos und MP3s landen hier",
   "Default": "Standard",
-  "Change...": "Ändern..."
+  "Change...": "Ändern...",
+  "Muted - click for sound and volume": "Stumm – klicken für Ton und Lautstärke",
+  "Playing sound - click for volume (Ctrl+M mutes)": "Spielt Ton – klicken für Lautstärke (Strg+M schaltet stumm)"
  },
  "es": {
   "Settings": "Ajustes",
@@ -1180,7 +1184,9 @@
   "Download folder": "Carpeta de descargas",
   "Files, saved videos and MP3s go here": "Aquí se guardan los archivos, vídeos y MP3",
   "Default": "Predeterminada",
-  "Change...": "Cambiar..."
+  "Change...": "Cambiar...",
+  "Muted - click for sound and volume": "Silenciada: haz clic para sonido y volumen",
+  "Playing sound - click for volume (Ctrl+M mutes)": "Reproduciendo sonido: haz clic para el volumen (Ctrl+M silencia)"
  },
  "zh": {
   "Settings": "设置",
@@ -1572,6 +1578,8 @@
   "Download folder": "下载文件夹",
   "Files, saved videos and MP3s go here": "文件、保存的视频和 MP3 都存放在这里",
   "Default": "默认",
-  "Change...": "更改..."
+  "Change...": "更改...",
+  "Muted - click for sound and volume": "已静音——点击调整声音和音量",
+  "Playing sound - click for volume (Ctrl+M mutes)": "正在播放声音——点击调整音量（Ctrl+M 静音）"
  }
 }

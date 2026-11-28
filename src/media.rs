@@ -49,6 +49,9 @@ pub fn on_page(id: u32, json: &str) {
     let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return };
     app::with(|s| {
         if let Some(t) = s.tab_mut(id) {
+            if v["playing"].as_bool().unwrap_or(false) || t.media.as_ref().is_some_and(|m| m["playing"].as_bool().unwrap_or(false)) {
+                t.last_sound = Some(std::time::Instant::now());
+            }
             t.media = if v["has"].as_bool().unwrap_or(false) { Some(v) } else { None };
         }
     });
@@ -66,6 +69,10 @@ pub fn on_audio(id: u32, wv: &ICoreWebView2) {
     }
     app::with(|s| {
         if let Some(t) = s.tab_mut(id) {
+            // Started or stopped playing: either way it just had sound.
+            if playing.as_bool() || t.audible {
+                t.last_sound = Some(std::time::Instant::now());
+            }
             t.audible = playing.as_bool();
             t.muted = muted.as_bool();
         }
@@ -282,24 +289,29 @@ pub fn toggle_mute_active() {
     }
 }
 
-/// Volume submenu of the tab menu.
-pub fn volume_items(index: usize) -> Vec<Item> {
-    let (vol, muted) = app::with(|s| s.tabs.get(index).map(|t| (t.volume, t.muted))).flatten().unwrap_or((100, false));
-    let mut v = vec![Item::new(VOL_MUTE, if muted { crate::i18n::tr("Unmute tab") } else { crate::i18n::tr("Mute tab") }).key("Ctrl+M"), Item::sep()];
-    for p in [100u8, 75, 50, 25, 10] {
-        v.push(Item::new(VOL_BASE + p as i64, format!("{p}%")).checked(vol == p));
-    }
-    v
+/// A volume row for popups (tab menu, the speaker on a tab): {kind: "volume"}.
+pub fn volume_card(index: usize) -> Option<Item> {
+    app::with(|s| {
+        let t = s.tabs.get(index)?;
+        Some(Item::card(serde_json::json!({
+            "kind": "volume", "tab": t.id, "vol": t.volume, "muted": t.muted, "title": ui::tab_title(t),
+        })))
+    })
+    .flatten()
 }
 
-pub const VOL_MUTE: i64 = 70_000;
-pub const VOL_BASE: i64 = 70_100;
-
-pub fn volume_pick(index: usize, pick: i64) {
-    let Some(id) = app::with(|s| s.tabs.get(index).map(|t| t.id)).flatten() else { return };
-    if pick == VOL_MUTE {
-        toggle_mute(id);
-    } else if (VOL_BASE..=VOL_BASE + 100).contains(&pick) {
-        set_volume(id, (pick - VOL_BASE) as u8);
+/// Mute / volume from a volume row.
+pub fn volume_act(data: &serde_json::Value) {
+    let id = data["tab"].as_u64().unwrap_or(0) as u32;
+    match data["action"].as_str().unwrap_or("") {
+        "volume" => set_volume(id, data["value"].as_f64().unwrap_or(100.0).round().clamp(0.0, 100.0) as u8),
+        "mute" => toggle_mute(id),
+        _ => {}
     }
+}
+
+/// The speaker on a tab: a small popup with its mute button and volume slider.
+pub fn volume_popup(index: usize, anchor: windows::Win32::Foundation::POINT) {
+    let Some(card) = volume_card(index) else { return };
+    popup::show_cards("volume", vec![card], anchor, false, |_| {}, volume_act);
 }

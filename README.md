@@ -139,7 +139,7 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 
 ### Media
 - **Player button** next to the download button (≡ → Look and toolbar → Show player button) while a tab plays: album cover (Spotify, Tidal, SoundCloud, YouTube Music...) or a small live preview of the video (YouTube and most video sites), play / pause, previous / next, mute, and a **volume slider for that tab only** - Windows' volume stays as it is. Click the title to go to the tab. `Ctrl+Shift+M` opens it.
-- Tabs that play show a **speaker** (click = mute, `Ctrl+M`); right-click a tab → **Sound** for mute and 100 / 75 / 50 / 25 / 10 % volume.
+- Tabs that play show **animated bars** (accent colour in the background; a crossed-out speaker when muted). Click them, or right-click the tab, for **mute and a volume slider** for that tab right in the popup; `Ctrl+M` mutes. A playing tab never falls asleep, also for 3 minutes after its last sound (a pause between songs).
 - **Save video / Save as MP3**: right-click a video or audio (or anywhere on a YouTube, Vimeo, SoundCloud... page), the player popup, or ≡ → This page. Plain video files download directly; streaming sites and MP3s use the free tools yt-dlp and FFmpeg, which Suppa downloads once after asking. Files go to your Downloads folder. (Only save what you are allowed to.)
 - **Keep awake**: right-click a tab → *Keep awake* (or ≡ → This page): it is never frozen or unloaded in the background (a small sun shows on the tab).
 

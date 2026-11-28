@@ -585,7 +585,8 @@ fn on_message(json: &str) {
             }
         }
         "focus_page" => focus_webview(),
-        // Speaker on a tab: mute / unmute it.
+        // Speaker on a tab: its volume popup (mute + slider).
+        "tab_volume" => crate::media::volume_popup(num("index") as usize, bar_to_screen(num("x"), num("y"))),
         "tab_mute" => {
             if let Some(id) = app::with(|s| s.tabs.get(num("index") as usize).map(|t| t.id)).flatten() {
                 crate::media::toggle_mute(id);

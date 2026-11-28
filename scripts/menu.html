@@ -109,6 +109,10 @@
   .card .vol { font-size: 8.5pt; color: var(--muted); width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
   /* Sliders like the ones in Settings: a pill track, the accent up to a round
      knob with an accent ring (the knob's shadow paints the filled part). */
+  /* A tab's sound inside a menu: mute + volume slider in one row. */
+  .card.vrow { flex-direction: row; align-items: center; gap: 8px; width: 280px; padding: 4px 6px 4px 2px; }
+  .card.vrow .vt { flex: 0 1 auto; max-width: 90px; color: var(--muted); font-size: 9pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card.vrow input[type=range] { flex: 1 1 auto; }
   .card input[type=range] {
     -webkit-appearance: none; appearance: none; height: 18px; margin: 0; flex: 1 1 auto; min-width: 60px;
     background: var(--hover); border-radius: 9px; overflow: hidden; cursor: pointer;
@@ -364,18 +368,62 @@ function card(x) {
   const vl = document.createElement('span');
   vl.className = 'vol';
   vl.textContent = x.vol + '%';
-  let t = 0;
+  let t = 0, lastV = x.vol;
+  const sendV = () => { if (+r.value !== lastV) { lastV = +r.value; act(x.tab, 'volume', lastV); } };
   r.addEventListener('pointerdown', () => { sliding = true; });
   r.addEventListener('input', () => {
     vl.textContent = r.value + '%';
     clearTimeout(t);
-    t = setTimeout(() => act(x.tab, 'volume', +r.value), 40);
+    t = setTimeout(sendV, 40);
   });
-  const done = () => { sliding = false; act(x.tab, 'volume', +r.value); };
+  const done = () => { sliding = false; clearTimeout(t); sendV(); };
   r.addEventListener('pointerup', done);
   r.addEventListener('change', done);
   ctl.append(r, vl);
   c.appendChild(ctl);
+  return c;
+}
+
+// One row: mute button, this tab's volume slider, percent.
+function volRow(x, title) {
+  const c = document.createElement('div');
+  c.className = 'card vrow';
+  const b = document.createElement('button');
+  b.className = 'cb stroke';
+  let muted = !!x.muted;
+  const icon = () => { b.innerHTML = muted ? ICONS.mute : ICONS.snd; b.title = muted ? 'Unmute this tab' : 'Mute this tab'; };
+  icon();
+  b.onclick = () => { muted = !muted; icon(); act(x.tab, 'mute'); };
+  c.appendChild(b);
+  if (title) {
+    const t = document.createElement('span');
+    t.className = 'vt notr';
+    t.textContent = x.title || '';
+    t.title = x.title || '';
+    c.appendChild(t);
+  }
+  const r = document.createElement('input');
+  r.type = 'range';
+  r.min = 0; r.max = 100; r.step = 1;
+  r.value = x.vol;
+  r.title = 'Volume of this tab only (Windows volume stays as it is)';
+  const vl = document.createElement('span');
+  vl.className = 'vol';
+  vl.textContent = x.vol + '%';
+  let t = 0, lastV = x.vol;
+  const sendV = () => { if (+r.value !== lastV) { lastV = +r.value; act(x.tab, 'volume', lastV); } };
+  r.addEventListener('pointerdown', () => { sliding = true; });
+  r.addEventListener('input', () => {
+    vl.textContent = r.value + '%';
+    clearTimeout(t);
+    t = setTimeout(sendV, 40);
+  });
+  const done = () => { sliding = false; clearTimeout(t); sendV(); };
+  r.addEventListener('pointerup', done);
+  r.addEventListener('change', done);
+  // arrow keys move the slider, not the menu selection
+  r.addEventListener('keydown', (e) => e.stopPropagation());
+  c.append(r, vl);
   return c;
 }
 
@@ -405,6 +453,10 @@ function render() {
     m.appendChild(h);
   }
   p.items.forEach((it, i) => {
+    if (it.x && it.x.kind === 'volume') {
+      m.appendChild(volRow(it.x, p.items.length === 1));
+      return;
+    }
     if (it.s) {
       const s = document.createElement('div');
       s.className = 'sep';

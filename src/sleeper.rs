@@ -5,8 +5,9 @@
 //  2. After `sleep_minutes` idle they are suspended (0% CPU).
 //  3. After `discard_minutes` idle they are unloaded completely (renderer
 //     process freed). Clicking the tab reloads it.
-// Tabs playing audio, and tabs set to "Keep awake" (tab menu, ≡ -> Page), are
-// never put to sleep.
+// Tabs playing music or a video (also muted, also between two songs: for 3
+// minutes after their last sound), and tabs set to "Keep awake" (tab menu,
+// ≡ -> This page), are never put to sleep.
 use std::time::{Duration, Instant};
 
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
@@ -38,7 +39,7 @@ pub fn tick(force: bool) {
         let discard = Duration::from_secs(s.settings.discard_minutes * 60);
         let mut out = Vec::new();
         for (i, t) in s.tabs.iter().enumerate() {
-            if (i == s.active && !s.minimized) || t.awake {
+            if (i == s.active && !s.minimized) || t.awake || t.playing() {
                 continue;
             }
             let (Some(c), Some(wv)) = (&t.controller, &t.webview) else { continue };

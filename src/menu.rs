@@ -191,6 +191,7 @@ pub fn adblock_items() -> Vec<Item> {
 
 /// Right-click on a tab.
 pub fn show_tab(index: usize, anchor: POINT) {
+    let vol_row = crate::media::volume_card(index);
     let Some((saved, closed, n, inc, grouped, awake)) = app::with(|s| {
         let t = s.tabs.get(index);
         (
@@ -204,14 +205,13 @@ pub fn show_tab(index: usize, anchor: POINT) {
     }) else {
         return;
     };
-    let items = vec![
+    let mut items = vec![
         Item::new(1, if saved { crate::i18n::tr("Saved ✓") } else { crate::i18n::tr("Save") }).enabled(!saved && !inc),
         Item::sep(),
         Item::new(2, crate::i18n::tr("New tab")).key("Ctrl+T"),
         Item::new(3, crate::i18n::tr("Reload")).key("F5"),
         Item::new(4, crate::i18n::tr("Duplicate")),
         Item::new(11, crate::i18n::tr("Keep awake (never sleeps in the background)")).checked(awake),
-        Item::sub(crate::i18n::tr("Sound"), crate::media::volume_items(index)),
         Item::sep(),
         Item::new(5, crate::i18n::tr("Close tab")).key("Ctrl+W"),
         Item::new(6, crate::i18n::tr("Close other tabs")).enabled(n > 1),
@@ -220,7 +220,13 @@ pub fn show_tab(index: usize, anchor: POINT) {
         if grouped { Item::new(9, crate::i18n::tr("Remove from group")) } else { Item::new(8, crate::i18n::tr("Add to new group")) },
         Item::new(10, crate::i18n::tr("Ungroup (whole group)")).enabled(grouped),
     ];
-    popup::show("tab", items, anchor, false, move |pick| match pick {
+    // This tab's sound right in the menu: mute and a volume slider.
+    if let Some(card) = vol_row {
+        items.insert(0, card);
+        items.insert(1, Item::sep());
+    }
+    let act = |data: &serde_json::Value| crate::media::volume_act(data);
+    popup::show_cards("tab", items, anchor, false, move |pick| match pick {
         Some(1) => crate::saved::save_tab(index),
         Some(2) => {
             tabs::new_tab(None, true);
@@ -234,7 +240,6 @@ pub fn show_tab(index: usize, anchor: POINT) {
         Some(9) => crate::groups::remove_from_group(index),
         Some(10) => crate::groups::ungroup_tab(index),
         Some(11) => tabs::toggle_awake(index),
-        Some(p) if p >= crate::media::VOL_MUTE => crate::media::volume_pick(index, p),
         _ => {}
-    });
+    }, act);
 }

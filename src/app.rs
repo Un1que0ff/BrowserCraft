@@ -181,6 +181,18 @@ pub struct Tab {
     pub volume: u8,
     /// What the page plays (scripts\media.js): title, artist, cover, state...
     pub media: Option<serde_json::Value>,
+    /// When the tab last played sound (it does not fall asleep for a while after,
+    /// so a pause between songs doesn't freeze the music).
+    pub last_sound: Option<Instant>,
+}
+
+impl Tab {
+    /// Playing (or just played) music or a video: never put to sleep.
+    pub fn playing(&self) -> bool {
+        self.audible
+            || self.media.as_ref().is_some_and(|m| m["playing"].as_bool().unwrap_or(false))
+            || self.last_sound.is_some_and(|t| t.elapsed().as_secs() < 180)
+    }
 }
 
 /// A group of tabs (label + colour in the tab row).
@@ -205,6 +217,7 @@ impl Tab {
             muted: false,
             volume: 100,
             media: None,
+            last_sound: None,
             id,
             controller: None,
             webview: None,

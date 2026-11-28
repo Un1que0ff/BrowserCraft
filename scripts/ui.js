@@ -74,7 +74,8 @@ function setTheme(isDark, notify) {
 }
 
 // ---------- tabs ----------
-const SND_ON = '<svg viewBox="0 0 16 16"><path d="M2.5 6h2.5l3.5-3v10l-3.5-3H2.5z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.6a6 6 0 0 1 0 8.8"/></svg>';
+// Playing: animated equalizer bars (stand out on tabs in the background).
+const SND_ON = '<span class="eq"><i></i><i></i><i></i></span>';
 const SND_MUTED = '<svg viewBox="0 0 16 16"><path d="M2.5 6h2.5l3.5-3v10l-3.5-3H2.5z"/><path d="M11 6l4 4M15 6l-4 4"/></svg>';
 const INC_ICON = '<svg class="inc-ico" viewBox="0 0 16 16" fill="currentColor"><path d="M2 7h12l-1.2-3.6A1 1 0 0 0 11.8 3H4.2a1 1 0 0 0-.95.7z"/><circle cx="4.5" cy="11" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="11.5" cy="11" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.8 10.6h2.4" stroke="currentColor" stroke-width="1.2"/></svg>';
 let tabEls = [];            // live tab elements in order (kept per tab id, never rebuilt)
@@ -96,7 +97,12 @@ function makeTab() {
   el._snd = document.createElement('span');
   el._snd.className = 'snd';
   el._snd.addEventListener('pointerdown', (e) => e.stopPropagation());
-  el._snd.addEventListener('click', (e) => { e.stopPropagation(); post({ cmd: 'tab_mute', index: el._i }); });
+  // Speaker: a popup with mute and this tab's volume slider (Ctrl+M mutes directly).
+  el._snd.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const r = el._snd.getBoundingClientRect();
+    post({ cmd: 'tab_volume', index: el._i, x: r.left, y: r.bottom + 4 });
+  });
   el._x = document.createElement('span');
   el._x.className = 'x';
   el._x.textContent = '×';
@@ -350,7 +356,7 @@ function renderTabs() {
     if (el._sndKey !== sndKey) {
       el._sndKey = sndKey;
       el._snd.innerHTML = t.m ? SND_MUTED : SND_ON;
-      el._snd.title = (t.m ? 'Muted - click to unmute' : 'Playing sound - click to mute (Ctrl+M)') + (t.v != null && t.v !== 100 ? ' · tab volume ' + t.v + '%' : '');
+      el._snd.title = (t.m ? 'Muted - click for sound and volume' : 'Playing sound - click for volume (Ctrl+M mutes)') + (t.v != null && t.v !== 100 ? ' · tab volume ' + t.v + '%' : '');
     }
     if (el.className !== cls) el.className = cls;
     if (g) {
