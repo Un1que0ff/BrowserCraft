@@ -87,6 +87,13 @@ fn page_title(page: &str) -> String {
 /// `audio` = convert to MP3. It shows in the downloads (button, popup,
 /// Downloads page) with its progress, and can be cancelled there.
 pub fn save(page: String, src: String, audio: bool) {
+    // Live streams can't be saved (they have no end).
+    let live = app::with(|s| s.tabs.iter().any(|t| t.url == page && t.media.as_ref().is_some_and(|m| m["live"].as_bool().unwrap_or(false))))
+        .unwrap_or(false);
+    if live {
+        crate::popup::message(&format!("{}\n\n{}", crate::i18n::tr("Live streams can't be saved"), crate::i18n::tr("A live stream has no end. Save it once it is over and available as a video.")));
+        return;
+    }
     if !audio && is_direct(&src) {
         let name = src.split(['?', '#']).next().unwrap_or("").rsplit('/').next().unwrap_or("video.mp4").to_string();
         let name = safe_name(&util::url_decode(&name), "video.mp4");
@@ -231,6 +238,8 @@ fn run_ytdlp(id: u64, url: String, audio: bool, dir: PathBuf) {
     external_progress(id, 0, 0, Some("Starting"), None, None);
     let mut cmd = std::process::Command::new(ytdlp());
     cmd.arg("--no-playlist")
+        // never start recording a live stream (it would never finish)
+        .args(["--match-filters", "!is_live"])
         .arg("--no-simulate")
         // yt-dlp is a packaged program that ignores PYTHONUTF8: without this it
         // prints paths in the Windows code page, and a title in Cyrillic (or any

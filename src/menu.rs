@@ -17,7 +17,8 @@ fn run(pick: Option<i64>) {
 }
 
 pub fn show_main() {
-    let Some((closed, update, building, dark, blocked, ext_count, locked, show_saved, dl_button, player_button, awake, muted)) = app::with(|s| {
+    use crate::i18n::{tr, trf};
+    let Some((closed, update, building, dark, blocked, ext_count, locked, show_saved, dl_button, player_button, awake, muted, donate)) = app::with(|s| {
         (
             !s.closed.is_empty(),
             s.ui.update_available,
@@ -31,101 +32,116 @@ pub fn show_main() {
             s.settings.player_button,
             s.active_tab().map(|t| t.awake).unwrap_or(false),
             s.active_tab().map(|t| t.muted).unwrap_or(false),
+            s.settings.show_donate,
         )
     }) else {
         return;
     };
     let upd = if building {
-        &crate::i18n::tr("Building new version...")
+        tr("Building new version...")
     } else if update {
-        &crate::i18n::tr("Update  ●  changes ready")
+        tr("Update  ●  changes ready")
     } else {
-        &crate::i18n::tr("Restart and reload scripts")
+        tr("Restart and reload scripts")
     };
-    let ext_label = if ext_count > 0 { crate::i18n::trf("Extensions ({})", &[&ext_count.to_string()]) } else { crate::i18n::tr("Extensions") };
+    let ext_label = if ext_count > 0 { trf("Extensions ({})", &[&ext_count.to_string()]) } else { tr("Extensions") };
     // Grouped so the everyday things are on top and every setting is one
     // click away: tabs, your stuff, this page, add-ons, look, settings, help.
     let mut items = Vec::new();
     if update || building {
-        items.push(Item::cmd(CMD_UPDATE, upd).enabled(!building).hot(update && !building));
+        items.push(Item::cmd(CMD_UPDATE, upd.clone()).glyph("update").enabled(!building).hot(update && !building));
         items.push(Item::sep());
     }
     items.extend([
-        Item::cmd(CMD_NEW_TAB, crate::i18n::tr("New tab")).key("Ctrl+T"),
-        Item::cmd(CMD_NEW_INCOGNITO, crate::i18n::tr("New incognito tab")).key("Ctrl+Shift+N"),
-        Item::cmd(CMD_REOPEN_TAB, crate::i18n::tr("Reopen closed tab")).key("Ctrl+Shift+T").enabled(closed),
+        Item::cmd(CMD_NEW_TAB, tr("New tab")).glyph("newtab").key("Ctrl+T"),
+        Item::cmd(CMD_NEW_INCOGNITO, tr("New incognito tab")).glyph("incognito").key("Ctrl+Shift+N"),
+        Item::cmd(CMD_REOPEN_TAB, tr("Reopen closed tab")).glyph("reopen").key("Ctrl+Shift+T").enabled(closed),
         Item::sep(),
-        Item::cmd(CMD_HISTORY, crate::i18n::tr("History")).key("Ctrl+H"),
-        Item::cmd(CMD_DOWNLOADS, crate::i18n::tr("Downloads")).key("Ctrl+J"),
-        Item::cmd(CMD_PASSWORDS, crate::i18n::tr("Passwords")),
-        Item::cmd(CMD_WALLET, crate::i18n::tr("Addresses and payments")),
-        Item::cmd(CMD_PLAYER, crate::i18n::tr("Player")).key("Ctrl+Shift+M"),
-        Item::sep(),
-        Item::sub(
-            crate::i18n::tr("This page"),
-            vec![
-                Item::cmd(CMD_ZOOM_IN, crate::i18n::tr("Zoom in")).key("Ctrl++"),
-                Item::cmd(CMD_ZOOM_OUT, crate::i18n::tr("Zoom out")).key("Ctrl+-"),
-                Item::cmd(CMD_ZOOM_RESET, crate::i18n::tr("Reset zoom")).key("Ctrl+0"),
-                Item::sep(),
-                Item::cmd(CMD_KEEP_AWAKE, crate::i18n::tr("Keep this tab awake (never sleeps)")).checked(awake),
-                Item::cmd(CMD_MUTE_TAB, if muted { crate::i18n::tr("Unmute this tab") } else { crate::i18n::tr("Mute this tab") }).key("Ctrl+M"),
-                Item::sep(),
-                Item::cmd(CMD_SAVE_VIDEO, crate::i18n::tr("Save video")),
-                Item::cmd(CMD_SAVE_MP3, crate::i18n::tr("Save as MP3")),
-                Item::sep(),
-                Item::cmd(CMD_STAR, crate::i18n::tr("Save to saved tabs")).key("Ctrl+D"),
-                Item::cmd(CMD_PRINT, crate::i18n::tr("Print...")).key("Ctrl+P"),
-                Item::cmd(CMD_VIEW_SOURCE, crate::i18n::tr("Page source")).key("Ctrl+U"),
-                Item::cmd(CMD_DEVTOOLS, crate::i18n::tr("Developer tools")).key("F12"),
-            ],
-        ),
-        Item::cmd(CMD_FULLSCREEN, crate::i18n::tr("Full screen")).key("F11"),
-        Item::sep(),
-        Item::sub(crate::i18n::trf("Ad blocker - {} blocked", &[&blocked.to_string()]), adblock_items()),
-        Item::sub(ext_label, crate::extensions::menu_items()),
-        Item::cmd(CMD_EXT_OPEN_STORE, crate::i18n::tr("Get extensions (Chrome Web Store)")),
+        Item::cmd(CMD_HISTORY, tr("History")).glyph("history").key("Ctrl+H"),
+        Item::cmd(CMD_DOWNLOADS, tr("Downloads")).glyph("downloads").key("Ctrl+J"),
+        Item::cmd(CMD_PASSWORDS, tr("Passwords")).glyph("key"),
+        Item::cmd(CMD_WALLET, tr("Addresses and payments")).glyph("card"),
+        Item::cmd(CMD_PLAYER, tr("Player")).glyph("music").key("Ctrl+Shift+M"),
         Item::sep(),
         Item::sub(
-            crate::i18n::tr("Look and toolbar"),
+            tr("This page"),
             vec![
-                Item::cmd(CMD_TOGGLE_THEME, if dark { crate::i18n::tr("Switch to light theme") } else { crate::i18n::tr("Switch to dark theme") }),
+                Item::cmd(CMD_ZOOM_IN, tr("Zoom in")).glyph("zoomin").key("Ctrl++"),
+                Item::cmd(CMD_ZOOM_OUT, tr("Zoom out")).glyph("zoomout").key("Ctrl+-"),
+                Item::cmd(CMD_ZOOM_RESET, tr("Reset zoom")).glyph("zoomreset").key("Ctrl+0"),
                 Item::sep(),
-                Item::new(SHOW_SAVED_ID, crate::i18n::tr("Show saved tabs bar")).checked(show_saved).key("Ctrl+Shift+B"),
-                Item::new(SHOW_DL_ID, crate::i18n::tr("Show download button")).checked(dl_button),
-                Item::cmd(CMD_TOGGLE_PLAYER_BTN, crate::i18n::tr("Show player button")).checked(player_button),
-                Item::cmd(CMD_LOCK_SIZES, crate::i18n::tr("Lock bar sizes")).checked(locked),
+                Item::cmd(CMD_KEEP_AWAKE, tr("Keep this tab awake (never sleeps)")).glyph("sun").checked(awake),
+                Item::cmd(CMD_MUTE_TAB, if muted { tr("Unmute this tab") } else { tr("Mute this tab") }).glyph("sound").key("Ctrl+M"),
                 Item::sep(),
-                Item::cmd(CMD_SETTINGS, crate::i18n::tr("More in Settings...")),
-            ],
-        ),
-        Item::cmd(CMD_SETTINGS, crate::i18n::tr("Settings")).key("Alt+S"),
-        Item::sub(crate::i18n::tr("Backup and import"), crate::import::menu_items()),
-        Item::sub(
-            crate::i18n::tr("Help and updates"),
-            vec![
-                Item::cmd(CMD_SHORTCUTS, crate::i18n::tr("Keyboard shortcuts")).key("F1"),
-                Item::cmd(CMD_CHECK_UPDATE, crate::i18n::tr("Check for updates")),
-                Item::cmd(CMD_WHATS_NEW, crate::i18n::tr("What's new")),
-                Item::cmd(CMD_ABOUT, crate::i18n::tr("About Suppa")),
-            ],
-        ),
-        Item::sub(
-            crate::i18n::tr("Advanced"),
-            vec![
-                Item::cmd(CMD_UPDATE, upd).enabled(!building).hot(update && !building),
-                Item::cmd(CMD_TASK_MANAGER, crate::i18n::tr("Task manager")).key("Shift+Esc"),
-                Item::cmd(CMD_SLEEP_NOW, crate::i18n::tr("Sleep background tabs now")),
-                Item::cmd(CMD_GEN_PASSWORD, crate::i18n::tr("Copy a strong password")).key("Ctrl+Shift+G"),
+                Item::cmd(CMD_SAVE_VIDEO, tr("Save video")).glyph("downloads"),
+                Item::cmd(CMD_SAVE_MP3, tr("Save as MP3")).glyph("music"),
                 Item::sep(),
-                Item::cmd(CMD_OPEN_LOG, crate::i18n::tr("Log")),
-                Item::cmd(CMD_OPEN_SCRIPTS, crate::i18n::tr("Open scripts folder")),
-                Item::cmd(CMD_OPEN_DATA_DIR, crate::i18n::tr("Open data folder")),
+                Item::cmd(CMD_STAR, tr("Save to saved tabs")).glyph("star").key("Ctrl+D"),
+                Item::cmd(CMD_PRINT, tr("Print...")).glyph("print").key("Ctrl+P"),
+                Item::cmd(CMD_VIEW_SOURCE, tr("Page source")).glyph("code").key("Ctrl+U"),
+                Item::cmd(CMD_DEVTOOLS, tr("Developer tools")).glyph("tool").key("F12"),
             ],
-        ),
+        )
+        .glyph("page"),
+        Item::cmd(CMD_TRANSLATE_PAGE, tr("Translate page")).glyph("translate"),
+        Item::cmd(CMD_FULLSCREEN, tr("Full screen")).glyph("fullscreen").key("F11"),
         Item::sep(),
-        Item::cmd(CMD_CLOSE_WINDOW, crate::i18n::tr("Exit")),
+        Item::sub(trf("Ad blocker - {} blocked", &[&blocked.to_string()]), adblock_items()).glyph("shield"),
+        Item::sub(ext_label, crate::extensions::menu_items()).glyph("puzzle"),
+        Item::cmd(CMD_EXT_OPEN_STORE, tr("Get extensions (Chrome Web Store)")).glyph("store"),
+        Item::sep(),
+        Item::sub(
+            tr("Look and toolbar"),
+            vec![
+                Item::cmd(CMD_TOGGLE_THEME, if dark { tr("Switch to light theme") } else { tr("Switch to dark theme") }).glyph(if dark { "sun" } else { "moon" }),
+                Item::sep(),
+                Item::new(SHOW_SAVED_ID, tr("Show saved tabs bar")).glyph("bookmark").checked(show_saved).key("Ctrl+Shift+B"),
+                Item::new(SHOW_DL_ID, tr("Show download button")).glyph("downloads").checked(dl_button),
+                Item::cmd(CMD_TOGGLE_PLAYER_BTN, tr("Show player button")).glyph("music").checked(player_button),
+                Item::cmd(CMD_LOCK_SIZES, tr("Lock bar sizes")).glyph("lock").checked(locked),
+                Item::sep(),
+                Item::cmd(CMD_SETTINGS, tr("More in Settings...")).glyph("settings"),
+            ],
+        )
+        .glyph("palette"),
+        Item::cmd(CMD_SETTINGS, tr("Settings")).glyph("settings").key("Alt+S"),
+        Item::sub(tr("Backup and import"), crate::import::menu_items()).glyph("archive"),
+        Item::cmd(CMD_CHECK_UPDATE, tr("Check for updates")).glyph("update"),
+        Item::sub(
+            tr("Help and feedback"),
+            vec![
+                Item::cmd(CMD_SHORTCUTS, tr("Keyboard shortcuts")).glyph("keyboard").key("F1"),
+                Item::cmd(CMD_WHATS_NEW, tr("What's new")).glyph("sparkle"),
+                Item::sep(),
+                Item::cmd(CMD_FEATURE, tr("Want a new feature? Write me")).glyph("bulb"),
+                Item::cmd(CMD_BUG, tr("Report a bug")).glyph("bug"),
+                Item::sep(),
+                Item::cmd(CMD_ABOUT, tr("About Suppa")).glyph("info"),
+            ],
+        )
+        .glyph("help"),
+        Item::sub(
+            tr("Advanced"),
+            vec![
+                Item::cmd(CMD_UPDATE, upd).glyph("reopen").enabled(!building).hot(update && !building),
+                Item::cmd(CMD_TASK_MANAGER, tr("Task manager")).glyph("activity").key("Shift+Esc"),
+                Item::cmd(CMD_SLEEP_NOW, tr("Sleep background tabs now")).glyph("moon"),
+                Item::cmd(CMD_GEN_PASSWORD, tr("Copy a strong password")).glyph("key").key("Ctrl+Shift+G"),
+                Item::sep(),
+                Item::cmd(CMD_OPEN_LOG, tr("Log")).glyph("list"),
+                Item::cmd(CMD_OPEN_SCRIPTS, tr("Open scripts folder")).glyph("folder"),
+                Item::cmd(CMD_OPEN_DATA_DIR, tr("Open data folder")).glyph("folder"),
+            ],
+        )
+        .glyph("wrench"),
+        Item::sep(),
+        Item::cmd(CMD_CLOSE_WINDOW, tr("Exit")).glyph("exit"),
     ]);
+    // Settings -> Appearance -> "Buy me a coffee" in the menu (can be turned off).
+    if donate {
+        items.push(Item::sep());
+        items.push(Item::cmd(CMD_DONATE, "Buy me a coffee"));
+    }
     popup::show("main", items, crate::ui::menu_anchor(), true, move |pick| {
         if pick == Some(SHOW_SAVED_ID) {
             crate::settings_page::set_saved_bar(!show_saved);

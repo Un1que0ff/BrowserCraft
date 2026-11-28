@@ -28,6 +28,8 @@ pub const WM_APP_BUILD_DONE: u32 = WM_APP + 9;
 pub const WM_APP_FILES_CHANGED: u32 = WM_APP + 10;
 /// Runs the closures queued with later.
 pub const WM_APP_LATER: u32 = WM_APP + 11;
+/// The notification-area icon / a Windows notification was clicked.
+pub const WM_APP_TRAY: u32 = WM_APP + 12;
 
 pub const TIMER_SLEEP: usize = 1;
 /// Checks the scripts folder for changes (lights up the Update button).
@@ -98,6 +100,10 @@ pub const CMD_PLAYER_POPUP: u16 = 183;
 pub const CMD_DL_EXT: u16 = 184;
 pub const CMD_DL_FOLDER: u16 = 185;
 pub const CMD_DL_FOLDER_RESET: u16 = 186;
+pub const CMD_TRANSLATE_PAGE: u16 = 187;
+pub const CMD_FEATURE: u16 = 188;
+pub const CMD_BUG: u16 = 189;
+pub const CMD_DONATE: u16 = 190;
 
 pub const CMD_NEW_TAB: u16 = 100;
 pub const CMD_CLOSE_TAB: u16 = 101;
@@ -184,6 +190,8 @@ pub struct Tab {
     /// When the tab last played sound (it does not fall asleep for a while after,
     /// so a pause between songs doesn't freeze the music).
     pub last_sound: Option<Instant>,
+    /// An http:// address being tried as https:// first (the original address).
+    pub https_try: Option<String>,
 }
 
 impl Tab {
@@ -218,6 +226,7 @@ impl Tab {
             volume: 100,
             media: None,
             last_sound: None,
+            https_try: None,
             id,
             controller: None,
             webview: None,

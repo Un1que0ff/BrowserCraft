@@ -299,8 +299,9 @@ fn read_op(id: u64, op: &ICoreWebView2DownloadOperation) -> bool {
         let _ = op.TotalBytesToReceive(&mut total);
         let mut can = BOOL(0);
         let _ = op.CanResume(&mut can);
-        with(|s| {
-            let Some(d) = s.list.iter_mut().find(|d| d.id == id) else { return };
+        let finished = with(|s| {
+            let Some(d) = s.list.iter_mut().find(|d| d.id == id) else { return None };
+            let was = d.state.clone();
             if !path.is_empty() {
                 d.path = path;
             }
@@ -326,9 +327,22 @@ fn read_op(id: u64, op: &ICoreWebView2DownloadOperation) -> bool {
             } else {
                 "active".into()
             };
+            (was != "done" && d.state == "done" && !d.incognito).then(|| name_of(d))
         });
+        if let Some(name) = finished {
+            finished_notice(&name);
+        }
         true
     }
+}
+
+/// A download finished while Suppa is not in front: a Windows notification.
+fn finished_notice(name: &str) {
+    if crate::notify::in_front() {
+        return;
+    }
+    let n = name.to_string();
+    app::later(move || crate::notify::show(&crate::i18n::tr("Download finished"), &n, crate::notify::Click::Downloads));
 }
 
 // ---- polling while downloads run ---------------------------------------------------------
@@ -483,7 +497,17 @@ fn popup_items() -> Vec<Item> {
                 "paused" => a(A_RESUME),
                 _ => a(A_RETRY),
             };
-            items.push(Item::new(click, short_name(&name_of(d), 44)).key(&status(d)).icon(&icon_of(d)).ctx(ctx));
+            let mut it = Item::new(click, short_name(&name_of(d), 44)).key(&status(d)).icon(&icon_of(d)).ctx(ctx);
+            // Running: pause / resume and stop right on the row.
+            match d.state.as_str() {
+                "active" if !d.ext => it = it.button(a(A_PAUSE), "pause", &crate::i18n::tr("Pause")),
+                "paused" => it = it.button(a(A_RESUME), "play", &crate::i18n::tr("Resume")),
+                _ => {}
+            }
+            if d.state == "active" || d.state == "paused" {
+                it = it.button(a(A_CANCEL), "stop", &crate::i18n::tr("Stop downloading"));
+            }
+            items.push(it);
         }
         items.push(Item::sep());
         items.push(Item::new(ALL, "Show all downloads").key("Ctrl+J"));
@@ -495,15 +519,28 @@ fn popup_items() -> Vec<Item> {
 /// The download button or a new download: the popup next to ≡.
 pub fn show_popup() {
     with(|s| s.popup_open = true);
-    popup::show("downloads", popup_items(), crate::ui::menu_anchor(), true, |pick| {
-        with(|s| s.popup_open = false);
-        match pick {
-            Some(ALL) => open_page(),
-            Some(FOLDER) => open_folder(),
-            Some(id) if id >= BASE => act((id - BASE) as u64 / 10, (id - BASE) % 10),
-            _ => {}
-        }
-    });
+    popup::show_cards(
+        "downloads",
+        popup_items(),
+        crate::ui::menu_anchor(),
+        true,
+        |pick| {
+            with(|s| s.popup_open = false);
+            match pick {
+                Some(ALL) => open_page(),
+                Some(FOLDER) => open_folder(),
+                Some(id) if id >= BASE => act((id - BASE) as u64 / 10, (id - BASE) % 10),
+                _ => {}
+            }
+        },
+        // the row buttons: the popup stays open and shows the new state
+        |data| {
+            let id = data["btn"].as_i64().unwrap_or(0);
+            if id >= BASE {
+                act((id - BASE) as u64 / 10, (id - BASE) % 10);
+            }
+        },
+    );
 }
 
 pub fn open_page() {
@@ -772,6 +809,7 @@ pub fn apply_external() {
         return;
     }
     let mut ended = false;
+    let mut done_names = Vec::new();
     with(|s| {
         for u in list {
             let Some(d) = s.list.iter_mut().find(|d| d.id == u.id) else { continue };
@@ -791,6 +829,9 @@ pub fn apply_external() {
                 d.path = p;
             }
             if let Some(e) = u.end {
+                if e == "done" {
+                    done_names.push(name_of(d));
+                }
                 d.state = e;
                 d.note.clear();
                 if d.state == "done" {
@@ -805,5 +846,8 @@ pub fn apply_external() {
             save(s);
         }
     });
+    for n in done_names {
+        finished_notice(&n);
+    }
     changed(ended);
 }

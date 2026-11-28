@@ -585,6 +585,9 @@ fn on_message(json: &str) {
             }
         }
         "focus_page" => focus_webview(),
+        // Tooltips in the theme (instead of the browser's white ones).
+        "tip" => crate::tooltip::show(&s_str("text"), bar_to_screen(num("x"), num("y"))),
+        "tip_hide" => crate::tooltip::hide(),
         // Speaker on a tab: its volume popup (mute + slider).
         "tab_volume" => crate::media::volume_popup(num("index") as usize, bar_to_screen(num("x"), num("y"))),
         "tab_mute" => {
@@ -610,6 +613,7 @@ pub fn push_theme() {
             "tab_corners": st.tab_corners, "squircle": st.corner_shape == "squircle",
             "theme": st.theme_name(), "icons": st.icon_pack,
             "lang": crate::i18n::resolve(&st.language),
+            "font": st.ui_font, "text_size": st.text_size,
         })
         .to_string()
     });
@@ -931,12 +935,20 @@ pub fn sync_now() {
 }
 
 pub fn tab_title(t: &app::Tab) -> String {
+    // No "https://", "http://" or "www." in tab names (a page without a title
+    // shows its address; some pages use their address as title).
+    let clean = |s: &str| -> String {
+        let s = s.trim();
+        let s = s.strip_prefix("https://").or_else(|| s.strip_prefix("http://")).unwrap_or(s);
+        let s = s.strip_prefix("www.").unwrap_or(s);
+        s.trim_end_matches('/').to_string()
+    };
     if !t.title.is_empty() {
-        t.title.clone()
+        clean(&t.title)
     } else if newtab::is_newtab(&t.url) {
         crate::i18n::tr("New Tab")
     } else {
-        util::host_of(&t.url)
+        clean(&util::host_of(&t.url))
     }
 }
 

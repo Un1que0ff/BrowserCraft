@@ -36,6 +36,15 @@ pub struct Settings {
     pub show_saved: bool,
     /// Download button next to the address bar.
     pub dl_button: bool,
+    /// "Buy me a coffee" at the end of the ≡ menu (Settings -> Appearance).
+    pub show_donate: bool,
+    /// Websites may show Windows notifications; Suppa's own (download finished...) too.
+    pub notifications: bool,
+    /// Warn before opening a site without HTTPS.
+    pub http_warning: bool,
+    /// Interface font ("" = Segoe UI) and text size in percent.
+    pub ui_font: String,
+    pub text_size: i32,
     /// Player button next to the download button (shown while something plays).
     pub player_button: bool,
     /// Suppa's own form filling: addresses, cards, PayPal, saved and generated
@@ -115,6 +124,8 @@ pub const ROW_NAV: (i32, i32, i32) = (34, 46, 80);
 pub const ROW_SAVED: (i32, i32, i32) = (22, 30, 56);
 /// Corner roundness (min, default, max) in px.
 pub const RADIUS: (i32, i32, i32) = (0, 10, 20);
+/// Text size of the interface (min, default, max) in percent.
+pub const TEXT_SIZE: (i32, i32, i32) = (80, 100, 150);
 /// Interface scale (min, default, max) in percent.
 pub const UI_SCALE: (i32, i32, i32) = (75, 100, 150);
 
@@ -285,6 +296,11 @@ impl Default for Settings {
             show_saved: true,
             dl_button: true,
             player_button: true,
+            show_donate: true,
+            notifications: true,
+            http_warning: true,
+            ui_font: String::new(),
+            text_size: 100,
             fill_forms: true,
             offer_save: true,
             download_dir: String::new(),
@@ -412,6 +428,11 @@ pub fn load() -> Settings {
             "saved_bar" => s.show_saved = v != "0",
             "dl_button" => s.dl_button = v != "0",
             "player_button" => s.player_button = v != "0",
+            "show_donate" => s.show_donate = v != "0",
+            "notifications" => s.notifications = v != "0",
+            "http_warning" => s.http_warning = v != "0",
+            "ui_font" => s.ui_font = v.to_string(),
+            "text_size" => s.text_size = clamp_row(v.parse().unwrap_or(100), TEXT_SIZE),
             "fill_forms" => s.fill_forms = v != "0",
             "offer_save" => s.offer_save = v != "0",
             "sync_on" => s.sync_on = v != "0",
@@ -496,6 +517,8 @@ pub fn save(s: &Settings) {
     out.push_str(&format!("saved_bar={}\n", s.show_saved as u8));
     out.push_str(&format!("dl_button={}\n", s.dl_button as u8));
     out.push_str(&format!("player_button={}\nfill_forms={}\noffer_save={}\n", s.player_button as u8, s.fill_forms as u8, s.offer_save as u8));
+    out.push_str(&format!("show_donate={}\nnotifications={}\nhttp_warning={}\n", s.show_donate as u8, s.notifications as u8, s.http_warning as u8));
+    out.push_str(&format!("ui_font={}\ntext_size={}\n", s.ui_font, s.text_size));
     out.push_str(&format!("sync_on={}\nsync_folder={}\n", s.sync_on as u8, s.sync_folder));
     out.push_str(&format!("download_dir={}\n", s.download_dir));
     out.push_str(&format!("ask_default={}\n", s.ask_default as u8));

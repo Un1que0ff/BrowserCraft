@@ -67,6 +67,7 @@
   </div>
   <section id="list"></section>
 </main>
+<script src="text.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -79,6 +80,7 @@ function onColor(hex) {
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 160 ? '#1c1c1c' : '#ffffff';
 }
 function theme(S) {
+  if (window.SuppaText) SuppaText.apply(S.ui_font || '', S.text_size || 100);
   document.body.classList.toggle('light', !S.dark);
   // scrollbars and form controls drawn for the theme (not always light)
   document.documentElement.style.colorScheme = S.dark ? 'dark' : 'light';

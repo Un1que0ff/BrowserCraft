@@ -403,6 +403,11 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
             &NavigationStartingEventHandler::create(Box::new(move |sender, args| {
                 let (Some(sender), Some(args)) = (sender, args) else { return Ok(()) };
                 let uri = get_str(|p| args.Uri(p));
+                // A site without HTTPS: try https:// first (like Chrome); only if
+                // that fails, a warning (Settings -> Privacy -> Warn about ...).
+                if insecure_check(id, &sender, &args, &uri) {
+                    return Ok(());
+                }
                 let r = app::with(|s| {
                     let enabled = adblock_active_for(s, &uri);
                     let t = s.tab_mut(id)?;
@@ -507,7 +512,22 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
         );
 
         let _ = wv.add_NavigationCompleted(
-            &NavigationCompletedEventHandler::create(Box::new(move |sender, _| {
+            &NavigationCompletedEventHandler::create(Box::new(move |sender, args| {
+                // The https:// try of an http:// address: done, or warn now.
+                let mut ok = BOOL(0);
+                let mut status = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
+                if let Some(a) = &args {
+                    let _ = a.IsSuccess(&mut ok);
+                    let _ = a.WebErrorStatus(&mut status);
+                }
+                // The cancelled http:// navigation ends too (cancelled): that's
+                // not the https:// try's result.
+                let cancelled = !ok.as_bool() && status == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED;
+                if let Some(orig) = if cancelled { None } else { app::with(|s| s.tab_mut(id).and_then(|t| t.https_try.take())).flatten() } {
+                    if !ok.as_bool() {
+                        app::later(move || insecure_warning(id, orig));
+                    }
+                }
                 let page = app::with(|s| {
                     let mut page = None;
                     if let Some(t) = s.tab_mut(id) {
@@ -698,6 +718,24 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
                         }
                         page_url = get_str(|p| tg.PageUri(p));
                     }
+                    // Selected text: Translate (Google Translate, new tab).
+                    let mut selection = String::new();
+                    if let Ok(tg) = args.ContextMenuTarget() {
+                        let mut has = BOOL(0);
+                        if tg.HasSelection(&mut has).is_ok() && has.as_bool() {
+                            selection = get_str(|p| tg.SelectionText(p));
+                        }
+                    }
+                    if !selection.trim().is_empty() {
+                        let short: String = selection.trim().chars().take(24).collect();
+                        let more = if selection.trim().chars().count() > 24 { "…" } else { "" };
+                        let mut extra = vec![
+                            popup::Item::new(OUR_TRANSLATE, format!("{} \"{short}{more}\"", crate::i18n::tr("Translate"))),
+                            popup::Item::sep(),
+                        ];
+                        extra.append(&mut items);
+                        items = extra;
+                    }
                     if on_media || crate::savemedia::is_video_page(&page_url) {
                         let mut extra = vec![
                             popup::Item::new(OUR_SAVE_VIDEO, crate::i18n::tr("Save video")),
@@ -719,6 +757,10 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
                                 if let Some(w) = &wv_for_tools {
                                     let _ = w.OpenDevToolsWindow();
                                 }
+                            }
+                            Some(OUR_TRANSLATE) => {
+                                let t = selection.clone();
+                                app::later(move || crate::translate::selection(&t));
                             }
                             Some(c @ (OUR_SAVE_VIDEO | OUR_SAVE_MP3)) => {
                                 let (page, src) = (page_url.clone(), media_src.clone());
@@ -753,6 +795,41 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
                     if let Some(w) = sender {
                         crate::media::on_audio(id, &w);
                     }
+                    Ok(())
+                })),
+                &mut token,
+            );
+        }
+
+        // Websites' notifications -> Windows notifications (Settings -> Privacy).
+        let _ = wv.add_PermissionRequested(
+            &PermissionRequestedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut kind = COREWEBVIEW2_PERMISSION_KIND::default();
+                let _ = args.PermissionKind(&mut kind);
+                if kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS && !crate::notify::enabled() {
+                    let _ = args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY);
+                }
+                Ok(())
+            })),
+            &mut token,
+        );
+        if let Ok(w24) = wv.cast::<ICoreWebView2_24>() {
+            let _ = w24.add_NotificationReceived(
+                &NotificationReceivedEventHandler::create(Box::new(move |_, args| {
+                    let Some(args) = args else { return Ok(()) };
+                    let _ = args.SetHandled(true);
+                    if !crate::notify::enabled() {
+                        return Ok(());
+                    }
+                    let Ok(n) = args.Notification() else { return Ok(()) };
+                    let title = get_str(|p| n.Title(p));
+                    let body = get_str(|p| n.Body(p));
+                    let from = util::host_of(&get_str(|p| args.SenderOrigin(p)));
+                    let _ = n.ReportShown();
+                    let title = if title.is_empty() { from.clone() } else { title };
+                    let body = if from.is_empty() { body } else { format!("{body}\n{from}") };
+                    app::later(move || crate::notify::show(&title, &body, crate::notify::Click::Tab(id)));
                     Ok(())
                 })),
                 &mut token,
@@ -808,6 +885,7 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
 const OUR_INSPECT: i64 = 900_000_001;
 const OUR_SAVE_VIDEO: i64 = 900_000_002;
 const OUR_SAVE_MP3: i64 = 900_000_003;
+const OUR_TRANSLATE: i64 = 900_000_004;
 
 /// Edge's context-menu items -> themed popup items (same command ids).
 fn context_items(coll: &ICoreWebView2ContextMenuItemCollection) -> Vec<popup::Item> {
@@ -957,6 +1035,10 @@ fn on_resource_requested(id: u32, args: &ICoreWebView2WebResourceRequestedEventA
 /// Messages of Suppa's own page scripts (media.js, forms.js, youtube.js).
 /// Returns true when the message was one of them.
 fn page_message(id: u32, sender: &ICoreWebView2, url: &str, msg: &str) -> bool {
+    if msg == "suppa-translate-failed" {
+        app::later(move || crate::translate::fallback(id));
+        return true;
+    }
     if let Some(name) = msg.strip_prefix("suppa-key:") {
         // Only the tab you are looking at.
         if app::with(|s| s.is_active(id)).unwrap_or(false) {
@@ -1065,4 +1147,88 @@ fn trusted_click(id: u32, wv: &ICoreWebView2, x: f64, y: f64) {
             );
         }
     }
+}
+
+// ---- sites without HTTPS ---------------------------------------------------------------
+
+thread_local! {
+    /// Sites allowed without HTTPS in this session ("Continue").
+    static HTTP_OK: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The local network and this PC (routers, NAS, dev servers) are not warned about.
+fn is_local(host: &str) -> bool {
+    let h = host.trim_matches(['[', ']']);
+    if h == "localhost" || h.ends_with(".local") || h.ends_with(".lan") || h.ends_with(".home") || !h.contains('.') {
+        return true;
+    }
+    if let Ok(ip) = h.parse::<std::net::IpAddr>() {
+        return match ip {
+            std::net::IpAddr::V4(v) => v.is_private() || v.is_loopback() || v.is_link_local(),
+            std::net::IpAddr::V6(v) => v.is_loopback() || (v.segments()[0] & 0xfe00) == 0xfc00,
+        };
+    }
+    false
+}
+
+/// NavigationStarting: an http:// address -> try https:// first. True when the
+/// navigation was replaced.
+fn insecure_check(id: u32, wv: &ICoreWebView2, args: &ICoreWebView2NavigationStartingEventArgs, uri: &str) -> bool {
+    if !uri.starts_with("http://") || !app::with(|s| s.settings.http_warning).unwrap_or(true) {
+        return false;
+    }
+    let host = util::host_of(uri);
+    if is_local(&host) || HTTP_OK.with(|l| l.borrow().contains(&host)) {
+        return false;
+    }
+    // Already tried https:// for this address (it redirected back): warn.
+    let tried = app::with(|s| s.tab(id).and_then(|t| t.https_try.clone())).flatten();
+    unsafe {
+        let _ = args.SetCancel(true);
+    }
+    if tried.is_some() {
+        let orig = uri.to_string();
+        app::with(|s| s.tab_mut(id).map(|t| t.https_try = None));
+        app::later(move || insecure_warning(id, orig));
+        return true;
+    }
+    let secure = format!("https://{}", &uri["http://".len()..]);
+    app::with(|s| s.tab_mut(id).map(|t| t.https_try = Some(uri.to_string())));
+    unsafe {
+        let _ = wv.Navigate(&HSTRING::from(secure));
+    }
+    true
+}
+
+/// The site has no working HTTPS: Continue (allowed for this session) or Close.
+fn insecure_warning(id: u32, url: String) {
+    let host = util::host_of(&url);
+    let text = crate::i18n::trf(
+        "{} does not use a secure connection (HTTPS). What you send or see there can be read or changed by others on the network. Don't enter passwords or card details there.",
+        &[&host],
+    );
+    popup::confirm_choice(&crate::i18n::tr("This site is not secure"), &text, &crate::i18n::tr("Continue"), &crate::i18n::tr("Close"), move |go| {
+        let Some((wv, can_back, idx)) = app::with(|s| {
+            let i = s.tab_index(id)?;
+            let t = s.tabs.get(i)?;
+            let wv = t.webview.clone()?;
+            let mut b = BOOL(0);
+            unsafe {
+                let _ = wv.CanGoBack(&mut b);
+            }
+            Some((wv, b.as_bool(), i))
+        })
+        .flatten() else {
+            return;
+        };
+        if go {
+            HTTP_OK.with(|l| l.borrow_mut().push(host.clone()));
+            unsafe {
+                let _ = wv.Navigate(&HSTRING::from(url.as_str()));
+            }
+        } else if !can_back {
+            // Nothing else in this tab: close it.
+            tabs::close_tab(idx);
+        }
+    });
 }

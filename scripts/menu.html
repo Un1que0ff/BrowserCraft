@@ -26,7 +26,7 @@
   html, body { margin: 0; background: var(--panel); overflow: hidden; user-select: none; }
   body { font: 400 10pt "Segoe UI", system-ui, sans-serif; color: var(--fg); }
   #m {
-    position: absolute; left: 0; top: 0; width: max-content; min-width: 230px; max-width: 570px;
+    position: absolute; left: 0; top: 0; width: max-content; min-width: 230px; max-width: 600px;
     /* fills the window (if Windows made it a little taller), never more */
     min-height: 100vh; max-height: 100vh; overflow-y: auto; padding: 6px; background: var(--panel);
     border: 1px solid var(--border);
@@ -52,6 +52,15 @@
      distance from the edge as the shortcuts end on the other side */
   #m.nochk .chk { display: none; }
   .ico { width: 16px; height: 16px; flex: 0 0 16px; object-fit: contain; }
+  .gi { width: 16px; height: 16px; flex: 0 0 16px; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+  .it.sel .gi, .it.hot .gi { opacity: 1; }
+  .it.hot .gi { color: var(--accent); }
+  /* row buttons (download: pause / resume / stop) */
+  .rb { width: 24px; height: 24px; flex: 0 0 24px; border: none; border-radius: var(--r-item); background: transparent; color: var(--muted); padding: 0; display: flex; align-items: center; justify-content: center; cursor: default; outline: none; margin-left: 2px; }
+  .rb:hover { background: var(--border); color: var(--fg); }
+  .rb.stop:hover { color: #ff6b6b; }
+  .rb svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .it .key + .rb { margin-left: 10px; }
   .lab { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
   .key { color: var(--muted); font-size: 9pt; margin-left: 24px; }
   .arr { color: var(--muted); margin-left: 12px; }
@@ -76,7 +85,7 @@
   .btn.sel { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--accent); }
   .btn.hot.sel { box-shadow: none; }
   /* ---- player popup: one card per tab that plays ---- */
-  .card { display: flex; flex-direction: column; gap: 12px; padding: 14px; width: 530px; border-radius: var(--r-item); }
+  .card { display: flex; flex-direction: column; gap: 12px; padding: 14px; width: 560px; border-radius: var(--r-item); }
   .card + .card { border-top: 1px solid var(--border); border-radius: 0; }
   .card .head2 { display: flex; gap: 16px; align-items: center; }
   .card .art {
@@ -90,7 +99,9 @@
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .card .t1:hover { color: var(--accent); }
   .card .t2 { color: var(--muted); font-size: 10pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .links { display: flex; gap: 8px; margin-top: 5px; flex-wrap: wrap; }
+  /* both Save buttons as wide as the wider one */
+  .card .links { display: grid; grid-template-columns: max-content; gap: 8px; margin-top: 5px; }
+  .card .links .sbtn { width: 100%; }
   /* Save video / Save as MP3: real buttons with a download arrow */
   .card .sbtn {
     display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px 0 11px;
@@ -104,10 +115,23 @@
   .card .sbtn .spin { width: 11px; height: 11px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: sp .8s linear infinite; flex: 0 0 auto; }
   @keyframes sp { to { transform: rotate(360deg); } }
   body.squircle .card .sbtn .spin { corner-shape: round; }
-  .card .prog { display: flex; align-items: center; gap: 9px; font-size: 9.5pt; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .card .prog span { min-width: 44px; }
+  /* --tw: width of the time labels (wider for hours); the volume percent uses
+     the same width, so the end of the seek bar lines up with the volume slider */
+  .card { --tw: 44px; }
+  .card.hours { --tw: 64px; }
+  .card .prog { display: grid; grid-template-columns: var(--tw) 1fr var(--tw); align-items: center; gap: 10px; font-size: 9.5pt; color: var(--muted); font-variant-numeric: tabular-nums; }
   .card .prog span:last-child { text-align: right; }
-  .card .ctl { display: flex; align-items: center; gap: 4px; }
+  .card .prog input { width: 100%; }
+  /* play controls in the middle, sound on the right */
+  .card .ctl { position: relative; height: 46px; }
+  .card .ctl .mid { position: absolute; left: 50%; top: 0; height: 100%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; }
+  /* from just right of the play controls to the end: the slider takes what is left */
+  .card .ctl .rgt { position: absolute; right: 0; top: 0; height: 100%; left: calc(50% + 84px); display: flex; align-items: center; gap: 10px; }
+  .card .ctl .rgt input.volr { flex: 1 1 auto; min-width: 40px; }
+  .card .ctl .rgt .cb { margin-right: -4px; }
+  .card .livebadge { display: flex; align-items: center; gap: 7px; font-size: 9pt; font-weight: 700; color: #ff4e45; letter-spacing: .04em; }
+  .card .livebadge i { width: 8px; height: 8px; border-radius: 50%; background: #ff4e45; animation: livep 1.6s ease-in-out infinite; }
+  @keyframes livep { 50% { opacity: .35; } }
   .card .cb {
     width: 39px; height: 37px; border: none; border-radius: var(--r-item); background: transparent; color: var(--fg);
     display: flex; align-items: center; justify-content: center; cursor: default; padding: 0; outline: none; flex: 0 0 auto;
@@ -118,7 +142,8 @@
   .card .cb svg { width: 18px; height: 18px; fill: currentColor; }
   .card .cb.stroke svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .card .gap { flex: 1; }
-  .card .vol { font-size: 9.5pt; color: var(--muted); width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+  .card .vol { font-size: 9.5pt; color: var(--muted); width: var(--tw); flex: 0 0 var(--tw); text-align: right; font-variant-numeric: tabular-nums; }
+  .card.vrow .vol { width: 40px; flex: 0 0 40px; }
   /* Sliders like the ones in Settings: a pill track, the accent up to a round
      knob with an accent ring (the knob's shadow paints the filled part). */
   /* A tab's sound inside a menu: mute + volume slider in one row. */
@@ -144,6 +169,7 @@
 <body>
 <div id="m"></div>
 <script src="i18n.js"></script>
+<script src="text.js"></script>
 <script>
 'use strict';
 // Site icons in Suppa's theme (light / dark), not the system's:
@@ -271,6 +297,56 @@ function renderDialog(items) {
   report();
 }
 
+// Line icons for menu items (Item::glyph in Rust): 16x16, drawn with the text colour.
+const GLYPHS = {
+  newtab: '<rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M8 5.5v5M5.5 8h5"/>',
+  incognito: '<path d="M2 7h12M3.5 7l1.2-3.3a1 1 0 0 1 .9-.7h4.8a1 1 0 0 1 .9.7L12.5 7"/><circle cx="5" cy="11" r="2"/><circle cx="11" cy="11" r="2"/><path d="M7 11h2"/>',
+  reopen: '<path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v3h3"/>',
+  history: '<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/>',
+  downloads: '<path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/>',
+  key: '<circle cx="5.5" cy="8" r="3"/><path d="M8.5 8h6M12.5 8v2.5M14.5 8v2"/>',
+  card: '<rect x="1.8" y="3.5" width="12.4" height="9" rx="1.5"/><path d="M1.8 6.5h12.4M4 10h2.5"/>',
+  music: '<path d="M6 12.5V3.5l7-1.5v9"/><circle cx="4.2" cy="12.5" r="1.8"/><circle cx="11.2" cy="11" r="1.8"/>',
+  page: '<path d="M4 1.8h5l3 3v9.4H4z"/><path d="M9 1.8v3h3"/>',
+  translate: '<path d="M2 3.5h6M5 2v1.5M3.5 3.5c.5 2.5 2 4.3 4 5.2M6.5 3.5c-.5 2.5-2 4.5-4.3 5.5"/><path d="M8.5 14l2.5-6.5 2.5 6.5M9.4 12h3.2"/>',
+  fullscreen: '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>',
+  shield: '<path d="M8 1.8l5 2v4c0 3.2-2.2 5.2-5 6.4-2.8-1.2-5-3.2-5-6.4v-4z"/>',
+  puzzle: '<path d="M3 5h2.5a1.5 1.5 0 1 1 3 0H11v2.5a1.5 1.5 0 1 1 0 3V13H8.5a1.5 1.5 0 1 0-3 0H3v-2.5a1.5 1.5 0 1 0 0-3z"/>',
+  store: '<path d="M3 5.5h10l-.8 8H3.8z"/><path d="M5.5 5.5V4.5a2.5 2.5 0 0 1 5 0v1"/>',
+  palette: '<path d="M8 2a6 6 0 1 0 0 12c1 0 1.3-.8.9-1.5-.5-.9 0-2 1.1-2h1.6A2.4 2.4 0 0 0 14 8.1 6 6 0 0 0 8 2z"/><circle cx="5" cy="7" r=".8"/><circle cx="8" cy="5" r=".8"/><circle cx="11" cy="7" r=".8"/>',
+  settings: '<circle cx="8" cy="8" r="2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/>',
+  archive: '<rect x="2" y="2.8" width="12" height="3.2" rx=".8"/><path d="M3 6v6.8a.8.8 0 0 0 .8.8h8.4a.8.8 0 0 0 .8-.8V6M6.5 8.5h3"/>',
+  help: '<circle cx="8" cy="8" r="6"/><path d="M6.3 6.3a1.8 1.8 0 1 1 2.5 1.7c-.5.2-.8.6-.8 1.1v.4M8 11.6v.1"/>',
+  wrench: '<path d="M10.5 2.2a3 3 0 0 0-3.3 4l-4.7 4.7a1.3 1.3 0 0 0 1.8 1.8l4.7-4.7a3 3 0 0 0 4-3.3l-1.8 1.8-1.7-.4-.4-1.7z"/>',
+  update: '<path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"/><path d="M8 5.5v4M6.3 8L8 9.7 9.7 8"/>',
+  exit: '<path d="M8 2v6M4.6 4.3a5 5 0 1 0 6.8 0"/>',
+  zoomin: '<circle cx="7" cy="7" r="4.5"/><path d="M10.3 10.3l3.2 3.2M5 7h4M7 5v4"/>',
+  zoomout: '<circle cx="7" cy="7" r="4.5"/><path d="M10.3 10.3l3.2 3.2M5 7h4"/>',
+  zoomreset: '<circle cx="7" cy="7" r="4.5"/><path d="M10.3 10.3l3.2 3.2"/>',
+  sun: '<circle cx="8" cy="8" r="2.6"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/>',
+  moon: '<path d="M13 9.5A5.5 5.5 0 0 1 6.5 3 5.5 5.5 0 1 0 13 9.5z"/>',
+  sound: '<path d="M2.5 6h2.5l3.5-3v10l-3.5-3H2.5z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5"/>',
+  star: '<path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/>',
+  print: '<path d="M4.5 6V2.5h7V6"/><rect x="2" y="6" width="12" height="5.5" rx="1"/><path d="M4.5 9.5h7v4h-7z"/>',
+  code: '<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5"/>',
+  tool: '<path d="M2.5 13.5l5-5M9 2.5l4.5 4.5-2 2L7 4.5z"/>',
+  bookmark: '<path d="M4 2.5h8v11l-4-3-4 3z"/>',
+  lock: '<rect x="3" y="7" width="10" height="7" rx="1.2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/>',
+  keyboard: '<rect x="1.5" y="4" width="13" height="8" rx="1.2"/><path d="M4 6.5h.1M6.5 6.5h.1M9 6.5h.1M11.5 6.5h.1M4.5 9.5h7"/>',
+  sparkle: '<path d="M8 1.5l1.3 4.2L13.5 7 9.3 8.3 8 12.5 6.7 8.3 2.5 7l4.2-1.3z"/>',
+  bulb: '<path d="M6 12h4M6.5 14h3M5 9a4 4 0 1 1 6 0c-.6.6-1 1.3-1 2H6c0-.7-.4-1.4-1-2z"/>',
+  bug: '<rect x="4.5" y="4.5" width="7" height="9" rx="3.5"/><path d="M6 4.5a2 2 0 0 1 4 0M8 8v5.5M2 7.5h2.5M11.5 7.5H14M2.5 12l2-1M13.5 12l-2-1"/>',
+  info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.2v4M8 4.8v.1"/>',
+  activity: '<path d="M1.5 8.5h3l2-5 3 9 2-4h3"/>',
+  list: '<path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.1M2.5 8h.1M2.5 12h.1"/>',
+  folder: '<path d="M1.8 4.2A1.2 1.2 0 0 1 3 3h3l1.5 1.6H13a1.2 1.2 0 0 1 1.2 1.2V12A1.2 1.2 0 0 1 13 13.2H3A1.2 1.2 0 0 1 1.8 12z"/>',
+  grid: '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
+  pause: '<path d="M5 3.5v9M11 3.5v9"/>',
+  play: '<path d="M5 3l8 5-8 5z"/>',
+  stop: '<path d="M4 4l8 8M12 4l-8 8"/>',
+  globe: '<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/>',
+};
+
 // ---- player cards ----
 const ICONS = {
   play: '<svg viewBox="0 0 16 16"><path d="M4.5 2.8v10.4L13 8z"/></svg>',
@@ -286,7 +362,8 @@ const act = (tab, action, value) => post({ cmd: 'act', data: { tab, action, valu
 const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 function card(x) {
   const c = document.createElement('div');
-  c.className = 'card' + (x.video ? ' video' : '');
+  c.className = 'card' + (x.video ? ' video' : '') + (!x.live && x.dur >= 3600 ? ' hours' : '');
+  c.dataset.tab = x.tab;
   const head = document.createElement('div');
   head.className = 'head2';
   const art = document.createElement('div');
@@ -334,11 +411,19 @@ function card(x) {
     };
     links.appendChild(b);
   }
-  info.append(t1, t2, links);
+  // a live stream can't be saved
+  info.append(t1, t2);
+  if (!x.live) info.append(links);
   head.append(art, info);
   c.appendChild(head);
-  // Position: drag to jump in the video / song.
-  if (x.dur > 0) {
+  // Position: drag to jump in the video / song. A live stream has none.
+  if (x.live) {
+    const lb = document.createElement('div');
+    lb.className = 'livebadge';
+    lb.innerHTML = '<i></i>';
+    lb.appendChild(document.createTextNode('LIVE'));
+    c.appendChild(lb);
+  } else if (x.dur > 0) {
     const pr = document.createElement('div');
     pr.className = 'prog';
     const now = document.createElement('span');
@@ -371,22 +456,25 @@ function card(x) {
   }
   const ctl = document.createElement('div');
   ctl.className = 'ctl';
-  const btn = (icon, title, action, cls) => {
+  const left = document.createElement('div');
+  const mid = document.createElement('div');
+  mid.className = 'mid';
+  const rgt = document.createElement('div');
+  rgt.className = 'rgt';
+  ctl.append(left, mid, rgt);
+  const btn = (box, icon, title, action, cls) => {
     const b = document.createElement('button');
     b.className = 'cb' + (cls ? ' ' + cls : '');
     b.innerHTML = ICONS[icon];
     b.title = title;
     b.onclick = () => act(x.tab, action);
-    ctl.appendChild(b);
+    box.appendChild(b);
     return b;
   };
-  btn('prev', 'Previous', 'prev');
-  btn(x.playing ? 'pause' : 'play', x.playing ? 'Pause' : 'Play', 'toggle', 'main');
-  btn('next', 'Next', 'next').disabled = !x.next;
-  const gap = document.createElement('div');
-  gap.className = 'gap';
-  ctl.appendChild(gap);
-  btn(x.muted ? 'mute' : 'snd', x.muted ? 'Unmute this tab' : 'Mute this tab', 'mute', 'stroke');
+  btn(mid, 'prev', 'Previous', 'prev');
+  btn(mid, x.playing ? 'pause' : 'play', x.playing ? 'Pause' : 'Play', 'toggle', 'main');
+  btn(mid, 'next', 'Next', 'next').disabled = !x.next;
+  btn(rgt, x.muted ? 'mute' : 'snd', x.muted ? 'Unmute this tab' : 'Mute this tab', 'mute', 'stroke');
   const r = document.createElement('input');
   r.type = 'range';
   r.className = 'volr';
@@ -407,7 +495,7 @@ function card(x) {
   const done = () => { sliding = false; clearTimeout(t); sendV(); };
   r.addEventListener('pointerup', done);
   r.addEventListener('change', done);
-  ctl.append(r, vl);
+  rgt.append(r, vl);
   c.appendChild(ctl);
   return c;
 }
@@ -499,7 +587,14 @@ function render() {
     chk.className = 'chk';
     chk.textContent = it.c ? '✓' : '';
     el.appendChild(chk);
-    if (it.i) {
+    if (it.g && GLYPHS[it.g]) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 16 16');
+      svg.setAttribute('class', 'gi');
+      svg.innerHTML = GLYPHS[it.g];
+      el.appendChild(svg);
+    } else if (it.i) {
       const img = document.createElement('img');
       img.className = 'ico';
       img.src = it.i;
@@ -516,6 +611,15 @@ function render() {
       k.className = 'key';
       k.textContent = it.k;
       el.appendChild(k);
+    }
+    for (const rb of it.b || []) {
+      const b = document.createElement('button');
+      b.className = 'rb' + (rb.g === 'stop' ? ' stop' : '');
+      b.title = rb.t || '';
+      b.innerHTML = '<svg viewBox="0 0 16 16">' + (GLYPHS[rb.g] || '') + '</svg>';
+      b.addEventListener('click', (e) => { e.stopPropagation(); post({ cmd: 'act', data: { btn: rb.id } }); });
+      b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      el.appendChild(b);
     }
     if (it.sub && it.sub.length) {
       const a = document.createElement('span');
@@ -696,6 +800,7 @@ window.chrome.webview.addEventListener('message', (e) => {
   const msg = e.data;
   if (msg.type === 'show') {
     if (window.SuppaI18n) SuppaI18n.set(msg.lang || 'en');
+    if (window.SuppaText) SuppaText.apply(msg.font || '', msg.text_size || 100);
     document.body.classList.toggle('light', !msg.dark);
     document.body.style.setProperty('--accent', msg.accent || '#b07cff');
     document.body.style.setProperty('--on-accent', msg.on_accent === 'black' ? '#1c1c1c' : msg.on_accent === 'white' ? '#ffffff' : onColor(msg.accent));
@@ -715,6 +820,14 @@ window.chrome.webview.addEventListener('message', (e) => {
     open = true;
     refits = 0;
     render();
+  } else if (msg.type === 'frame') {
+    // A new picture for a video's preview (the rest of the player stays).
+    const c = m.querySelector('.card[data-tab="' + msg.tab + '"] .art');
+    if (c) {
+      let img = c.querySelector('img');
+      if (!img) { c.textContent = ''; img = document.createElement('img'); c.appendChild(img); }
+      img.src = msg.src;
+    }
   } else if (msg.type === 'items') {
     if (sliding) return;   // the next change shows it
     stack = [{ title: '', items: msg.items }];
