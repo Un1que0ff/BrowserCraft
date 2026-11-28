@@ -135,6 +135,11 @@ struct Popup {
     /// Which menu was closed by clicking outside, and when (so clicking its
     /// button again closes the menu instead of reopening it).
     hidden: Option<(String, Instant)>,
+    /// Checks of the shown window against its content (see verify_fit).
+    fit_tries: u32,
+    /// What those checks had to add (px, width / height), applied to every
+    /// later placement so the window doesn't shrink back and flicker.
+    fix: (i32, i32),
 }
 
 thread_local! {
@@ -365,6 +370,7 @@ fn show_ex(key: &str, items: Vec<Item>, anchor: POINT, right: bool, on_pick: Pic
         p.on_pick = Some(on_pick);
         p.on_reorder = on_reorder;
         p.on_act = None;
+        p.fit_tries = 0;
         p.anchor = anchor;
         p.right = right;
         p.center = key.starts_with("dialog");
@@ -520,8 +526,9 @@ fn place(wc: f64, hc: f64, dpr: f64, inner_w: f64) {
         let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
         let _ = GetMonitorInfoW(mon, &mut mi);
         let wa = mi.rcWork;
-        let w = ((wc * scale).ceil() as i32).min(wa.right - wa.left);
-        let h = ((hc * scale).ceil() as i32).min(wa.bottom - wa.top);
+        let fix = with(|p| p.fix).unwrap_or((0, 0));
+        let w = ((wc * scale).ceil() as i32 + fix.0).min(wa.right - wa.left);
+        let h = ((hc * scale).ceil() as i32 + fix.1).min(wa.bottom - wa.top);
         if center {
             // Dialog: horizontally centred, a third of the way down the browser window.
             let mut wr = RECT::default();
@@ -548,7 +555,12 @@ fn place(wc: f64, hc: f64, dpr: f64, inner_w: f64) {
             let _ = c.SetBounds(RECT { left: 0, top: 0, right: w, bottom: h });
             let _ = c.SetIsVisible(true);
         }
-        with(|p| p.visible = true);
+        with(|p| {
+            p.visible = true;
+            p.fit_tries = 0;
+        });
+        // Shortly after: check against the real content that nothing is cut off.
+        SetTimer(Some(hwnd), FIT_TIMER, 120, None);
         if !was_visible {
             // Watch for clicks outside the menu (works even if Windows did not
             // give the menu window focus, e.g. after a right-click).
@@ -596,6 +608,92 @@ fn finish(result: Option<i64>, activate_main: bool) {
 }
 
 const OUTSIDE_TIMER: usize = 7;
+const FIT_TIMER: usize = 8;
+
+/// The shown window against its content, with real measurements taken at the
+/// same moment: the page's content size and visible size (CSS px) and the
+/// window's size (px). If the content doesn't fit, the window grows by exactly
+/// what is missing. Whatever the scale turned out to be, nothing stays cut off.
+fn verify_fit() {
+    let Some((hwnd, wv, visible, tries)) = with(|p| (p.hwnd, p.webview.clone(), p.visible, p.fit_tries)) else { return };
+    let Some(wv) = wv else { return };
+    if !visible || tries >= 4 {
+        return;
+    }
+    with(|p| p.fit_tries += 1);
+    const JS: &str = "(function(){var m=document.getElementById('m');if(!m)return '';m.style.maxHeight='none';m.style.minHeight='0';var r=m.getBoundingClientRect();var sh=m.scrollHeight,sw=m.scrollWidth;m.style.maxHeight='';m.style.minHeight='';return JSON.stringify({w:Math.ceil(Math.max(r.width,sw)),h:Math.ceil(Math.max(r.height,sh)),iw:innerWidth,ih:innerHeight});})()";
+    unsafe {
+        let _ = wv.ExecuteScript(
+            &HSTRING::from(JS),
+            &ExecuteScriptCompletedHandler::create(Box::new(move |res, json| {
+                if res.is_err() {
+                    return Ok(());
+                }
+                let text = serde_json::from_str::<String>(&json).unwrap_or_default();
+                let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else { return Ok(()) };
+                let n = |k: &str| v[k].as_f64().unwrap_or(0.0);
+                let (w, h, iw, ih) = (n("w"), n("h"), n("iw"), n("ih"));
+                if iw < 10.0 || ih < 10.0 || !with(|p| p.visible).unwrap_or(false) {
+                    return Ok(());
+                }
+                grow_to_fit(hwnd, w, h, iw, ih);
+                Ok(())
+            })),
+        );
+    }
+}
+
+fn grow_to_fit(hwnd: HWND, w: f64, h: f64, iw: f64, ih: f64) {
+    unsafe {
+        let mut rc = RECT::default();
+        let mut wr = RECT::default();
+        if GetClientRect(hwnd, &mut rc).is_err() || GetWindowRect(hwnd, &mut wr).is_err() {
+            return;
+        }
+        let (cw, ch) = (rc.right, rc.bottom);
+        // Screen px per CSS px, as it really is right now.
+        let (sx, sy) = (cw as f64 / iw, ch as f64 / ih);
+        let need_w = (w * sx).ceil() as i32;
+        let need_h = (h * sy).ceil() as i32;
+        if need_w <= cw + 1 && need_h <= ch + 1 {
+            return; // fits
+        }
+        let mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        let _ = GetMonitorInfoW(mon, &mut mi);
+        let wa = mi.rcWork;
+        let nw = need_w.max(cw).min(wa.right - wa.left);
+        let nh = need_h.max(ch).min(wa.bottom - wa.top);
+        // Remember it for the next placements (at most a quarter of the size).
+        with(|p| {
+            p.fix.0 = (p.fix.0 + nw - cw).clamp(0, nw / 4);
+            p.fix.1 = (p.fix.1 + nh - ch).clamp(0, nh / 4);
+        });
+        let x = wr.left.clamp(wa.left, (wa.right - nw).max(wa.left));
+        let mut y = wr.top;
+        if y + nh > wa.bottom {
+            y = (wa.bottom - nh).max(wa.top);
+        }
+        util::log(&format!(
+            "popup fit: content {w}x{h} css, page {iw}x{ih} css, window {cw}x{ch} px -> {nw}x{nh} px"
+        ));
+        let scale = sy.max(0.25);
+        let rgn = if squircle() {
+            squircle_region(nw, nh, menu_radius() as f64 * scale)
+        } else {
+            let d = (2.0 * menu_radius() as f64 * scale).round() as i32;
+            CreateRoundRectRgn(0, 0, nw + 1, nh + 1, d, d)
+        };
+        SetWindowRgn(hwnd, Some(rgn), true);
+        let _ = SetWindowPos(hwnd, Some(HWND_TOP), x, y, nw, nh, SWP_NOACTIVATE);
+        let _ = InvalidateRect(Some(hwnd), None, true);
+        if let Some(Some(c)) = with(|p| p.controller.clone()) {
+            let _ = c.SetBounds(RECT { left: 0, top: 0, right: nw, bottom: nh });
+        }
+        // and check once more once it has its new size
+        SetTimer(Some(hwnd), FIT_TIMER, 120, None);
+    }
+}
 
 thread_local! {
     static OUTSIDE_PREV: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -650,6 +748,13 @@ unsafe extern "system" fn popup_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARA
             WM_POPUP_DISMISS => {
                 if is_open() && GetForegroundWindow() != hwnd {
                     finish(None, false);
+                }
+                LRESULT(0)
+            }
+            WM_TIMER if wp.0 == FIT_TIMER => {
+                let _ = KillTimer(Some(hwnd), FIT_TIMER);
+                if is_open() {
+                    verify_fit();
                 }
                 LRESULT(0)
             }
