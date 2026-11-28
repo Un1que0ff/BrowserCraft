@@ -322,6 +322,17 @@ fn make_shortcut(lnk: &Path, target: &Path, workdir: &Path) -> windows::core::Re
     }
 }
 
+/// Windows keeps icons in a cache: after an update shortcuts and pinned
+/// taskbar buttons would still show the old icon. This refreshes them.
+fn refresh_icons() {
+    use std::os::windows::process::CommandExt;
+    unsafe {
+        windows::Win32::UI::Shell::SHChangeNotify(windows::Win32::UI::Shell::SHCNE_ASSOCCHANGED, windows::Win32::UI::Shell::SHCNF_IDLIST, None, None);
+    }
+    let sys = PathBuf::from(std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into())).join("System32").join("ie4uinit.exe");
+    let _ = std::process::Command::new(sys).arg("-show").creation_flags(0x0800_0000).status();
+}
+
 fn install_webview2() -> Result<(), String> {
     use windows::Win32::System::Com::Urlmon::URLDownloadToFileW;
     let tmp = std::env::temp_dir().join("MicrosoftEdgeWebview2Setup.exe");
@@ -415,6 +426,7 @@ fn install(dir: &Path, desktop: bool, silent: bool) -> Result<(), String> {
         reg_set_dword(HKEY_CURRENT_USER, k, "EstimatedSize", size_kb as u32 + 1);
         reg_set_dword(HKEY_CURRENT_USER, k, "NoModify", 1);
         reg_set_dword(HKEY_CURRENT_USER, k, "NoRepair", 1);
+        refresh_icons();
         Ok(())
     };
 

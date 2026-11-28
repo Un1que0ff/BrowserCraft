@@ -80,8 +80,16 @@ pub fn note_version() {
     };
     if updated {
         SHOW_NEWS.with(|s| s.set(true));
+        JUST_UPDATED.store(true, std::sync::atomic::Ordering::Relaxed);
     }
     let _ = std::fs::write(&path, VERSION);
+}
+
+static JUST_UPDATED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// This start is the first after an update (any thread).
+pub fn just_updated() -> bool {
+    JUST_UPDATED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// The window is ready: "What's new" after an update, and the daily check.

@@ -660,10 +660,80 @@ pub fn apply_icon(hwnd: HWND) {
     }
 }
 
+/// Suppa's shortcuts (desktop, Start menu, pinned to the taskbar) get the icon
+/// for the Windows theme (white on a dark taskbar, black on a light one), and
+/// Windows is told to refresh its icon cache. Only shortcuts that point to this
+/// Suppa.exe are touched, and only when their icon is not the right one yet.
+/// Runs in the background (Shell calls can be slow).
+pub fn update_shortcut_icons() {
+    let index = if windows_system_light() { 1 } else { 0 };
+    std::thread::spawn(move || unsafe {
+        use windows::Win32::System::Com::*;
+        use windows::Win32::UI::Shell::*;
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let Ok(exe) = std::env::current_exe() else { return };
+        let exe_s = exe.to_string_lossy().to_lowercase();
+        let mut dirs = Vec::new();
+        for v in ["USERPROFILE", "APPDATA", "PUBLIC"] {
+            let Ok(base) = std::env::var(v) else { continue };
+            let base = std::path::PathBuf::from(base);
+            match v {
+                "USERPROFILE" | "PUBLIC" => dirs.push(base.join("Desktop")),
+                _ => {
+                    dirs.push(base.join(r"Microsoft\Windows\Start Menu\Programs"));
+                    dirs.push(base.join(r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"));
+                    dirs.push(base.join(r"Microsoft\Internet Explorer\Quick Launch"));
+                }
+            }
+        }
+        let mut changed = 0;
+        for d in dirs {
+            let Ok(rd) = std::fs::read_dir(&d) else { continue };
+            for e in rd.flatten() {
+                let p = e.path();
+                if !p.extension().is_some_and(|x| x.eq_ignore_ascii_case("lnk")) {
+                    continue;
+                }
+                let Ok(link) = CoCreateInstance::<_, IShellLinkW>(&ShellLink, None, CLSCTX_INPROC_SERVER) else { continue };
+                let Ok(file) = link.cast::<IPersistFile>() else { continue };
+                if file.Load(&HSTRING::from(p.as_os_str()), STGM_READWRITE).is_err() {
+                    continue;
+                }
+                let mut buf = [0u16; 520];
+                if link.GetPath(&mut buf, std::ptr::null_mut(), 0).is_err() {
+                    continue;
+                }
+                let target = String::from_utf16_lossy(&buf[..buf.iter().position(|&c| c == 0).unwrap_or(0)]).to_lowercase();
+                if target != exe_s {
+                    continue;
+                }
+                let mut ibuf = [0u16; 520];
+                let mut cur = -1i32;
+                let _ = link.GetIconLocation(&mut ibuf, &mut cur);
+                let icon_path = String::from_utf16_lossy(&ibuf[..ibuf.iter().position(|&c| c == 0).unwrap_or(0)]).to_lowercase();
+                if cur == index && (icon_path == exe_s || icon_path.is_empty() && index == 0) {
+                    continue;
+                }
+                if link.SetIconLocation(&HSTRING::from(exe.as_os_str()), index).is_ok() && file.Save(None, true).is_ok() {
+                    changed += 1;
+                }
+            }
+        }
+        if changed > 0 || crate::updater::just_updated() {
+            SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None);
+            let sys = std::path::PathBuf::from(std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into())).join(r"System32\ie4uinit.exe");
+            use std::os::windows::process::CommandExt;
+            let _ = std::process::Command::new(sys).arg("-show").creation_flags(0x0800_0000).status();
+            crate::util::log(&format!("shortcut icons: {changed} updated, icon cache refreshed"));
+        }
+    });
+}
+
 /// Windows switched light / dark: the icon follows, and so does Suppa's theme
 /// when it is set to "System".
 pub fn on_windows_theme_changed() {
     apply_icon(app::hwnd());
+    update_shortcut_icons();
     let changed = app::with(|s| {
         if !s.settings.theme_system {
             return false;

@@ -289,3 +289,83 @@ pub fn url_decode(s: &str) -> String {
     }
     String::from_utf8_lossy(&out).into_owned()
 }
+
+/// HTTP(S) download with progress (WinINet; Windows' proxy settings apply).
+/// `progress(got, total)` is called as data arrives (total 0 = unknown size);
+/// it returns false to stop (the partial file is removed). Writes to
+/// "<dest>.part" first, then renames. Call from a background thread only.
+pub fn download_progress(url: &str, dest: &Path, progress: &mut dyn FnMut(u64, u64) -> bool) -> Result<(), String> {
+    use std::io::Write;
+    use windows::Win32::Networking::WinInet::*;
+    struct H(*mut core::ffi::c_void);
+    impl Drop for H {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                unsafe {
+                    let _ = InternetCloseHandle(self.0);
+                }
+            }
+        }
+    }
+    let tmp = dest.with_extension("part");
+    let _ = std::fs::remove_file(&tmp);
+    unsafe {
+        let net = H(InternetOpenW(&HSTRING::from("Suppa"), INTERNET_OPEN_TYPE_PRECONFIG.0, None, None, 0));
+        if net.0.is_null() {
+            return Err("no internet access".into());
+        }
+        let req = H(InternetOpenUrlW(net.0, &HSTRING::from(url), None, INTERNET_FLAG_RELOAD | INTERNET_FLAG_NO_CACHE_WRITE, None));
+        if req.0.is_null() {
+            return Err(format!("could not connect: {}", windows::core::Error::from_thread()));
+        }
+        let mut code = 0u32;
+        let mut len = 4u32;
+        if HttpQueryInfoW(req.0, HTTP_QUERY_STATUS_CODE | HTTP_QUERY_FLAG_NUMBER, Some(&mut code as *mut u32 as *mut _), &mut len, None).is_ok()
+            && code >= 400
+        {
+            return Err(format!("the server answered {code}"));
+        }
+        let mut total = 0u64;
+        let mut len = 8u32;
+        let _ = HttpQueryInfoW(req.0, HTTP_QUERY_CONTENT_LENGTH | HTTP_QUERY_FLAG_NUMBER64, Some(&mut total as *mut u64 as *mut _), &mut len, None);
+        let mut file = std::fs::File::create(&tmp).map_err(|e| e.to_string())?;
+        let mut buf = vec![0u8; 256 * 1024];
+        let mut got = 0u64;
+        let mut last = std::time::Instant::now();
+        if !progress(0, total) {
+            drop(file);
+            let _ = std::fs::remove_file(&tmp);
+            return Err("cancelled".into());
+        }
+        loop {
+            let mut n = 0u32;
+            if InternetReadFile(req.0, buf.as_mut_ptr() as *mut _, buf.len() as u32, &mut n).is_err() {
+                drop(file);
+                let _ = std::fs::remove_file(&tmp);
+                return Err("the download broke off".into());
+            }
+            if n == 0 {
+                break;
+            }
+            file.write_all(&buf[..n as usize]).map_err(|e| e.to_string())?;
+            got += n as u64;
+            // Progress at most ~8 times a second.
+            if last.elapsed().as_millis() >= 120 {
+                last = std::time::Instant::now();
+                if !progress(got, total) {
+                    drop(file);
+                    let _ = std::fs::remove_file(&tmp);
+                    return Err("cancelled".into());
+                }
+            }
+        }
+        drop(file);
+        if got == 0 {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(format!("download returned no data: {url}"));
+        }
+        progress(got, total.max(got));
+    }
+    let _ = std::fs::remove_file(dest);
+    std::fs::rename(&tmp, dest).map_err(|e| e.to_string())
+}

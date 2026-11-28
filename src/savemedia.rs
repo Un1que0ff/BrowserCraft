@@ -69,17 +69,34 @@ pub fn is_video_page(url: &str) -> bool {
             .any(|h| host == *h || host.ends_with(&format!(".{h}")))
 }
 
+/// Name to show for a page's video until yt-dlp tells the real title.
+fn page_title(page: &str) -> String {
+    let t = app::with(|s| s.tabs.iter().find(|t| t.url == page).map(|t| t.title.clone())).flatten().unwrap_or_default();
+    if t.is_empty() { util::host_of(page) } else { t }
+}
+
 /// Save the media of `page` (and the element's own address `src`, if known).
-/// `audio` = convert to MP3.
+/// `audio` = convert to MP3. It shows in the downloads (button, popup,
+/// Downloads page) with its progress, and can be cancelled there.
 pub fn save(page: String, src: String, audio: bool) {
     if !audio && is_direct(&src) {
         let name = src.split(['?', '#']).next().unwrap_or("").rsplit('/').next().unwrap_or("video.mp4").to_string();
         let name = util::url_decode(&name);
-        let dest = unique(downloads_dir().join(if name.is_empty() { "video.mp4".to_string() } else { name }));
-        crate::backup::show_notice("Saving video...", &dest.display().to_string());
-        std::thread::spawn(move || match util::download(&src, &dest) {
-            Ok(()) => report("✓  Video saved", &dest.display().to_string()),
-            Err(e) => report("The video was not saved", &e),
+        let dest = unique(downloads_dir().join(if name.is_empty() { "video.mp4".to_string() } else { name.clone() }));
+        let id = crate::downloads::external_start(&src, &name, "video", "");
+        std::thread::spawn(move || {
+            let r = util::download_progress(&src, &dest, &mut |got, total| {
+                crate::downloads::external_progress(id, got, total, None, None, None);
+                !crate::downloads::external_cancelled(id)
+            });
+            match r {
+                Ok(()) => crate::downloads::external_end(id, "done", Some(&dest.display().to_string())),
+                Err(_) if crate::downloads::external_cancelled(id) => crate::downloads::external_end(id, "cancelled", None),
+                Err(e) => {
+                    crate::downloads::external_end(id, "failed", None);
+                    report("The video was not saved", &e);
+                }
+            }
         });
         return;
     }
@@ -89,7 +106,35 @@ pub fn save(page: String, src: String, audio: bool) {
         util::info(app::hwnd(), "This video cannot be saved\n\nIt has no web address Suppa can download from.");
         return;
     }
-    with_tools(move || run_ytdlp(target, audio));
+    let title = format!("{}{}", page_title(&target), if audio { " (MP3)" } else { "" });
+    let kind = if audio { "mp3" } else { "video" };
+    let start = move |note: &str| {
+        let id = crate::downloads::external_start(&target, &title, kind, note);
+        let target = target.clone();
+        std::thread::spawn(move || {
+            if let Err(e) = get_tools(id) {
+                if crate::downloads::external_cancelled(id) {
+                    crate::downloads::external_end(id, "cancelled", None);
+                } else {
+                    crate::downloads::external_end(id, "failed", None);
+                    report("The video tools could not be downloaded", &e);
+                }
+                return;
+            }
+            run_ytdlp(id, target, audio);
+        });
+    };
+    if ytdlp().exists() && ffmpeg().exists() {
+        start("Starting");
+        return;
+    }
+    crate::popup::confirm(
+        &crate::i18n::tr("Download the video tools?"),
+        &crate::i18n::tr("To save videos from streaming sites and to make MP3s, Suppa uses two free programs, yt-dlp and FFmpeg (about 110 MB, from GitHub). They are kept in Suppa's data folder and only run when you save something."),
+        &crate::i18n::tr("Download and save"),
+        &crate::i18n::tr("Cancel"),
+        move || start("Getting the video tools"),
+    );
 }
 
 fn unique(p: PathBuf) -> PathBuf {
@@ -107,36 +152,27 @@ fn unique(p: PathBuf) -> PathBuf {
     p
 }
 
-/// Runs `then` once yt-dlp and FFmpeg are there (asks once before getting them).
-fn with_tools(then: impl FnOnce() + Send + 'static) {
-    if ytdlp().exists() && ffmpeg().exists() {
-        std::thread::spawn(then);
-        return;
-    }
-    crate::popup::confirm(
-        &crate::i18n::tr("Download the video tools?"),
-        &crate::i18n::tr("To save videos from streaming sites and to make MP3s, Suppa uses two free programs, yt-dlp and FFmpeg (about 110 MB, from GitHub). They are kept in Suppa's data folder and only run when you save something."),
-        &crate::i18n::tr("Download and save"),
-        &crate::i18n::tr("Cancel"),
-        move || {
-            crate::backup::show_notice("Getting the video tools...", "This happens once and takes a minute. Your file is saved right after.");
-            std::thread::spawn(move || match get_tools() {
-                Ok(()) => then(),
-                Err(e) => report("The video tools could not be downloaded", &e),
-            });
-        },
-    );
-}
-
-fn get_tools() -> Result<(), String> {
+/// yt-dlp and FFmpeg into tools\ (if missing), shown as download `id`.
+fn get_tools(id: u64) -> Result<(), String> {
+    use crate::downloads::{external_cancelled, external_progress};
     let dir = tools();
     if !ytdlp().exists() {
-        // util::download writes to a .part file itself and renames it when complete.
-        util::download(YTDLP_URL, &ytdlp()).map_err(|e| format!("yt-dlp: {e}"))?;
+        let note = "Getting the video tools: yt-dlp";
+        util::download_progress(YTDLP_URL, &ytdlp(), &mut |g, t| {
+            external_progress(id, g, t, Some(note), None, None);
+            !external_cancelled(id)
+        })
+        .map_err(|e| format!("yt-dlp: {e}"))?;
     }
     if !ffmpeg().exists() {
         let zip = dir.join("ffmpeg.zip");
-        util::download(FFMPEG_URL, &zip).map_err(|e| format!("FFmpeg: {e}"))?;
+        let note = "Getting the video tools: FFmpeg";
+        util::download_progress(FFMPEG_URL, &zip, &mut |g, t| {
+            external_progress(id, g, t, Some(note), None, None);
+            !external_cancelled(id)
+        })
+        .map_err(|e| format!("FFmpeg: {e}"))?;
+        external_progress(id, 0, 0, Some("Unpacking FFmpeg"), None, None);
         let out = dir.join("ffmpeg-unpack");
         let _ = std::fs::remove_dir_all(&out);
         std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
@@ -168,43 +204,144 @@ fn find(dir: &std::path::Path, name: &str) -> Option<PathBuf> {
     None
 }
 
-/// Background thread: yt-dlp saves the video / MP3 into Downloads.
-fn run_ytdlp(url: String, audio: bool) {
+/// Background thread: yt-dlp saves the video / MP3 into Downloads, as
+/// download `id` (progress, title, converting, Cancel).
+fn run_ytdlp(id: u64, url: String, audio: bool) {
+    use crate::downloads::{external_cancelled, external_end, external_progress};
+    use std::io::BufRead;
     // Sites change often; yt-dlp updates itself at most once a week.
     if util::file_age_secs(&ytdlp()).is_some_and(|s| s > 7 * 86400) {
+        external_progress(id, 0, 0, Some("Updating yt-dlp"), None, None);
         let _ = std::process::Command::new(ytdlp()).arg("-U").creation_flags(NO_WINDOW).output();
         let _ = filetime_touch(&ytdlp());
     }
+    if external_cancelled(id) {
+        external_end(id, "cancelled", None);
+        return;
+    }
+    external_progress(id, 0, 0, Some("Starting"), None, None);
     let mut cmd = std::process::Command::new(ytdlp());
     cmd.arg("--no-playlist")
-        .arg("--no-progress")
+        .arg("--no-simulate")
+        .arg("--newline")
+        .arg("--progress")
+        .args(["--progress-template", "download:SUPPA %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s"])
+        .args(["--progress-template", "postprocess:SUPPAPP %(progress.postprocessor)s"])
+        .args(["--print", "before_dl:SUPPATITLE %(title)s"])
+        .args(["--print", "after_move:SUPPAFILE %(filepath)s"])
         .arg("--ffmpeg-location")
         .arg(tools())
         .arg("-P")
         .arg(downloads_dir())
         .arg("-o")
-        .arg("%(title).150B [%(id)s].%(ext)s")
-        .arg("--print")
-        .arg("after_move:filepath");
+        .arg("%(title).150B [%(id)s].%(ext)s");
     if audio {
         cmd.args(["-x", "--audio-format", "mp3", "--audio-quality", "0", "--embed-thumbnail", "--add-metadata"]);
     } else {
         cmd.args(["-f", "bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b", "--merge-output-format", "mp4"]);
     }
-    cmd.arg("--").arg(&url).creation_flags(NO_WINDOW);
+    cmd.arg("--")
+        .arg(&url)
+        .env("PYTHONUTF8", "1")
+        .env("PYTHONIOENCODING", "utf-8")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .creation_flags(NO_WINDOW);
     util::log(&format!("save media: {} ({})", url, if audio { "mp3" } else { "video" }));
-    match cmd.output() {
-        Ok(o) if o.status.success() => {
-            let path = String::from_utf8_lossy(&o.stdout).lines().filter(|l| !l.trim().is_empty()).last().unwrap_or("").trim().to_string();
-            report(if audio { "✓  MP3 saved" } else { "✓  Video saved" }, if path.is_empty() { "In your Downloads folder" } else { &path });
+    let mut child = match cmd.spawn() {
+        Ok(c) => c,
+        Err(e) => {
+            external_end(id, "failed", None);
+            report("It was not saved", &format!("yt-dlp did not start: {e}"));
+            return;
         }
-        Ok(o) => {
-            let err = String::from_utf8_lossy(&o.stderr);
+    };
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let child = std::sync::Arc::new(std::sync::Mutex::new(child));
+    // Cancel: stop yt-dlp.
+    let watch = child.clone();
+    let watcher = std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let mut c = watch.lock().unwrap_or_else(|e| e.into_inner());
+        if c.try_wait().ok().flatten().is_some() {
+            return;
+        }
+        if external_cancelled(id) {
+            // The whole tree: yt-dlp and the FFmpeg it may be running.
+            let pid = c.id().to_string();
+            let killed = std::process::Command::new("taskkill").args(["/T", "/F", "/PID", &pid]).creation_flags(NO_WINDOW).status();
+            if !killed.is_ok_and(|s| s.success()) {
+                let _ = c.kill();
+            }
+            return;
+        }
+    });
+    // Errors come on stderr (read in parallel so neither pipe fills up).
+    let errors = std::thread::spawn(move || {
+        let mut text = String::new();
+        if let Some(e) = stderr {
+            let mut r = std::io::BufReader::new(e);
+            let mut buf = Vec::new();
+            while r.read_until(b'\n', &mut buf).map(|n| n > 0).unwrap_or(false) {
+                text.push_str(&String::from_utf8_lossy(&buf));
+                buf.clear();
+            }
+        }
+        text
+    });
+    let num = |x: &str| x.parse::<f64>().ok().filter(|v| v.is_finite() && *v >= 0.0).map(|v| v as u64);
+    let mut file = String::new();
+    let (mut part, mut last_got) = (1u32, 0u64);
+    if let Some(o) = stdout {
+        let mut r = std::io::BufReader::new(o);
+        let mut buf = Vec::new();
+        while r.read_until(b'\n', &mut buf).map(|n| n > 0).unwrap_or(false) {
+            let line = String::from_utf8_lossy(&buf).trim().to_string();
+            buf.clear();
+            if let Some(rest) = line.strip_prefix("SUPPATITLE ") {
+                let t = format!("{rest}{}", if audio { " (MP3)" } else { "" });
+                external_progress(id, 0, 0, Some("Downloading"), Some(&t), None);
+            } else if let Some(rest) = line.strip_prefix("SUPPAFILE ") {
+                file = rest.to_string();
+            } else if let Some(rest) = line.strip_prefix("SUPPAPP ") {
+                let note = if audio {
+                    "Converting to MP3"
+                } else if rest.contains("Merger") {
+                    "Joining video and sound"
+                } else {
+                    "Finishing"
+                };
+                external_progress(id, 1, 1, Some(note), None, None);
+            } else if let Some(rest) = line.strip_prefix("SUPPA ") {
+                let f: Vec<&str> = rest.split_whitespace().collect();
+                let got = f.first().and_then(|x| num(x)).unwrap_or(0);
+                let total = f.get(1).and_then(|x| num(x)).or_else(|| f.get(2).and_then(|x| num(x))).unwrap_or(0);
+                // Video first, then the sound: a second round of progress.
+                if got + 1_000_000 < last_got {
+                    part += 1;
+                }
+                last_got = got;
+                let note = if part == 1 { "Downloading" } else { "Downloading the sound" };
+                external_progress(id, got, total, Some(note), None, None);
+            }
+        }
+    }
+    let status = child.lock().unwrap_or_else(|e| e.into_inner()).wait();
+    let _ = watcher.join();
+    let err = errors.join().unwrap_or_default();
+    if external_cancelled(id) {
+        external_end(id, "cancelled", None);
+        return;
+    }
+    match status {
+        Ok(s) if s.success() => external_end(id, "done", if file.is_empty() { None } else { Some(&file) }),
+        _ => {
+            external_end(id, "failed", None);
             let line = err.lines().filter(|l| l.contains("ERROR")).last().unwrap_or("yt-dlp could not save it").to_string();
             util::log(&format!("save media failed: {err}"));
             report("It was not saved", line.trim_start_matches("ERROR: "));
         }
-        Err(e) => report("It was not saved", &format!("yt-dlp did not start: {e}")),
     }
 }
 

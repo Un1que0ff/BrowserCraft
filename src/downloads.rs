@@ -33,6 +33,14 @@ struct Dl {
     op: Option<ICoreWebView2DownloadOperation>,
     /// Polls without the file growing (finishes downloads of unknown size).
     stalled: u32,
+    /// Made by Suppa itself (Save video / MP3, the video tools), not by a page:
+    /// progress comes from `external_update`, Cancel stops it there.
+    ext: bool,
+    /// For ext downloads: "video" or "mp3" (Download again), the name to show
+    /// until the file is known, and a note in the status ("Converting to MP3").
+    kind: String,
+    title: String,
+    note: String,
 }
 
 #[derive(Default)]
@@ -81,6 +89,10 @@ fn load(s: &mut Store) {
             incognito: false,
             op: None,
             stalled: 0,
+            ext: x["ext"].as_bool().unwrap_or(false),
+            kind: x["kind"].as_str().unwrap_or("").into(),
+            title: x["title"].as_str().unwrap_or("").into(),
+            note: String::new(),
         });
     }
 }
@@ -90,7 +102,7 @@ fn save(s: &Store) {
         .list
         .iter()
         .filter(|d| !d.incognito)
-        .map(|d| serde_json::json!({ "url": d.url, "path": d.path, "total": d.total, "got": d.got, "state": d.state, "t": d.t }))
+        .map(|d| serde_json::json!({ "url": d.url, "path": d.path, "total": d.total, "got": d.got, "state": d.state, "t": d.t, "ext": d.ext, "kind": d.kind, "title": d.title }))
         .collect();
     let _ = std::fs::write(util::data_dir().join(FILE), serde_json::Value::Array(v).to_string());
 }
@@ -116,7 +128,22 @@ fn size(b: i64) -> String {
     }
 }
 
+/// Name shown in the lists.
+fn name_of(d: &Dl) -> String {
+    if d.path.is_empty() && !d.title.is_empty() { d.title.clone() } else { file_name(&d.path, &d.url) }
+}
+
 fn status(d: &Dl) -> String {
+    if d.state == "active" && !d.note.is_empty() {
+        let note = crate::i18n::tr(&d.note);
+        return if d.total > 0 && d.got < d.total {
+            format!("{note} - {} of {}  ({}%)", size(d.got), size(d.total), d.got * 100 / d.total.max(1))
+        } else if d.got > 0 && d.total <= 0 {
+            format!("{note} - {}", size(d.got))
+        } else {
+            note
+        };
+    }
     match d.state.as_str() {
         "active" if d.total > 0 => format!("{} of {}  ({}%)", size(d.got), size(d.total), d.got * 100 / d.total.max(1)),
         "active" => size(d.got),
@@ -148,7 +175,10 @@ pub fn on_starting(args: &ICoreWebView2DownloadStartingEventArgs, incognito: boo
         let id = with(|s| {
             s.next_id += 1;
             let id = s.next_id;
-            s.list.push(Dl { id, url, path, total, got: 0, state: "active".into(), t: now_ms(), incognito, op: Some(op.clone()), stalled: 0 });
+            s.list.push(Dl {
+                id, url, path, total, got: 0, state: "active".into(), t: now_ms(), incognito, op: Some(op.clone()), stalled: 0,
+                ext: false, kind: String::new(), title: String::new(), note: String::new(),
+            });
             if s.list.len() > MAX {
                 let extra = s.list.len() - MAX;
                 s.list.drain(..extra);
@@ -259,7 +289,7 @@ fn start_polling() {
 /// CMD_DL_POLL
 pub fn poll() {
     let running: Vec<(u64, Option<ICoreWebView2DownloadOperation>, String, i64)> = with(|s| {
-        s.list.iter().filter(|d| d.state == "active" || d.state == "paused").map(|d| (d.id, d.op.clone(), d.path.clone(), d.total)).collect()
+        s.list.iter().filter(|d| !d.ext && (d.state == "active" || d.state == "paused")).map(|d| (d.id, d.op.clone(), d.path.clone(), d.total)).collect()
     });
     if running.is_empty() {
         POLLING.store(false, std::sync::atomic::Ordering::SeqCst);
@@ -360,6 +390,7 @@ fn popup_items() -> Vec<Item> {
             let a = |x: i64| BASE + d.id as i64 * 10 + x;
             let mut ctx = Vec::new();
             match d.state.as_str() {
+                "active" if d.ext => ctx.push(Item::new(a(A_CANCEL), "Cancel")),
                 "active" => {
                     ctx.push(Item::new(a(A_PAUSE), "Pause"));
                     ctx.push(Item::new(a(A_CANCEL), "Cancel"));
@@ -379,11 +410,13 @@ fn popup_items() -> Vec<Item> {
             // Click: open a finished file, pause / resume a running one. Right-click: all actions.
             let click = match d.state.as_str() {
                 "done" => a(A_OPEN),
+                // Suppa's own downloads can't pause: a click shows the folder.
+                "active" if d.ext => FOLDER,
                 "active" => a(A_PAUSE),
                 "paused" => a(A_RESUME),
                 _ => a(A_RETRY),
             };
-            items.push(Item::new(click, file_name(&d.path, &d.url)).key(&status(d)).checked(d.state == "done").ctx(ctx));
+            items.push(Item::new(click, name_of(d)).key(&status(d)).checked(d.state == "done").ctx(ctx));
         }
         items.push(Item::sep());
         items.push(Item::new(ALL, "Show all downloads").key("Ctrl+J"));
@@ -420,9 +453,32 @@ fn open_folder() {
 
 /// One action on one download.
 fn act(id: u64, action: i64) {
-    let Some((path, url, op)) = with(|s| s.list.iter().find(|d| d.id == id).map(|d| (d.path.clone(), d.url.clone(), d.op.clone()))) else {
+    let Some((path, url, op, ext, kind)) =
+        with(|s| s.list.iter().find(|d| d.id == id).map(|d| (d.path.clone(), d.url.clone(), d.op.clone(), d.ext, d.kind.clone())))
+    else {
         return;
     };
+    if ext {
+        match action {
+            A_CANCEL => {
+                CANCEL.lock().unwrap_or_else(|e| e.into_inner()).push(id);
+                with(|s| {
+                    if let Some(d) = s.list.iter_mut().find(|d| d.id == id) {
+                        d.note = "Cancelling...".into();
+                    }
+                });
+                notify();
+                return;
+            }
+            A_RETRY => {
+                with(|s| s.list.retain(|d| d.id != id));
+                crate::savemedia::save(url, String::new(), kind == "mp3");
+                notify();
+                return;
+            }
+            _ => {}
+        }
+    }
     unsafe {
         match action {
             A_OPEN => util::open_in_explorer(std::path::Path::new(&path)),
@@ -448,7 +504,7 @@ fn act(id: u64, action: i64) {
                 let _ = w.Navigate(&HSTRING::from(url.as_str()));
             }),
             A_REMOVE => with(|s| {
-                s.list.retain(|d| d.id != id || d.op.is_some() && d.state == "active");
+                s.list.retain(|d| d.id != id || (d.op.is_some() || d.ext) && d.state == "active");
                 save(s);
             }),
             _ => {}
@@ -476,7 +532,7 @@ pub fn list_json() -> serde_json::Value {
             .rev()
             .map(|d| {
                 serde_json::json!({
-                    "id": d.id, "name": file_name(&d.path, &d.url), "url": d.url, "path": d.path,
+                    "id": d.id, "name": name_of(d), "ext": d.ext, "url": d.url, "path": d.path,
                     "state": d.state, "status": status(d), "t": d.t, "got": d.got, "total": d.total,
                     "exists": d.state == "done" && std::path::Path::new(&d.path).exists(),
                 })
@@ -506,4 +562,136 @@ pub fn on_page(op: &str, id: u64) {
         }
         _ => {}
     }
+}
+
+// ---- downloads made by Suppa itself ------------------------------------------------------
+// Save video / Save as MP3 and the video tools run in background threads; they
+// show up here like any other download (button, popup, Downloads page).
+
+struct ExtUpdate {
+    id: u64,
+    got: i64,
+    total: i64,
+    note: Option<String>,
+    title: Option<String>,
+    path: Option<String>,
+    /// Final state: "done", "failed" or "cancelled".
+    end: Option<String>,
+}
+
+static EXT: std::sync::Mutex<Vec<ExtUpdate>> = std::sync::Mutex::new(Vec::new());
+static CANCEL: std::sync::Mutex<Vec<u64>> = std::sync::Mutex::new(Vec::new());
+
+/// A new download of Suppa's own (UI thread). `url` = the page or file it
+/// comes from, `kind` = "video", "mp3" or "" (tools). Returns its id.
+pub fn external_start(url: &str, title: &str, kind: &str, note: &str) -> u64 {
+    let id = with(|s| {
+        s.next_id += 1;
+        let id = s.next_id;
+        s.list.push(Dl {
+            id,
+            url: url.into(),
+            path: String::new(),
+            total: 0,
+            got: 0,
+            state: "active".into(),
+            t: now_ms(),
+            incognito: false,
+            op: None,
+            stalled: 0,
+            ext: true,
+            kind: kind.into(),
+            title: title.into(),
+            note: note.into(),
+        });
+        if s.list.len() > MAX {
+            let extra = s.list.len() - MAX;
+            s.list.drain(..extra);
+        }
+        save(s);
+        id
+    });
+    changed(true);
+    if !popup::is_open() && is_foreground() {
+        crate::ui::post(serde_json::json!({ "type": "dl_open" }).to_string());
+    }
+    id
+}
+
+/// Progress from any thread: bytes so far / total (0 = unknown), and
+/// optionally a new note, a name, the final path.
+pub fn external_progress(id: u64, got: u64, total: u64, note: Option<&str>, title: Option<&str>, path: Option<&str>) {
+    EXT.lock().unwrap_or_else(|e| e.into_inner()).push(ExtUpdate {
+        id,
+        got: got as i64,
+        total: total as i64,
+        note: note.map(str::to_string),
+        title: title.map(str::to_string),
+        path: path.map(str::to_string),
+        end: None,
+    });
+    util::post(app::hwnd(), WM_APP_COMMAND, CMD_DL_EXT as usize, 0);
+}
+
+/// Finished, from any thread: "done" (with the file), "failed" or "cancelled".
+pub fn external_end(id: u64, state: &str, path: Option<&str>) {
+    EXT.lock().unwrap_or_else(|e| e.into_inner()).push(ExtUpdate {
+        id,
+        got: -1,
+        total: -1,
+        note: None,
+        title: None,
+        path: path.map(str::to_string),
+        end: Some(state.to_string()),
+    });
+    CANCEL.lock().unwrap_or_else(|e| e.into_inner()).retain(|x| *x != id);
+    util::post(app::hwnd(), WM_APP_COMMAND, CMD_DL_EXT as usize, 0);
+}
+
+/// Cancel was chosen for this download (asked by its thread).
+pub fn external_cancelled(id: u64) -> bool {
+    CANCEL.lock().unwrap_or_else(|e| e.into_inner()).contains(&id)
+}
+
+/// CMD_DL_EXT (UI thread): apply what the threads reported.
+pub fn apply_external() {
+    let list = std::mem::take(&mut *EXT.lock().unwrap_or_else(|e| e.into_inner()));
+    if list.is_empty() {
+        return;
+    }
+    let mut ended = false;
+    with(|s| {
+        for u in list {
+            let Some(d) = s.list.iter_mut().find(|d| d.id == u.id) else { continue };
+            if u.got >= 0 {
+                d.got = u.got;
+            }
+            if u.total >= 0 {
+                d.total = u.total;
+            }
+            if let Some(n) = u.note {
+                d.note = n;
+            }
+            if let Some(t) = u.title {
+                d.title = t;
+            }
+            if let Some(p) = u.path {
+                d.path = p;
+            }
+            if let Some(e) = u.end {
+                d.state = e;
+                d.note.clear();
+                if d.state == "done" {
+                    let size = std::fs::metadata(&d.path).map(|m| m.len() as i64).unwrap_or(d.got);
+                    d.got = size;
+                    d.total = size;
+                }
+                ended = true;
+            }
+        }
+        if ended {
+            save(s);
+        }
+    });
+    changed(ended);
 }

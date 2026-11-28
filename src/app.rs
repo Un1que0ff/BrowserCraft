@@ -95,6 +95,7 @@ pub const CMD_MEDIA_SAVED: u16 = 180;
 pub const CMD_SAVE_VIDEO: u16 = 181;
 pub const CMD_SAVE_MP3: u16 = 182;
 pub const CMD_PLAYER_POPUP: u16 = 183;
+pub const CMD_DL_EXT: u16 = 184;
 
 pub const CMD_NEW_TAB: u16 = 100;
 pub const CMD_CLOSE_TAB: u16 = 101;

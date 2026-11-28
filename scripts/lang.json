@@ -376,7 +376,19 @@
   "Pause": "Пауза",
   "Go to the tab": "Перейти к вкладке",
   "Volume of this tab only (Windows volume stays as it is)": "Громкость только этой вкладки (громкость Windows не меняется)",
-  "Menu: Update, Extensions, Ad blocker, Log, Theme, Settings": "Меню: обновления, расширения, блокировщик, тема, настройки"
+  "Menu: Update, Extensions, Ad blocker, Log, Theme, Settings": "Меню: обновления, расширения, блокировщик, тема, настройки",
+  "Starting": "Запуск",
+  "Downloading": "Загрузка",
+  "Downloading the sound": "Загрузка звука",
+  "Converting to MP3": "Преобразование в MP3",
+  "Joining video and sound": "Объединение видео и звука",
+  "Finishing": "Завершение",
+  "Getting the video tools": "Загрузка инструментов для видео",
+  "Getting the video tools: yt-dlp": "Загрузка инструментов для видео: yt-dlp",
+  "Getting the video tools: FFmpeg": "Загрузка инструментов для видео: FFmpeg",
+  "Unpacking FFmpeg": "Распаковка FFmpeg",
+  "Updating yt-dlp": "Обновление yt-dlp",
+  "Cancelling...": "Отмена..."
  },
  "de": {
   "Settings": "Einstellungen",
@@ -748,7 +760,19 @@
   "Pause": "Pause",
   "Go to the tab": "Zum Tab",
   "Volume of this tab only (Windows volume stays as it is)": "Lautstärke nur dieses Tabs (Windows-Lautstärke bleibt)",
-  "Menu: Update, Extensions, Ad blocker, Log, Theme, Settings": "Menü: Update, Erweiterungen, Werbeblocker, Design, Einstellungen"
+  "Menu: Update, Extensions, Ad blocker, Log, Theme, Settings": "Menü: Update, Erweiterungen, Werbeblocker, Design, Einstellungen",
+  "Starting": "Wird gestartet",
+  "Downloading": "Wird heruntergeladen",
+  "Downloading the sound": "Ton wird heruntergeladen",
+  "Converting to MP3": "Wird in MP3 umgewandelt",
+  "Joining video and sound": "Video und Ton werden zusammengefügt",
+  "Finishing": "Wird abgeschlossen",
+  "Getting the video tools": "Video-Werkzeuge werden geholt",
+  "Getting the video tools: yt-dlp": "Video-Werkzeuge werden geholt: yt-dlp",
+  "Getting the video tools: FFmpeg": "Video-Werkzeuge werden geholt: FFmpeg",
+  "Unpacking FFmpeg": "FFmpeg wird entpackt",
+  "Updating yt-dlp": "yt-dlp wird aktualisiert",
+  "Cancelling...": "Wird abgebrochen..."
  },
  "es": {
   "Settings": "Ajustes",
@@ -1120,7 +1144,19 @@
   "Pause": "Pausa",
   "Go to the tab": "Ir a la pestaña",
   "Volume of this tab only (Windows volume stays as it is)": "Volumen solo de esta pestaña (el de Windows no cambia)",
-  "Menu: Update, Extensions, Ad blocker, Log, Theme, Settings": "Menú: actualizar, extensiones, bloqueador, tema, ajustes"
+  "Menu: Update, Extensions, Ad blocker, Log, Theme, Settings": "Menú: actualizar, extensiones, bloqueador, tema, ajustes",
+  "Starting": "Iniciando",
+  "Downloading": "Descargando",
+  "Downloading the sound": "Descargando el sonido",
+  "Converting to MP3": "Convirtiendo a MP3",
+  "Joining video and sound": "Uniendo vídeo y sonido",
+  "Finishing": "Terminando",
+  "Getting the video tools": "Obteniendo las herramientas de vídeo",
+  "Getting the video tools: yt-dlp": "Obteniendo las herramientas de vídeo: yt-dlp",
+  "Getting the video tools: FFmpeg": "Obteniendo las herramientas de vídeo: FFmpeg",
+  "Unpacking FFmpeg": "Descomprimiendo FFmpeg",
+  "Updating yt-dlp": "Actualizando yt-dlp",
+  "Cancelling...": "Cancelando..."
  },
  "zh": {
   "Settings": "设置",
@@ -1492,6 +1528,18 @@
   "Pause": "暂停",
   "Go to the tab": "转到标签页",
   "Volume of this tab only (Windows volume stays as it is)": "仅此标签页的音量（Windows 音量不变）",
-  "Menu: Update, Extensions, Ad blocker, Log, Theme, Settings": "菜单：更新、扩展、广告拦截、主题、设置"
+  "Menu: Update, Extensions, Ad blocker, Log, Theme, Settings": "菜单：更新、扩展、广告拦截、主题、设置",
+  "Starting": "正在开始",
+  "Downloading": "正在下载",
+  "Downloading the sound": "正在下载声音",
+  "Converting to MP3": "正在转换为 MP3",
+  "Joining video and sound": "正在合并视频和声音",
+  "Finishing": "正在完成",
+  "Getting the video tools": "正在获取视频工具",
+  "Getting the video tools: yt-dlp": "正在获取视频工具：yt-dlp",
+  "Getting the video tools: FFmpeg": "正在获取视频工具：FFmpeg",
+  "Unpacking FFmpeg": "正在解压 FFmpeg",
+  "Updating yt-dlp": "正在更新 yt-dlp",
+  "Cancelling...": "正在取消..."
  }
 }
