@@ -398,7 +398,9 @@
   "Default": "По умолчанию",
   "Change...": "Изменить...",
   "Muted - click for sound and volume": "Звук выключен — нажмите для звука и громкости",
-  "Playing sound - click for volume (Ctrl+M mutes)": "Играет звук — нажмите для громкости (Ctrl+M выключает)"
+  "Playing sound - click for volume (Ctrl+M mutes)": "Играет звук — нажмите для громкости (Ctrl+M выключает)",
+  "Download starting...": "Загрузка начинается...",
+  "See its progress at the download button": "Прогресс — на кнопке загрузок"
  },
  "de": {
   "Settings": "Einstellungen",
@@ -792,7 +794,9 @@
   "Default": "Standard",
   "Change...": "Ändern...",
   "Muted - click for sound and volume": "Stumm – klicken für Ton und Lautstärke",
-  "Playing sound - click for volume (Ctrl+M mutes)": "Spielt Ton – klicken für Lautstärke (Strg+M schaltet stumm)"
+  "Playing sound - click for volume (Ctrl+M mutes)": "Spielt Ton – klicken für Lautstärke (Strg+M schaltet stumm)",
+  "Download starting...": "Download startet...",
+  "See its progress at the download button": "Fortschritt an der Download-Schaltfläche"
  },
  "es": {
   "Settings": "Ajustes",
@@ -1186,7 +1190,9 @@
   "Default": "Predeterminada",
   "Change...": "Cambiar...",
   "Muted - click for sound and volume": "Silenciada: haz clic para sonido y volumen",
-  "Playing sound - click for volume (Ctrl+M mutes)": "Reproduciendo sonido: haz clic para el volumen (Ctrl+M silencia)"
+  "Playing sound - click for volume (Ctrl+M mutes)": "Reproduciendo sonido: haz clic para el volumen (Ctrl+M silencia)",
+  "Download starting...": "La descarga empieza...",
+  "See its progress at the download button": "Mira el progreso en el botón de descargas"
  },
  "zh": {
   "Settings": "设置",
@@ -1580,6 +1586,8 @@
   "Default": "默认",
   "Change...": "更改...",
   "Muted - click for sound and volume": "已静音——点击调整声音和音量",
-  "Playing sound - click for volume (Ctrl+M mutes)": "正在播放声音——点击调整音量（Ctrl+M 静音）"
+  "Playing sound - click for volume (Ctrl+M mutes)": "正在播放声音——点击调整音量（Ctrl+M 静音）",
+  "Download starting...": "即将开始下载...",
+  "See its progress at the download button": "可在下载按钮上查看进度"
  }
 }
