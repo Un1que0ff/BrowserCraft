@@ -662,13 +662,34 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 // to "Download starting...", a picture loaded): the window follows, so nothing
 // is cut off and nothing needs scrolling.
 let lastSize = '';
-new ResizeObserver(() => {
-  if (!open) return;
+function naturalSize() {
   m.style.maxHeight = 'none';
-  const size = m.offsetWidth + 'x' + m.offsetHeight;
+  const r = m.getBoundingClientRect();
   m.style.maxHeight = '';
+  return Math.ceil(r.width) + 'x' + Math.ceil(r.height);
+}
+// The box itself is capped at the window height, so its own size doesn't
+// change when its content grows: watch the content (every row / card) too.
+const sizeWatch = new ResizeObserver(() => {
+  if (!open) return;
+  const size = naturalSize();
   if (size !== lastSize) { lastSize = size; report(); }
-}).observe(m);
+});
+sizeWatch.observe(m);
+function watchContent() {
+  sizeWatch.disconnect();
+  sizeWatch.observe(m);
+  for (const c of m.children) sizeWatch.observe(c);
+  // and a few checks after opening, in case something still doesn't fit
+  for (const ms of [60, 250, 700]) {
+    setTimeout(() => {
+      if (open && refits < 4 && (m.scrollHeight > m.clientHeight + 1 || m.getBoundingClientRect().bottom > innerHeight + 0.5)) { refits++; report(); }
+    }, ms);
+  }
+}
+// Every render ends with report(): watch what it drew.
+const reportNow = report;
+report = function () { reportNow(); watchContent(); };
 
 window.chrome.webview.addEventListener('message', (e) => {
   const msg = e.data;

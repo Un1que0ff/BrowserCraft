@@ -32,6 +32,16 @@ fn ffmpeg() -> PathBuf {
     tools().join("ffmpeg.exe")
 }
 
+/// A file name Windows accepts (no \ / : * ? " < > |, no trailing dots or spaces).
+fn safe_name(name: &str, default: &str) -> String {
+    let n: String = name.chars().map(|c| if "\\/:*?\"<>|".contains(c) || c.is_control() { '_' } else { c }).collect();
+    let n = n.trim().trim_end_matches(['.', ' ']).to_string();
+    let n: String = n.chars().take(150).collect();
+    if n.is_empty() { default.to_string() } else if !n.contains('.') { format!("{n}.mp4") } else { n }
+}
+
+/// The download folder (Settings -> Privacy -> Download folder). Read on the UI
+/// thread: the settings are not visible from the worker threads.
 fn downloads_dir() -> PathBuf {
     crate::downloads::folder()
 }
@@ -79,8 +89,8 @@ fn page_title(page: &str) -> String {
 pub fn save(page: String, src: String, audio: bool) {
     if !audio && is_direct(&src) {
         let name = src.split(['?', '#']).next().unwrap_or("").rsplit('/').next().unwrap_or("video.mp4").to_string();
-        let name = util::url_decode(&name);
-        let dest = unique(downloads_dir().join(if name.is_empty() { "video.mp4".to_string() } else { name.clone() }));
+        let name = safe_name(&util::url_decode(&name), "video.mp4");
+        let dest = unique(downloads_dir().join(&name));
         let id = crate::downloads::external_start(&src, &name, "video", "");
         std::thread::spawn(move || {
             let r = util::download_progress(&src, &dest, &mut |got, total| {
@@ -109,6 +119,7 @@ pub fn save(page: String, src: String, audio: bool) {
     let start = move |note: &str| {
         let id = crate::downloads::external_start(&target, &title, kind, note);
         let target = target.clone();
+        let dir = downloads_dir();
         std::thread::spawn(move || {
             if let Err(e) = get_tools(id) {
                 if crate::downloads::external_cancelled(id) {
@@ -119,7 +130,7 @@ pub fn save(page: String, src: String, audio: bool) {
                 }
                 return;
             }
-            run_ytdlp(id, target, audio);
+            run_ytdlp(id, target, audio, dir);
         });
     };
     if ytdlp().exists() && ffmpeg().exists() {
@@ -204,7 +215,7 @@ fn find(dir: &std::path::Path, name: &str) -> Option<PathBuf> {
 
 /// Background thread: yt-dlp saves the video / MP3 into Downloads, as
 /// download `id` (progress, title, converting, Cancel).
-fn run_ytdlp(id: u64, url: String, audio: bool) {
+fn run_ytdlp(id: u64, url: String, audio: bool, dir: PathBuf) {
     use crate::downloads::{external_cancelled, external_end, external_progress};
     use std::io::BufRead;
     // Sites change often; yt-dlp updates itself at most once a week.
@@ -234,7 +245,7 @@ fn run_ytdlp(id: u64, url: String, audio: bool) {
         .arg("--ffmpeg-location")
         .arg(tools())
         .arg("-P")
-        .arg(downloads_dir())
+        .arg(&dir)
         .arg("-o")
         .arg("%(title).150B [%(id)s].%(ext)s");
     if audio {
@@ -336,7 +347,7 @@ fn run_ytdlp(id: u64, url: String, audio: bool) {
         file.clear();
     }
     if file.is_empty() {
-        file = newest_since(&downloads_dir(), started).map(|p| p.display().to_string()).unwrap_or_default();
+        file = newest_since(&dir, started).map(|p| p.display().to_string()).unwrap_or_default();
     }
     let _ = watcher.join();
     let err = errors.join().unwrap_or_default();
@@ -363,7 +374,9 @@ fn newest_since(dir: &std::path::Path, since: std::time::SystemTime) -> Option<P
         .filter_map(|e| {
             let p = e.path();
             let name = p.file_name()?.to_string_lossy().to_lowercase();
-            if !p.is_file() || [".part", ".ytdl", ".temp", ".tmp", ".crdownload"].iter().any(|x| name.ends_with(x)) || name.contains(".part-") {
+            // Only what yt-dlp makes (not another download finishing meanwhile).
+            const MEDIA: [&str; 11] = [".mp4", ".mkv", ".webm", ".mov", ".m4v", ".mp3", ".m4a", ".opus", ".ogg", ".wav", ".flac"];
+            if !p.is_file() || name.contains(".temp.") || name.contains(".part") || !MEDIA.iter().any(|x| name.ends_with(x)) {
                 return None;
             }
             let t = e.metadata().ok()?.modified().ok()?;

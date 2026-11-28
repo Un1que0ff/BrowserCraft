@@ -498,18 +498,20 @@ fn place(wc: f64, hc: f64, dpr: f64, inner_w: f64) {
         return;
     }
     let (dpi, zoom) = app::with(|s| (s.dpi as f64, ui::zoom(s))).unwrap_or((96.0, 1.0));
-    // The page says how many screen pixels one of its CSS pixels is (monitor
-    // scale, interface scale, Windows text size). Without that: DPI x interface scale.
-    let guess = dpi / 96.0 * zoom;
-    let mut scale = if dpr > 0.25 && dpr < 8.0 { dpr.max(guess) } else { guess };
-    // Best: measured. The window's real width in pixels / the page's width in
-    // CSS px (it fills the window) = exactly what one CSS px is on screen.
-    unsafe {
-        let mut rc = RECT::default();
-        if was_visible && GetClientRect(hwnd, &mut rc).is_ok() && rc.right >= 40 && inner_w >= 20.0 {
-            let measured = rc.right as f64 / inner_w;
-            if measured > 0.25 && measured < 8.0 {
-                scale = measured;
+    // Screen pixels per CSS pixel of the menu page, straight from its WebView:
+    // RasterizationScale (monitor scale and Windows text size, see the WebView2
+    // docs) x ZoomFactor (interface scale). Not guessed from the main window
+    // (that came out too small with text scaling), and not measured from the
+    // window (a size report can arrive after the window changed: double size).
+    let _ = (dpr, inner_w, was_visible);
+    let mut scale = dpi / 96.0 * zoom;
+    if let Some(c) = &ctrl {
+        unsafe {
+            let (mut rs, mut zf) = (0.0f64, 0.0f64);
+            let ok_r = windows::core::Interface::cast::<ICoreWebView2Controller3>(c).and_then(|c3| c3.RasterizationScale(&mut rs)).is_ok();
+            let ok_z = c.ZoomFactor(&mut zf).is_ok();
+            if ok_r && ok_z && rs > 0.25 && rs < 8.0 && zf > 0.1 && zf < 8.0 {
+                scale = rs * zf;
             }
         }
     }
