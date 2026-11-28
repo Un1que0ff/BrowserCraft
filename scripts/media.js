@@ -177,10 +177,13 @@
       case 'prev': call('previoustrack') || (el && (el.currentTime = 0)); break;
       case 'back10': if (el) el.currentTime = Math.max(0, el.currentTime - 10); else call('seekbackward'); break;
       case 'seek': {
-        // The page's own seeking first (Spotify, Tidal...), else the media element.
         const t = Math.max(0, +arg || 0);
+        // A video (YouTube...): its own position - the page's media-session
+        // handler doesn't always move it. Music players that stream through
+        // their own engine (Spotify, Tidal): their seek handler first.
+        if (el && el.tagName === 'VIDEO' && isFinite(el.duration)) { el.currentTime = Math.min(el.duration, t); break; }
         if (handlers.seekto) { try { handlers.seekto({ action: 'seekto', seekTime: t, fastSeek: false }); break; } catch (e) {} }
-        if (el) el.currentTime = Math.min(el.duration || t, t);
+        if (el) el.currentTime = isFinite(el.duration) ? Math.min(el.duration, t) : t;
         break;
       }
       case 'fwd10': if (el) el.currentTime = Math.min(el.duration || 1e9, el.currentTime + 10); else call('seekforward'); break;
