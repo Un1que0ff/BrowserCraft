@@ -554,6 +554,8 @@ pub fn list_json() -> serde_json::Value {
                     "id": d.id, "name": name_of(d), "ext": d.ext, "icon": icon_of(d), "url": d.url, "path": d.path,
                     "state": d.state, "status": status(d), "t": d.t, "got": d.got, "total": d.total,
                     "exists": d.state == "done" && std::path::Path::new(&d.path).exists(),
+                    // WebKitGTK downloads can't be paused (only stopped).
+                    "nopause": true,
                 })
             })
             .collect();
@@ -566,8 +568,8 @@ pub fn on_page(op: &str, id: u64) {
     match op {
         "open" => act(id, A_OPEN),
         "folder" => act(id, A_FOLDER),
-        "cancel" | "pause" => act(id, A_CANCEL),
-        "retry" | "resume" => act(id, A_RETRY),
+        "cancel" => act(id, A_CANCEL),
+        "retry" => act(id, A_RETRY),
         "remove" => act(id, A_REMOVE),
         "open_folder" => open_folder(),
         "clear" => {
