@@ -110,15 +110,14 @@ pub fn normalize_input(input: &str, search_base: &str) -> String {
     let lower = t.to_ascii_lowercase();
     // BrowserCraft's own pages (the Windows names work too).
     // Also the names from before 0.15 (Suppa Browser: suppa://, https://suppa.*).
+    // What follows the page name (e.g. #passwords for a Settings page) is kept.
     for page in ["settings", "newtab", "history", "downloads"] {
-        for scheme in ["browsercraft://", "suppa://"] {
-            if lower == format!("{scheme}{page}") || lower.starts_with(&format!("{scheme}{page}/")) {
-                return format!("browsercraft://{page}/");
-            }
-        }
-        for host in ["browsercraft", "suppa"] {
-            if lower.starts_with(&format!("https://{host}.{page}/")) {
-                return format!("browsercraft://{page}/");
+        let prefixes = [format!("browsercraft://{page}"), format!("suppa://{page}"), format!("https://browsercraft.{page}"), format!("https://suppa.{page}")];
+        for pre in prefixes {
+            let Some(rest) = lower.strip_prefix(pre.as_str()) else { continue };
+            if rest.is_empty() || rest.starts_with(['/', '#', '?']) {
+                let tail = &t[t.len() - rest.len()..];
+                return format!("browsercraft://{page}/{}", tail.trim_start_matches('/'));
             }
         }
     }
@@ -276,4 +275,20 @@ pub fn download_progress(url: &str, dest: &Path, progress: &mut dyn FnMut(u64, u
     }
     progress(len, total.max(len));
     std::fs::rename(&tmp, dest).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn own_pages_keep_their_section() {
+        let b = "https://www.google.com/search?q=";
+        assert_eq!(normalize_input("browsercraft://settings/#passwords", b), "browsercraft://settings/#passwords");
+        assert_eq!(normalize_input("browsercraft://settings#wallet", b), "browsercraft://settings/#wallet");
+        assert_eq!(normalize_input("https://browsercraft.settings/#Privacy", b), "browsercraft://settings/#Privacy");
+        assert_eq!(normalize_input("suppa://history", b), "browsercraft://history/");
+        assert_eq!(normalize_input("BrowserCraft://Downloads/", b), "browsercraft://downloads/");
+        assert!(!normalize_input("browsercraft://settingsx", b).starts_with("browsercraft://settings/"));
+    }
 }

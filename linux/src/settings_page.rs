@@ -78,7 +78,6 @@ pub fn on_message(view: &WebView, json: &str) {
                         crate::popup::message(&format!(
                             "Not in the Linux version yet\n\"{}\" is only available in BrowserCraft for Windows for now.",
                             match name.as_str() {
-                                "clear_passwords" => "Saved passwords",
                                 "store" | "load_unpacked" => "Extensions",
                                 "import" => "Import bookmarks",
                                 _ => "Backup and restore",

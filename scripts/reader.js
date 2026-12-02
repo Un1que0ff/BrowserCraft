@@ -37,10 +37,12 @@
 
   let article = null;
   try {
-    // Readability changes the document it reads: give it a copy.
-    article = new Readability(document.cloneNode(true), { charThreshold: 400 }).parse();
+    // Readability changes the document it reads: give it a copy. The article
+    // comes back as elements, not HTML text: pages with Trusted Types (Google,
+    // YouTube...) refuse innerHTML from scripts.
+    article = new Readability(document.cloneNode(true), { charThreshold: 400, serializer: (el) => el }).parse();
   } catch (e) {}
-  if (!article || !article.content || (article.textContent || '').trim().length < 250) {
+  if (!document.body || !article || !article.content || (article.textContent || '').trim().length < 250) {
     toast(T('none', 'This page has no article to show in Reader mode'));
     return;
   }
@@ -52,9 +54,7 @@
   const SERIF = 'Georgia, "Iowan Old Style", "Palatino Linotype", "Noto Serif", "DejaVu Serif", serif';
   const SANS = '"Segoe UI", system-ui, -apple-system, "Noto Sans", "DejaVu Sans", sans-serif';
 
-  const style = document.createElement('style');
-  style.id = ROOT + '-style';
-  style.textContent = `
+  const css = `
     html.bc-reader-on, html.bc-reader-on body { background: ${bg} !important; overflow: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
     html.bc-reader-on body > *:not(#${ROOT}) { display: none !important; }
     #${ROOT} { all: initial; display: block; min-height: 100vh; background: ${bg}; color: ${fg};
@@ -89,6 +89,18 @@
     #${ROOT} .bcr-body ul, #${ROOT} .bcr-body ol { padding-left: 1.4em; }
     #${ROOT} .bcr-body hr { border: none; border-top: 1px solid ${border}; }
   `;
+  // A constructed style sheet: pages whose Content-Security-Policy allows only
+  // their own styles still take it (a <style> element is the fallback).
+  let sheet = null, style = null;
+  try {
+    sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+  } catch (e) {
+    sheet = null;
+    style = document.createElement('style');
+    style.id = ROOT + '-style';
+    style.textContent = css;
+  }
 
   const root = document.createElement('div');
   root.id = ROOT;
@@ -130,9 +142,14 @@
   meta.textContent = [article.byline, T('minutes', '{} min read').replace('{}', minutes)].filter(Boolean).join(' · ');
   const body = document.createElement('div');
   body.className = 'bcr-body';
-  body.innerHTML = article.content;
-  // Links open as links normally do; scripts in the article never run (innerHTML).
-  for (const s of body.querySelectorAll('script, style, link[rel="stylesheet"]')) s.remove();
+  body.appendChild(document.importNode(article.content, true));
+  // Only the text and pictures: no scripts, page styles or event handlers.
+  for (const s of body.querySelectorAll('script, style, link, noscript, iframe[srcdoc]')) s.remove();
+  for (const el of body.querySelectorAll('*')) {
+    for (const a of [...el.attributes]) {
+      if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value) && /^(href|src|action|formaction|xlink:href)$/i.test(a.name)) el.removeAttribute(a.name);
+    }
+  }
   page.append(site, h1, meta, body);
   root.append(bar, page);
 
@@ -144,23 +161,23 @@
   }
 
   const scroll = window.scrollY;
-  const oldTitle = document.title;
   function onKey(e) {
     if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); close(); }
   }
   function close() {
     root.remove();
-    style.remove();
+    if (style) style.remove();
+    if (sheet) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== sheet);
     document.documentElement.classList.remove('bc-reader-on');
     document.removeEventListener('keydown', onKey, true);
-    document.title = oldTitle;
     window.scrollTo(0, scroll);
     window.__bcReaderClose = null;
   }
   window.__bcReaderClose = close;
 
   apply(false);
-  (document.head || document.documentElement).appendChild(style);
+  if (sheet) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  else (document.head || document.documentElement).appendChild(style);
   document.body.appendChild(root);
   document.documentElement.classList.add('bc-reader-on');
   document.addEventListener('keydown', onKey, true);

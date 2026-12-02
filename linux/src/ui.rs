@@ -39,6 +39,10 @@ pub fn create(ctx: &webkit2gtk::WebContext) -> WebView {
     ));
     let st = webkit2gtk::Settings::new();
     st.set_enable_developer_extras(true);
+    // Development: BROWSERCRAFT_CONSOLE=1 prints the bar's console messages too.
+    if std::env::var_os("BROWSERCRAFT_CONSOLE").is_some() {
+        st.set_enable_write_console_messages_to_stdout(true);
+    }
     let view = WebView::builder().web_context(ctx).user_content_manager(&ucm).settings(&st).build();
     ucm.connect_script_message_received(Some("suppa"), |_, msg| {
         let text = msg.js_value().map(|v| v.to_str().to_string()).unwrap_or_default();

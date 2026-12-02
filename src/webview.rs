@@ -1392,12 +1392,16 @@ fn ask_next_permission() {
 /// blocked, and the first time the site is asked (Allow opens it in a new tab).
 fn popup_allowed(id: u32, target: &str) -> bool {
     let page = app::with(|s| s.tab(id).map(|t| t.url.clone())).flatten().unwrap_or_default();
+    // Only websites: extension pages and local files open windows as before.
+    if !(page.starts_with("http://") || page.starts_with("https://")) {
+        return true;
+    }
     let site = crate::permissions::site_of(&page);
     let incognito = tab_incognito(id);
     if let Some(a) = crate::permissions::get(&site, "popups", incognito) {
         return a;
     }
-    if site.is_empty() || !util::is_web_url(&page) {
+    if site.is_empty() {
         return false;
     }
     if POPUP_ASKING.with(|a| a.borrow().as_deref() == Some(site.as_str())) {

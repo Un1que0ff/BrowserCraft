@@ -23,7 +23,6 @@ mod downloads;
 mod fileicon;
 mod groups;
 #[path = "../../src/history.rs"]
-#[allow(dead_code)] // shared with Windows
 mod history;
 #[path = "../../src/i18n.rs"]
 mod i18n;

@@ -178,9 +178,15 @@ pub fn open_settings() {
 /// Opens one of BrowserCraft's own pages (History, Downloads), or switches to it.
 pub fn open_internal(url: &str) {
     let host = util::host_of(url);
-    let existing = app::with(|s| s.tabs.iter().position(|t| util::host_of(&t.url) == host)).flatten();
+    let existing = app::with(|s| s.tabs.iter().position(|t| util::host_of(&t.url) == host).map(|i| (i, s.tabs[i].url.clone()))).flatten();
     match existing {
-        Some(i) => activate(i),
+        Some((i, now)) => {
+            activate(i);
+            // A section of the page was asked for (e.g. Settings -> Passwords): go there.
+            if url.contains('#') && now != url {
+                navigate_active(url);
+            }
+        }
         None => {
             let _ = open(Some(url.to_string()), true, false);
         }

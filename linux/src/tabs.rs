@@ -750,9 +750,19 @@ pub fn unload_all_background() {
 
 /// Opens one of BrowserCraft's own pages (History, Downloads): an open one is reused.
 pub fn open_internal(url: &str) {
-    let open = app::with(|s| s.tabs.iter().position(|t| t.url.starts_with(url))).flatten();
+    // The same page already open (any section of it): that tab is used.
+    let page = url.split('#').next().unwrap_or(url);
+    let open = app::with(|s| s.tabs.iter().position(|t| t.url.starts_with(page)).map(|i| (i, s.tabs[i].url.clone()))).flatten();
     match open {
-        Some(i) => activate(i),
+        Some((i, now)) => {
+            activate(i);
+            // A section of the page was asked for (e.g. Settings -> Passwords): go there.
+            if url.contains('#') && now != url {
+                if let Some(v) = active_view() {
+                    v.load_uri(url);
+                }
+            }
+        }
         None => {
             new_tab(Some(url.to_string()), true);
         }

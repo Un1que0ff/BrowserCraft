@@ -362,13 +362,16 @@ button.nav { width: calc(var(--ctl) + 2px); height: var(--ctl); padding: 0; disp
 .tab.narrow:not(.active):not(:hover) .x { display: none; }
 .tab .snd:hover { opacity: 1; background: rgba(127,127,127,.35); }
 .tab .snd .eq { display: flex; align-items: flex-end; gap: 1.5px; height: 11px; }
-.tab .snd .eq i { width: 2.5px; height: 100%; background: currentColor; border-radius: 1px; transform-origin: bottom; animation: suppa-eq .9s ease-in-out infinite; }
-.tab .snd .eq i:nth-child(2) { animation-delay: -.3s; animation-duration: .7s; }
-.tab .snd .eq i:nth-child(3) { animation-delay: -.6s; animation-duration: 1.1s; }
+.tab .snd .eq i { width: 2.5px; height: 100%; background: currentColor; border-radius: 1px; transform-origin: bottom; transform: scaleY(.6); }
+/* Only a tab that plays moves its bars: a hidden animation would redraw the bar
+   60 times a second for nothing (CPU and battery while idle). */
+.tab.audible:not(.muted) .snd .eq i { animation: suppa-eq .9s ease-in-out infinite; }
+.tab.audible:not(.muted) .snd .eq i:nth-child(2) { animation-delay: -.3s; animation-duration: .7s; }
+.tab.audible:not(.muted) .snd .eq i:nth-child(3) { animation-delay: -.6s; animation-duration: 1.1s; }
 @keyframes suppa-eq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
 /* a playing tab you are not looking at: its bars in the accent colour */
 .tab.audible:not(.active):not(.muted) .snd { color: var(--accent); opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .tab .snd .eq i { animation: none; transform: scaleY(.7); } }
+@media (prefers-reduced-motion: reduce) { .tab .snd .eq i { animation: none !important; transform: scaleY(.7); } }
 .tab .snd svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* Kept awake (never sleeps): a small sun before the title. */
 .tab .awk { display: none; flex: 0 0 12px; height: 12px; opacity: .7; }

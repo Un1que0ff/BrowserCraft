@@ -42,6 +42,18 @@ async function test(name, fn) {
     return p;
   };
 
+  await test('bar: nothing animates while no tab plays (idle CPU), a playing tab does', async () => {
+    const p = await own('ui.html', { w: 1100, h: 120 });
+    await p.waitForTimeout(150);
+    const tabs = (a) => [{ id: 1, t: 'One', u: 'https://a.test/', s: 'done' }, { id: 2, t: 'Two', u: 'https://b.test/', s: 'done', a }];
+    await p.evaluate((t) => __send({ type: 'sync', tabs: t, active: 0, url: 'https://a.test/' }), tabs(false));
+    await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getTiming().iterations === Infinity).length), 0);
+    await p.evaluate((t) => __send({ type: 'sync', tabs: t, active: 0, url: 'https://a.test/' }), tabs(true));
+    await p.waitForTimeout(300);
+    assert.ok(await p.evaluate(() => document.getAnimations().some((a) => a.animationName === 'suppa-eq')));
+  });
+
   await test('menu: items with icons, row buttons send their id', async () => {
     const p = await own('menu.html', { w: 380, h: 600 });
     await p.evaluate(() => __send({ type: 'show', dark: true, accent: '#5b9dff', radius: 10, colors: {}, items: [
@@ -126,6 +138,19 @@ async function test(name, fn) {
       assert.equal(v.password, ask ? 'pw-123' : undefined);
       assert.deepEqual(p.errors, []);
     }
+  });
+
+  await test('forms: key button works on a page with Trusted Types (Google sign-in)', async () => {
+    const p = await page();
+    await p.route('https://tt.test/**', (r) => r.fulfill({ contentType: 'text/html', headers: { 'Content-Security-Policy': "require-trusted-types-for 'script'" },
+      body: '<form><input name="username" id="u" autocomplete="username"><input type="password" id="p" autocomplete="current-password"></form>' }));
+    await p.addInitScript(`window.__sent=[];window.chrome={webview:{postMessage:(m)=>window.__sent.push(m)}};`);
+    await p.addInitScript({ content: read('forms.js') });
+    await p.goto('https://tt.test/login');
+    await p.click('#p');
+    await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(() => !!document.querySelector('suppa-fill')), true);
+    assert.deepEqual(p.errors, []);
   });
 
   await test('Google Unlocked: parameters once, Web only, notices, text only, look-alike hosts', async () => {
@@ -215,10 +240,15 @@ async function test(name, fn) {
   await test('reader mode: article shown, page hidden, closes again', async () => {
     const p = await page();
     const para = '<p>' + 'Browsers turn markup into pixels, one careful step after another. '.repeat(6) + '</p>';
-    await p.route('https://news.test/**', (r) => r.fulfill({ contentType: 'text/html', body: '<title>Engines</title><nav>MENU ADS</nav><article><h1>How engines work</h1>' + para.repeat(8) + '</article><footer>footer</footer>' }));
+    // A strict page: only its own styles, and Trusted Types (no innerHTML from scripts).
+    await p.route('https://news.test/**', (r) => r.fulfill({ contentType: 'text/html', headers: { 'Content-Security-Policy': "style-src 'self'; require-trusted-types-for 'script'" },
+      body: '<title>Engines</title><nav>MENU ADS</nav><article><h1>How engines work</h1>' + para.repeat(8) + '<img src="x.png" onerror="window.__ran=1"></article><footer>footer</footer>' }));
     await p.goto('https://news.test/a');
     const js = '(function(){window.__bcReaderOpts={dark:true,bg:"#161616",fg:"#ececec",font:"sans",size:22,text:{}};var module;\n' + read('readability/Readability.js') + '\n' + read('reader.js') + '\n})();';
-    await p.addScriptTag({ content: js });
+    await p.evaluate(js);   // like BrowserCraft runs it (not a <script> the page's policy could block)
+    await p.waitForTimeout(100);
+    assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('bc-reader')).backgroundColor), 'rgb(22, 22, 22)');
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#bc-reader [onerror]').length), 0);
     assert.equal(await p.locator('#bc-reader').count(), 1);
     assert.equal(await p.locator('nav').isVisible(), false);
     assert.ok((await p.locator('#bc-reader .bcr-body').textContent()).includes('careful step'));
@@ -226,6 +256,7 @@ async function test(name, fn) {
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('#bc-reader').count(), 0);
     assert.equal(await p.locator('nav').isVisible(), true);
+    assert.equal(await p.evaluate(() => document.adoptedStyleSheets.length), 0);   // its styles are gone too
     assert.deepEqual(p.errors, []);
   });
 

@@ -15,7 +15,6 @@
 // kept so Dropbox sync can pass deletions on). See sync.rs.
 use std::sync::Mutex;
 
-use base64::Engine;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use windows::Win32::Foundation::{HLOCAL, LocalFree, POINT};
 use windows::Win32::Security::Cryptography::*;
@@ -151,9 +150,10 @@ pub fn unprotect(data: &[u8]) -> Option<Vec<u8>> {
 
 pub fn random_bytes(n: usize) -> Vec<u8> {
     let mut b = vec![0u8; n];
-    unsafe {
-        let _ = BCryptGenRandom(None, &mut b, BCRYPT_USE_SYSTEM_PREFERRED_RNG);
-    }
+    // Keys, nonces and generated passwords come from here: never go on with
+    // zero bytes if Windows could not give random ones.
+    let ok = unsafe { BCryptGenRandom(None, &mut b, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }.is_ok();
+    assert!(ok, "Windows' random number generator failed");
     b
 }
 
@@ -668,7 +668,3 @@ pub fn copy_generated() {
     }
 }
 
-#[allow(dead_code)]
-pub fn b64(b: &[u8]) -> String {
-    base64::engine::general_purpose::STANDARD.encode(b)
-}
