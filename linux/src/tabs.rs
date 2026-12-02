@@ -46,6 +46,12 @@ pub fn add_scripts(ucm: &UserContentManager, incognito: bool) {
         let mode = app::with(|s| s.settings.cookie_mode.clone()).unwrap_or_default();
         add(&format!("window.__suppaCookieMode = {};\n{}", serde_json::Value::from(mode), crate::scripts::cookie_script()), true, false);
     }
+    // Addresses, cards and passwords in forms (scripts/forms.js): the key button,
+    // and on Linux the sign-in password goes to BrowserCraft to be saved.
+    let (fill, save_pw) = app::with(|s| (s.settings.fill_forms, s.settings.save_passwords)).unwrap_or((true, true));
+    if fill || save_pw {
+        add(&format!("window.__bcLoginPw = {save_pw};\n{}", crate::scripts::read_text("forms.js")), true, false);
+    }
     // Player info and each tab's own volume (every frame: embedded players too).
     add(&crate::scripts::read_text("media.js"), true, true);
     // Flash content through Ruffle (scripts/flash.js): only on pages with Flash, when on.
@@ -73,7 +79,12 @@ pub fn apply_scripts_setting() {
 fn web_settings() -> webkit2gtk::Settings {
     let st = webkit2gtk::Settings::new();
     st.set_enable_developer_extras(true);
-    st.set_javascript_can_open_windows_automatically(false);
+    // Pop-ups a page opens by itself are checked in connect_create (site permissions).
+    st.set_javascript_can_open_windows_automatically(true);
+    // Camera and microphone (video calls), asked per site.
+    st.set_enable_media_stream(true);
+    st.set_enable_webrtc(true);
+    st.set_enable_mediasource(true);
     st.set_enable_smooth_scrolling(true);
     st.set_enable_back_forward_navigation_gestures(true);
     st.set_hardware_acceleration_policy(webkit2gtk::HardwareAccelerationPolicy::OnDemand);
@@ -130,7 +141,7 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
         crate::notify::show(&title, &body, crate::notify::Click::Tab(id));
         true
     });
-    view.connect_permission_request(move |v, req| on_permission(v, req));
+    view.connect_permission_request(move |v, req| on_permission(id, v, req));
     view.connect_context_menu(move |v, menu, _ev, hit| {
         context_menu(id, v, menu, hit);
         false
@@ -190,6 +201,10 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
                 }
             }
             LoadEvent::Finished => {
+                // Automated test (--self-test): a page loaded in the engine.
+                if crate::selftest::page_loaded(true, &uri) {
+                    app::later(crate::window::close_window);
+                }
                 app::with(|s| {
                     if let Some(t) = s.tab_mut(id) {
                         t.loading = false;
@@ -210,8 +225,14 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
         }
         ui::request_sync();
     });
-    view.connect_create(move |v, _action| {
+    view.connect_create(move |v, action| {
         // target=_blank / window.open: a new tab next to this one.
+        if !action.is_user_gesture() {
+            let target = action.clone().request().and_then(|r| r.uri()).map(|u| u.to_string()).unwrap_or_default();
+            if !popup_allowed(id, v, &target) {
+                return None;
+            }
+        }
         let inc = app::with(|s| s.tabs.iter().find(|t| t.id == id).map(|t| t.incognito)).flatten().unwrap_or(false);
         let new_id = app::with(|s| {
             let nid = s.next_id;
@@ -352,6 +373,20 @@ fn on_page_message(view: &WebView, id: u32, text: &str) {
         crate::app::post_command(cmd);
         return;
     }
+    // Forms (scripts/forms.js): key button, sign-ins, sent addresses / cards.
+    let incognito = app::with(|s| s.tab(id).map(|t| t.incognito)).flatten().unwrap_or(false);
+    for (prefix, what) in [("suppa-fill:", 0), ("suppa-login-submit:", 1), ("suppa-form-save:", 2)] {
+        if let Some(json) = text.strip_prefix(prefix) {
+            let v: serde_json::Value = serde_json::from_str(json).unwrap_or_default();
+            let (view, uri) = (view.clone(), uri.clone());
+            app::later(move || match what {
+                0 => crate::vault::on_fill_request(&view, &uri, &v, incognito),
+                1 => crate::vault::on_login_submit(&uri, &v, incognito),
+                _ => crate::vault::on_form_saved(&v, incognito),
+            });
+            return;
+        }
+    }
     if text == "suppa-unlock-hello" {
         crate::unlock::on_hello(view, &uri);
         return;
@@ -362,6 +397,15 @@ fn on_page_message(view: &WebView, id: u32, text: &str) {
     }
     if let Some(json) = text.strip_prefix("suppa-translate:") {
         crate::translate::on_message(id, json);
+        return;
+    }
+    // Reader mode font / size changed (scripts/reader.js).
+    if let Some(json) = text.strip_prefix("suppa-reader:") {
+        app::with(|s| {
+            if crate::reader::on_message(&mut s.settings, json) {
+                crate::settings::save(&s.settings);
+            }
+        });
         return;
     }
     let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else { return };
@@ -607,6 +651,20 @@ pub fn navigate_active(text: &str) {
     }
 }
 
+/// Reader mode on the current page, or back to the page (≡ -> Reader mode, F9).
+pub fn reader() {
+    let text = crate::reader::texts();
+    let r = app::with(|s| {
+        let t = s.active_tab()?;
+        let v = t.view.clone()?;
+        util::is_web_url(&t.url).then(|| (v, crate::reader::script(&s.settings, &crate::ui::accent_for_bar(&s.settings), text)))
+    })
+    .flatten();
+    if let Some((v, js)) = r {
+        run_js(&v, &js);
+    }
+}
+
 pub fn active_view() -> Option<WebView> {
     app::with(|s| s.active_tab().and_then(|t| t.view.clone())).flatten()
 }
@@ -706,8 +764,8 @@ pub fn open_internal(url: &str) {
 thread_local! {
     /// Sites allowed without HTTPS in this session ("Continue").
     static HTTP_OK: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
-    /// Sites allowed to show notifications in this session.
-    static NOTIFY_OK: std::cell::RefCell<Vec<(String, bool)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// The site asked about pop-ups right now (more pop-ups meanwhile are just blocked).
+    static POPUP_ASKING: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
 }
 
 /// The local network and this PC (routers, NAS, dev servers) are not warned about.
@@ -791,28 +849,103 @@ fn insecure_warning(id: u32, url: String) {
     });
 }
 
-// ---- permissions (notifications) ------------------------------------------------------
+// ---- site permissions (camera, microphone, location, notifications) --------------------
 
-fn on_permission(view: &WebView, req: &webkit2gtk::PermissionRequest) -> bool {
-    if req.downcast_ref::<webkit2gtk::NotificationPermissionRequest>().is_none() {
-        return false; // the engine's default (camera, location...: denied)
-    }
-    if !crate::notify::enabled() {
+fn tab_incognito(id: u32) -> bool {
+    app::with(|s| s.tab(id).map(|t| t.incognito)).flatten().unwrap_or(false)
+}
+
+fn on_permission(id: u32, view: &WebView, req: &webkit2gtk::PermissionRequest) -> bool {
+    use webkit2gtk::UserMediaPermissionRequestExt;
+    let url = view.uri().map(|u| u.to_string()).unwrap_or_default();
+    let site = crate::permissions::site_of(&url);
+    let incognito = tab_incognito(id);
+    let kinds: Vec<&str> = if let Some(m) = req.downcast_ref::<webkit2gtk::UserMediaPermissionRequest>() {
+        let mut k = Vec::new();
+        if m.is_for_video_device() {
+            k.push("camera");
+        }
+        if m.is_for_audio_device() {
+            k.push("microphone");
+        }
+        if k.is_empty() {
+            return false; // screen sharing: the engine's own handling
+        }
+        k
+    } else if req.downcast_ref::<webkit2gtk::GeolocationPermissionRequest>().is_some() {
+        vec!["location"]
+    } else if req.downcast_ref::<webkit2gtk::NotificationPermissionRequest>().is_some() {
+        if !crate::notify::enabled() {
+            req.deny();
+            return true;
+        }
+        vec!["notifications"]
+    } else if req.downcast_ref::<webkit2gtk::DeviceInfoPermissionRequest>().is_some() {
+        // The names of cameras and microphones: given to sites allowed to use one.
+        let ok = ["camera", "microphone"].iter().any(|k| crate::permissions::get(&site, k, incognito) == Some(true));
+        if ok { req.allow() } else { req.deny() }
+        return true;
+    } else {
+        return false; // the engine's default
+    };
+    if !util::is_web_url(&url) || site.is_empty() {
         req.deny();
         return true;
     }
-    let host = util::host_of(&view.uri().map(|u| u.to_string()).unwrap_or_default());
-    if let Some(ok) = NOTIFY_OK.with(|l| l.borrow().iter().find(|(h, _)| *h == host).map(|x| x.1)) {
-        if ok { req.allow() } else { req.deny() }
-        return true;
+    match crate::permissions::get_all(&site, &kinds, incognito) {
+        Some(true) => req.allow(),
+        Some(false) => req.deny(),
+        None => {
+            let req = req.clone();
+            let text = crate::i18n::trf(crate::permissions::ask_text(&kinds), &[&site]);
+            let kinds: Vec<String> = kinds.iter().map(|k| k.to_string()).collect();
+            crate::popup::ask_permission(crate::permissions::ask_title(&kinds.iter().map(String::as_str).collect::<Vec<_>>()), &text, move |a| {
+                if let Some(a) = a {
+                    for k in &kinds {
+                        crate::permissions::set(&site, k, Some(a), incognito);
+                    }
+                }
+                if a == Some(true) { req.allow() } else { req.deny() }
+            });
+        }
     }
-    let req = req.clone();
-    let text = crate::i18n::trf("{} wants to show notifications.", &[&host]);
-    crate::popup::confirm("Show notifications?", &text, "Allow", "Block", move |yes| {
-        NOTIFY_OK.with(|l| l.borrow_mut().push((host, yes)));
-        if yes { req.allow() } else { req.deny() }
-    });
     true
+}
+
+/// A page opened a pop-up window by itself (not after a click): allowed for
+/// sites given "Pop-ups"; else blocked, and the first time the site is asked.
+fn popup_allowed(id: u32, opener: &WebView, target: &str) -> bool {
+    let url = opener.uri().map(|u| u.to_string()).unwrap_or_default();
+    let site = crate::permissions::site_of(&url);
+    let incognito = tab_incognito(id);
+    match crate::permissions::get(&site, "popups", incognito) {
+        Some(a) => a,
+        None => {
+            if site.is_empty() {
+                return false;
+            }
+            if POPUP_ASKING.with(|a| a.borrow().as_deref() == Some(site.as_str())) {
+                return false; // already asking this site
+            }
+            POPUP_ASKING.with(|a| *a.borrow_mut() = Some(site.clone()));
+            let text = crate::i18n::trf(crate::permissions::ask_text(&["popups"]), &[&site]);
+            let target = target.to_string();
+            crate::popup::ask_permission(crate::permissions::ask_title(&["popups"]), &text, move |a| {
+                POPUP_ASKING.with(|x| *x.borrow_mut() = None);
+                if let Some(a) = a {
+                    crate::permissions::set(&site, "popups", Some(a), incognito);
+                }
+                if a == Some(true) && util::is_web_url(&target) {
+                    if incognito {
+                        new_incognito_url(target);
+                    } else {
+                        new_tab(Some(target), true);
+                    }
+                }
+            });
+            false
+        }
+    }
 }
 
 // ---- right-click menu of pages -------------------------------------------------------

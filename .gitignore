@@ -5,3 +5,4 @@
 /linux/target/
 *.part
 *.log
+/node_modules/

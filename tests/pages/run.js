@@ -1,0 +1,235 @@
+// BrowserCraft - tests of the interface pages and page scripts in scripts/
+// (the bar, menus, Settings, site permissions, tab search, Reader mode,
+// translator, forms, Google Unlocked, Flash),
+// in Chromium with Playwright. Run:  npm install playwright && npx playwright install chromium
+//                                     node tests/pages/run.js
+// Exits with code 1 when a check fails.
+const { chromium } = require('playwright');
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const S = path.join(__dirname, '..', '..', 'scripts') + path.sep;
+const read = (f) => fs.readFileSync(S + f, 'utf8');
+// window.chrome.webview as BrowserCraft's pages get it; messages to the page go through __send.
+const BRIDGE = `window.__posted=[];window.chrome={webview:{postMessage:(m)=>window.__posted.push(m),addEventListener:(t,f)=>{window.__wvl=f}}};window.__send=(d)=>window.__wvl&&window.__wvl({data:d});`;
+
+let failed = 0;
+async function test(name, fn) {
+  try {
+    await fn();
+    console.log('ok   ' + name);
+  } catch (e) {
+    failed++;
+    console.log('FAIL ' + name + '\n     ' + (e && e.stack || e).toString().split('\n').slice(0, 4).join('\n     '));
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = async (opts = {}) => {
+    const p = await browser.newPage({ viewport: { width: opts.w || 1100, height: opts.h || 800 } });
+    p.errors = [];
+    p.on('pageerror', (e) => p.errors.push(e.message));
+    return p;
+  };
+  // Suppa's own pages, served from scripts/ like BrowserCraft does.
+  const own = async (file, opts) => {
+    const p = await page(opts);
+    await p.route('https://browsercraft.ui/**', (r) => r.fulfill({ path: S + r.request().url().split('/').pop().split('?')[0] }));
+    await p.addInitScript(BRIDGE);
+    await p.goto('https://browsercraft.ui/' + file);
+    return p;
+  };
+
+  await test('menu: items with icons, row buttons send their id', async () => {
+    const p = await own('menu.html', { w: 380, h: 600 });
+    await p.evaluate(() => __send({ type: 'show', dark: true, accent: '#5b9dff', radius: 10, colors: {}, items: [
+      { id: 1, l: 'New tab', g: 'newtab', sub: [], ctx: [] },
+      { id: 2, l: 'video.mp4', sub: [], ctx: [], b: [{ id: 7, g: 'stop', t: 'Stop' }] },
+    ] }));
+    await p.waitForTimeout(200);
+    assert.equal(await p.locator('.it .gi').count(), 1);
+    await p.click('.rb');
+    const acts = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'act');
+    assert.deepEqual(acts[0].data, { btn: 7 });
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('menu: player card (live stream has no seek bar)', async () => {
+    const p = await own('menu.html', { w: 640, h: 500 });
+    await p.evaluate(() => __send({ type: 'show', dark: true, accent: '#5b9dff', radius: 10, colors: {}, items: [
+      { id: 0, l: '', sub: [], ctx: [], x: { kind: 'player', tab: 3, title: 'Live', playing: true, pos: 5, dur: 0, live: true, video: true, vol: 70 } },
+      { id: 0, l: '', sub: [], ctx: [], x: { kind: 'player', tab: 4, title: 'Song', playing: false, pos: 10, dur: 200, video: false, vol: 100 } },
+    ] }));
+    await p.waitForTimeout(200);
+    assert.equal(await p.locator('.card[data-tab="3"] .prog').count(), 0);
+    assert.equal(await p.locator('.card[data-tab="4"] .prog').count(), 1);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('settings: renders, switches post their setting', async () => {
+    const p = await own('settings.html');
+    await p.evaluate(() => __send({ type: 'settings', platform: 'windows', lang: 'en', home: 'x', search: 0, engines: ['Google'], dark: true, accent: '#0078d4', windows_accent: '#0078d4', radius: 10, ui_scale: 100, on_accent: 'auto', tabs_pos: 'top', nav_pos: 'top', saved_pos: 'top', row_order: ['tabs', 'nav', 'saved'], theme: 'dark', tint: '#ff0000', tint_amount: 0, tab_corners: 'auto', corner_shape: 'round', icon_pack: 'line', colors: {}, palette: {}, adblock: true, cookies: true, cookie_mode: 'necessary', passwords: true, autofill: true, saved_bar: true, restore: true, auto_update: true, sleep: 5, discard: 30, allow: [], extensions: [], version: '0.0.0', engine: '1', scripts: 'x', data: 'y', fill_forms: true, offer_save: true, sync_on: false, dl_button: true, player_button: true, fonts: ['Arial'], ui_font: '', text_size: 100, show_donate: true, notifications: true, http_warning: true, google_unlocked: false, flash: true }));
+    await p.waitForTimeout(200);
+    await p.evaluate(() => { location.hash = '#start'; });
+    await p.waitForTimeout(100);
+    await p.click('label.sw:has(#google_unlocked)');
+    const sets = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'set');
+    assert.ok(sets.some((m) => m.key === 'google_unlocked' && m.value === true), JSON.stringify(sets));
+    assert.equal(await p.locator('#gen-row').isVisible(), false);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('translator: translates in place, again = original, new text too', async () => {
+    const p = await page();
+    await p.route('https://site.test/**', (r) => r.fulfill({ contentType: 'text/html', headers: { 'content-security-policy': "default-src 'self'; require-trusted-types-for 'script'" }, body: '<title>Releases page</title><h1>Releases</h1><p>Hello <b>world</b></p><input placeholder="Search here"><code>let x = 1</code><div id="d"></div>' }));
+    await p.addInitScript(() => { window.__sent = []; window.chrome = { webview: { postMessage: (m) => window.__sent.push(m) } }; });
+    await p.goto('https://site.test/');
+    const core = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'translate_core.rs'), 'utf8');
+    const js = core.slice(core.indexOf('r#"(function (tl)') + 3, core.indexOf("})('__TL__')\"#") + "})('__TL__')".length).replace('__TL__', 'ru');
+    const reply = async () => {
+      const sent = await p.evaluate(() => window.__sent.splice(0));
+      for (const m of sent) {
+        const v = JSON.parse(m.slice('suppa-translate:'.length));
+        await p.evaluate(([id, list]) => window.__suppaTr.apply(id, list), [v.b, v.t.map((t) => '[' + t + ']')]);
+      }
+      return sent.length;
+    };
+    await p.evaluate(js);
+    await reply();
+    assert.equal(await p.textContent('h1'), '[Releases]');
+    assert.equal(await p.getAttribute('input', 'placeholder'), '[Search here]');
+    assert.equal(await p.textContent('code'), 'let x = 1');
+    await p.evaluate(() => { document.getElementById('d').textContent = 'Loaded later'; });
+    await p.waitForTimeout(600);
+    await reply();
+    assert.equal(await p.textContent('#d'), '[Loaded later]');
+    await p.evaluate(js);
+    assert.equal(await p.textContent('h1'), 'Releases');
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('forms: sign-in password is sent only when BrowserCraft asks (Linux)', async () => {
+    for (const ask of [false, true]) {
+      const p = await page();
+      await p.route('https://shop.test/**', (r) => r.fulfill({ contentType: 'text/html', body: '<form id="f" onsubmit="return false"><input name="username" id="u" autocomplete="username"><input type="password" id="p" autocomplete="current-password"><button>Sign in</button></form>' }));
+      await p.addInitScript(`window.__sent=[];window.chrome={webview:{postMessage:(m)=>window.__sent.push(m)}};window.__bcLoginPw=${ask};`);
+      await p.addInitScript({ content: read('forms.js') });
+      await p.goto('https://shop.test/login');
+      await p.fill('#u', 'ann');
+      await p.fill('#p', 'pw-123');
+      await p.evaluate(() => document.getElementById('f').requestSubmit());
+      const m = (await p.evaluate(() => window.__sent)).find((x) => x.startsWith('suppa-login-submit:'));
+      const v = JSON.parse(m.slice('suppa-login-submit:'.length));
+      assert.equal(v.user, 'ann');
+      assert.equal(v.password, ask ? 'pw-123' : undefined);
+      assert.deepEqual(p.errors, []);
+    }
+  });
+
+  await test('Google Unlocked: parameters once, Web only, notices, text only, look-alike hosts', async () => {
+    const p = await page();
+    await p.route('https://www.google.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<div id="center_col"><div id="search">x</div><div id="botstuff"><a href="https://www.lumendatabase.org/notices/12345">Lumen</a></div></div>' }));
+    await p.addInitScript(() => { window.__sent = []; window.chrome = { webview: { postMessage: (m) => window.__sent.push(m) } }; });
+    await p.addInitScript({ content: read('unlocked.js') });
+    await p.goto('https://www.google.com/search?q=test');
+    await Promise.all([p.waitForNavigation(), p.evaluate(() => window.__bcUnlock())]);
+    assert.ok(p.url().includes('filter=0') && p.url().includes('pws=0') && p.url().includes('nfpr=1') && p.url().includes('bc_unlocked=1'));
+    await p.evaluate(() => window.__bcUnlock());
+    assert.ok((await p.getAttribute('#bc-webonly', 'href')).includes('udm=14'));
+    assert.ok((await p.evaluate(() => window.__sent)).some((m) => m.startsWith('suppa-unlock:') && m.includes('notices/12345')));
+    await p.evaluate(() => window.__bcUnlockShow(['example.com', '"><img src=x onerror=alert(1)>']));
+    assert.equal(await p.locator('#bc-unlocked img').count(), 0);
+    assert.equal(await p.locator('#bc-unlocked a').count(), 3);
+    await p.route('https://google.evil.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>x</p>' }));
+    await p.goto('https://google.evil.com/search?q=x');
+    assert.equal(await p.evaluate(() => !!window.__bcUnlockInit), false);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('Flash: Ruffle is requested only when Flash content appears', async () => {
+    const p = await page();
+    const cdn = [];
+    await p.route('https://cdn.jsdelivr.net/**', (r) => { cdn.push(r.request().url()); r.abort(); });
+    await p.route('https://flash.test/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>No flash</p><embed src="video.mp4"><object data="doc.pdf"></object>' }));
+    await p.addInitScript({ content: 'window.__bcFlashOn = true;\n' + read('flash.js') });
+    await p.goto('https://flash.test/');
+    await p.waitForTimeout(800);
+    assert.equal(cdn.length, 0);
+    await p.evaluate(() => { const e = document.createElement('embed'); e.src = 'game.swf'; document.body.appendChild(e); });
+    await p.waitForTimeout(800);
+    assert.equal(cdn.length, 1);
+    assert.ok(cdn[0].includes('@ruffle-rs/ruffle@'));
+  });
+
+  await test('media.js: per-tab volume scales the page\'s own volume', async () => {
+    const p = await page();
+    await p.route('https://m.test/**', (r) => r.fulfill({ contentType: 'text/html', body: '<audio id="a"></audio>' }));
+    await p.addInitScript({ content: read('media.js') });
+    await p.goto('https://m.test/');
+    const v = await p.evaluate(() => { const a = document.getElementById('a'); a.volume = 0.8; window.__suppaVol(0.5); return [a.volume, Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume') ? 1 : 0]; });
+    assert.equal(v[0], 0.8); // the page still sees what it set
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('settings: site permissions list, change one, add a site', async () => {
+    const p = await own('settings.html');
+    await p.evaluate(() => { location.hash = '#privacy'; });
+    await p.evaluate(() => __send({ type: 'perms', kinds: ['camera', 'microphone', 'location', 'notifications', 'popups'], sites: [{ site: 'meet.google.com', camera: 'allow', microphone: 'allow' }, { site: 'spam.example', popups: 'block' }] }));
+    await p.waitForTimeout(100);
+    assert.equal(await p.locator('#perm-list .perm-site').count(), 2);
+    const sel = p.locator('#perm-list .perm-site').nth(1).locator('select[data-kind="popups"]');
+    assert.equal(await sel.inputValue(), 'block');
+    await sel.selectOption('allow');
+    let posted = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'perm' && m.op === 'set');
+    assert.deepEqual(posted[0], { cmd: 'perm', op: 'set', site: 'spam.example', kind: 'popups', value: 'allow' });
+    await p.fill('#perm-add', 'https://www.Discord.com/channels/1');
+    await p.click('#perm-add-btn');
+    assert.equal(await p.locator('#perm-list .perm-site b').first().textContent(), 'discord.com');
+    await p.fill('#perm-search', 'meet');
+    assert.equal(await p.locator('#perm-list .perm-site').count(), 1);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('menu: tab search finds tabs, closed tabs and history; Enter picks', async () => {
+    const p = await own('menu.html', { w: 640, h: 520 });
+    await p.evaluate(() => __send({ type: 'show', dark: true, accent: '#5b9dff', radius: 10, colors: {}, items: [
+      { id: 0, l: '', sub: [], ctx: [], x: { kind: 'tabsearch', text: {},
+        tabs: [{ n: 1, t: 'Inbox', u: 'https://mail.example/', cur: true }, { n: 2, t: 'Rust docs', u: 'https://doc.rust-lang.org/' }],
+        closed: [{ n: 3, t: 'Weather today', u: 'https://weather.example/' }],
+        hist: [{ n: 4, t: 'Rust playground', u: 'https://play.rust-lang.org/', time: Date.now() }] } },
+    ] }));
+    await p.waitForTimeout(150);
+    assert.equal(await p.locator('.ts-r').count(), 4);
+    // Without typing, the first tab that is not this one is chosen.
+    assert.equal(await p.locator('.ts-r.sel b').textContent(), 'Rust docs');
+    await p.type('.ts-q', 'rust play');
+    assert.equal(await p.locator('.ts-r').count(), 1);
+    await p.keyboard.press('Enter');
+    const picks = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'pick');
+    assert.deepEqual(picks, [{ cmd: 'pick', id: 4 }]);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('reader mode: article shown, page hidden, closes again', async () => {
+    const p = await page();
+    const para = '<p>' + 'Browsers turn markup into pixels, one careful step after another. '.repeat(6) + '</p>';
+    await p.route('https://news.test/**', (r) => r.fulfill({ contentType: 'text/html', body: '<title>Engines</title><nav>MENU ADS</nav><article><h1>How engines work</h1>' + para.repeat(8) + '</article><footer>footer</footer>' }));
+    await p.goto('https://news.test/a');
+    const js = '(function(){window.__bcReaderOpts={dark:true,bg:"#161616",fg:"#ececec",font:"sans",size:22,text:{}};var module;\n' + read('readability/Readability.js') + '\n' + read('reader.js') + '\n})();';
+    await p.addScriptTag({ content: js });
+    assert.equal(await p.locator('#bc-reader').count(), 1);
+    assert.equal(await p.locator('nav').isVisible(), false);
+    assert.ok((await p.locator('#bc-reader .bcr-body').textContent()).includes('careful step'));
+    assert.equal(await p.evaluate(() => typeof window.Readability), 'undefined');   // nothing left in the page's globals
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('#bc-reader').count(), 0);
+    assert.equal(await p.locator('nav').isVisible(), true);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await browser.close();
+  console.log(failed ? `\n${failed} test(s) failed` : '\nall page tests passed');
+  process.exit(failed ? 1 : 0);
+})();

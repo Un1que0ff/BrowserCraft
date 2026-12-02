@@ -44,6 +44,8 @@ Geschrieben in Rust auf Basis von Microsoft **WebView2**, der Chromium-Engine, d
 - **Sicherer und aufgeräumter** – eine Warnung vor Seiten ohne HTTPS (BrowserCraft versucht zuerst die sichere Adresse), Benachrichtigungen von Websites und für fertige Downloads, eigene Schriftart und Textgröße der Oberfläche.
 - **Auch für Linux** – derselbe Browser auf GTK + WebKitGTK mit Verlauf, Downloads, Player, Video speichern, Übersetzen und Selbst-Update ([Linux](#linux)).
 - **PDF und Flash** – PDFs öffnen sich direkt im Tab (Windows: der Betrachter der Engine; Linux: [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0)), und alte Flash-Spiele und -Animationen laufen wieder mit [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0).
+- **Website-Berechtigungen** – Kamera, Mikrofon, Standort, Benachrichtigungen und Pop-ups werden pro Website erfragt und gemerkt (Erlauben / Blockieren); Einstellungen → Datenschutz → Website-Berechtigungen zeigt und ändert sie. Videoanrufe (Meet, Discord, Zoom) funktionieren jetzt auch unter Linux. Pop-ups, die eine Seite von selbst öffnet, werden blockiert, bis du sie für diese Website erlaubst.
+- **Lesemodus und Tab-Suche** – `F9` macht aus einem Artikel sauberen Text in deinem Design und deiner Schrift (auch mit Seite übersetzen); `Strg+Umschalt+A` findet beim Tippen jeden offenen oder kürzlich geschlossenen Tab und jede Seite aus dem Verlauf.
 - **Anpassbar** – die ganze Oberfläche ist einfaches HTML/CSS/JS in einem Ordner neben der exe; bearbeiten und **Update** drücken.
 
 ---
@@ -129,6 +131,7 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 - **Tab-Gruppen**: einen Tab ziehen und **über der Mitte eines anderen Tabs halten** → sie werden eine Gruppe (oder der Tab kommt in die Gruppe des anderen). Jede Gruppe hat ein farbiges Etikett: Klick klappt ein/aus, Rechtsklick zum Umbenennen, Farbe ändern, Gruppe auflösen oder schließen. Tabs einer Gruppe sind in ihrer Farbe getönt. Rechtsklick auf einen Tab → *Zu neuer Gruppe hinzufügen / Aus Gruppe entfernen / Gruppe auflösen*. Gruppen werden mit der Sitzung gespeichert.
 - **Neues Fenster**: einen Tab aus dem Fenster ziehen und loslassen – er öffnet sich in einem neuen Fenster (gleiche Anmeldungen und Erweiterungen).
 - **Inkognito**: `Strg+Umschalt+N` – ein eigenes privates Profil; nichts wird gespeichert.
+- **Tab-Suche**: `Strg+Umschalt+A` (≡ → Tabs und Verlauf durchsuchen) – tippe ein paar Buchstaben, um offene Tabs, kürzlich geschlossene Tabs und Seiten aus dem Verlauf zu finden; Pfeiltasten und Enter (oder ein Klick) wechseln zum Tab oder öffnen die Seite. Ohne Tippen ist der vorige Tab gewählt, so wechselt `Strg+Umschalt+A`, `Enter` hin und her.
 - **Wiederherstellung nach Absturz**: offene Tabs und Gruppen werden 2 Sekunden nach jeder Änderung gespeichert und kommen nach einem Absturz immer zurück.
 
 ### Gespeicherte Tabs (Lesezeichen)
@@ -188,6 +191,8 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 - **Benachrichtigungen**: Websites können anfragen, Benachrichtigungen zu zeigen (als Windows- bzw. Desktop-Benachrichtigungen), und BrowserCraft meldet fertige Downloads, wenn es im Hintergrund ist. Abschalten unter Einstellungen → Datenschutz.
 - **Schriftart und Textgröße** von Leiste, Menüs, Einstellungen und BrowserCrafts Seiten: Einstellungen → Aussehen → Text (jede auf dem PC installierte Schrift).
 - **Google-Suchergebnisse entsperren** (Einstellungen → Start und Suche, standardmäßig aus): auf Googles Ergebnisseiten keine ausgeblendeten „ähnlichen Ergebnisse“, keine personalisierten Ergebnisse und keine stillen Suchänderungen, eine **Web only**-Schaltfläche (ohne AI Overview), und unten die Seiten, die Google nach Urheberrechtsbeschwerden (DMCA) entfernt hat, mit Links zu Wayback Machine und archive.ph. Die Idee stammt von [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/); BrowserCraft hat dafür eigenen Code.
+- **Lesemodus** (`F9`, ≡ → Lesemodus): der Artikel der Seite als sauberer Text in deinem Design, ohne Menüs, Werbung und Seitenleisten, mit Lesezeit; Serifen- oder serifenlose Schrift und A− / A+ (auch Einstellungen → Start und Suche → Lesemodus). `Esc` oder `F9` führt zurück. Seite übersetzen funktioniert auch hier. Den Artikel findet [Readability](https://github.com/mozilla/readability) von [Mozilla](https://github.com/mozilla), wie in der Leseansicht von Firefox.
+- **Website-Berechtigungen**: Wenn eine Website Kamera, Mikrofon, Standort oder Benachrichtigungen möchte oder von selbst (nicht nach einem Klick) ein Pop-up öffnet, fragt BrowserCraft – **Erlauben** oder **Blockieren**, für diese Website gemerkt. **Einstellungen → Datenschutz → Website-Berechtigungen** listet jede Website mit Fragen / Erlauben / Blockieren für jede Berechtigung; du kannst eine Website hinzufügen, entfernen oder alle vergessen. Inkognito-Tabs behalten ihre Antworten, bis BrowserCraft geschlossen wird.
 
 ### Verlauf und Downloads
 - **Verlauf** (`Strg+H`, ≡ → Verlauf): jede in einem normalen Tab geöffnete Seite, nach Tagen gruppiert, mit Suche; einzelne Seiten, die letzte Stunde oder alles löschen. Beim ersten Start wird der Verlauf übernommen, den die Engine schon hatte. Inkognito-Tabs werden nie aufgezeichnet.
@@ -234,6 +239,7 @@ Dieselben Tasten wie in Chrome, Edge und Firefox. `F1` (≡ → Hilfe und Feedba
 | `Alt+F`, `Alt+E`, `F10` | ≡-Menü öffnen |
 | `F11` | Vollbild |
 | `Strg+H` / `Strg+J` / `Umschalt+Esc` | Verlauf / Downloads / Task-Manager |
+| `Strg+Umschalt+A` / `F9` | Offene und geschlossene Tabs und Verlauf durchsuchen / Lesemodus |
 | `Strg+Umschalt+M` / `Strg+Umschalt+G` | Player / neues sicheres Passwort kopieren |
 | `Strg+O` / `Strg+U` | Datei öffnen / Seitenquelltext |
 | `Strg+Umschalt+Entf` | Browserdaten löschen |
@@ -260,7 +266,10 @@ Dieselben Tasten wie in Chrome, Edge und Firefox. `F1` (≡ → Hilfe und Feedba
 
 **Selbst bauen:** doppelklicke **`build.bat`**. Es installiert alles Fehlende (Rust, die Microsoft C++ Build Tools, die WebView2-Laufzeit) und baut dann `dist\BrowserCraft.exe` (mit dem Ordner `scripts` daneben) und `dist\BrowserCraftSetup.exe`.
 
-**Codesignatur (optional):** mit einem Codesignatur-Zertifikat signiert `build.bat` `BrowserCraft.exe` und `BrowserCraftSetup.exe`, damit Windows SmartScreen ihnen vertraut. Setze vor dem Start eine dieser Variablen in deiner Umgebung (nie in einer Datei im Projekt): `BROWSERCRAFT_SIGN_THUMBPRINT` (ein Zertifikat im Windows-Zertifikatspeicher), `BROWSERCRAFT_SIGN_PFX` + `BROWSERCRAFT_SIGN_PASSWORD` (eine `.pfx`-Datei) oder `BROWSERCRAFT_SIGN_ARGS` (eigene `signtool`-Argumente, z. B. für Azure Trusted Signing). Dafür wird `signtool.exe` aus dem Windows SDK gebraucht. Ohne sie bleibt der Build wie bisher unsigniert.
+
+### Tests
+
+Jeder Push startet auf GitHub [Tests](.github/workflows/tests.yml): Unit-Tests unter Windows und Linux, den Selbsttest des Programms auf echtem Windows (Oberfläche und eine Seite laden in WebView2) und unter Linux, das Setup beim Aktualisieren einer Suppa-Browser-Installation und beim Deinstallieren (`tests/windows/setup-test.ps1`) sowie die Oberflächenseiten in Chromium (`tests/pages/run.js`).
 
 ### Linux
 
@@ -274,11 +283,11 @@ BrowserCraft für Linux ist derselbe Browser auf **GTK + WebKitGTK** (die Engine
 sh install.sh
 ```
 
-Es installiert nur für deinen Benutzer (ohne root): das Programm nach `~/.local/share/suppa-browser`, einen Befehl `suppa` nach `~/.local/bin` und einen Menüeintrag mit Symbol. `sh install.sh --uninstall` entfernt es; deine Einstellungen und Tabs bleiben in `~/.local/share/BrowserCraft`.
+Es installiert nur für deinen Benutzer (ohne root): das Programm nach `~/.local/share/browsercraft`, einen Befehl `browsercraft` nach `~/.local/bin` und einen Menüeintrag mit Symbol. `sh install.sh --uninstall` entfernt es; deine Einstellungen und Tabs bleiben in `~/.local/share/BrowserCraft`.
 
-**Selbst bauen:** `sh linux/build.sh` installiert, was fehlt (Rust, die WebKitGTK-Entwicklungsdateien), und baut dann `dist/linux/` mit `suppa`, `scripts/` und `install.sh`.
+**Selbst bauen:** `sh linux/build.sh` installiert, was fehlt (Rust, die WebKitGTK-Entwicklungsdateien), und baut dann `dist/linux/` mit `browsercraft`, `scripts/` und `install.sh`.
 
-(Noch) nicht in der Linux-Version: Chrome-Erweiterungen (WebKitGTK unterstützt keine Erweiterungen), gespeicherte Passwörter und Formularausfüllen (Adressen und Zahlungen), Sicherung und Lesezeichenimport, das Setup-Programm (`install.sh` installiert es, danach aktualisiert sich BrowserCraft selbst), das Einfrieren von Hintergrund-Tabs (sie werden stattdessen nach der eingestellten Zeit entladen) und die Tönung der Oberfläche. Seit 0.14 hat sie Verlauf, Downloads mit Fortschritt und Stopp-Schaltfläche, den Player mit eigener Lautstärke je Tab, Video / MP3 speichern, Übersetzen, die HTTPS-Warnung, Benachrichtigungen, alle fünf Sprachen, Schriftart und Textgröße sowie Updates von GitHub. Auf Wayland-Desktops läuft BrowserCraft über XWayland, damit seine Menüs genau platziert werden können.
+(Noch) nicht in der Linux-Version: Chrome-Erweiterungen (WebKitGTK unterstützt keine Erweiterungen), Dropbox-Sync, Sicherung und Lesezeichenimport, das Setup-Programm (`install.sh` installiert es, danach aktualisiert sich BrowserCraft selbst), das Einfrieren von Hintergrund-Tabs (sie werden stattdessen nach der eingestellten Zeit entladen) und die Tönung der Oberfläche. Sie hat Verlauf, Downloads mit Fortschritt und Stopp-Schaltfläche, den Player mit eigener Lautstärke je Tab, Video / MP3 speichern, PDF im Tab, Flash, Übersetzen, **Passwörter, Adressen und Karten** (beim Anmelden gespeichert, mit der Schlüssel-Schaltfläche ausgefüllt; verschlüsselt, der Schlüssel im Schlüsselbund des Desktops – GNOME Keyring / KWallet – oder in einer Datei, die nur du lesen kannst), die HTTPS-Warnung, Benachrichtigungen, alle fünf Sprachen, Schriftart und Textgröße sowie Updates von GitHub. Auf Wayland-Desktops läuft BrowserCraft über XWayland, damit seine Menüs genau platziert werden können.
 
 ---
 
@@ -300,6 +309,7 @@ Alles in `scripts\` neben `BrowserCraft.exe` lässt sich bearbeiten:
 | `unlocked.js` | Google-Suchergebnisse entsperren (standardmäßig aus) |
 | `flash.js` | Flash-Inhalte über Ruffle |
 | `pdf.html`, `pdfjs\` | der PDF-Betrachter unter Linux (PDF.js von Mozilla) |
+| `reader.js`, `readability\` | der Lesemodus (Readability von Mozilla findet den Artikel) |
 | `webstore.js` | den „Add to BrowserCraft“-Helfer im Chrome Web Store |
 | `newtab.html` | die optionale BrowserCraft-Startseite (Suche und meistbesuchte Seiten) |
 | `history.html`, `downloads.html` | die Verlaufs- und Download-Seiten |
@@ -360,7 +370,10 @@ BrowserCraft stammt von [Un1que0ff](https://github.com/Un1que0ff). Es baut auf d
 - [WebKitGTK](https://webkitgtk.org/) (die Engine unter Linux), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) – [yt-dlp](https://github.com/yt-dlp), [FFmpeg](https://ffmpeg.org/) ([FFmpeg-Builds](https://github.com/yt-dlp/FFmpeg-Builds)) – Video / MP3 speichern (beim ersten Mal heruntergeladen)
+- [aes-gcm](https://github.com/RustCrypto/AEADs) – [RustCrypto](https://github.com/RustCrypto) (MIT / Apache-2.0), [libsecret](https://gitlab.gnome.org/GNOME/libsecret) `secret-tool` – [GNOME](https://www.gnome.org/) – Passwörter unter Linux
+- [Playwright](https://github.com/microsoft/playwright) – [Microsoft](https://github.com/microsoft) (Apache-2.0) – die automatischen Seitentests
 - [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – der PDF-Betrachter unter Linux
+- [Readability](https://github.com/mozilla/readability) – [Mozilla](https://github.com/mozilla) (Apache-2.0) – Lesemodus
 - [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – Ruffle-Mitwirkende – Flash-Inhalte
 - [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – die Idee hinter *Google-Suchergebnisse entsperren* (BrowserCraft hat dafür eigenen Code)
 - [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – Dienste, die Übersetzen und das Entsperren der Google-Ergebnisse nutzen

@@ -68,6 +68,22 @@
   .it.dragging { opacity: .35; }
   .ins { height: 2px; background: var(--accent); border-radius: 1px; margin: -1px 6px; }
   body.out, body.out * { cursor: copy !important; }
+  /* ---- tab search (Ctrl+Shift+A): open tabs, closed tabs, history ---- */
+  #m.tsearch { width: 620px; max-width: 620px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .ts-q { height: 36px; flex: 0 0 auto; border: 2px solid var(--accent); border-radius: var(--r-item); background: var(--hover);
+          color: var(--fg); font: inherit; font-size: 11pt; padding: 0 12px; outline: none; user-select: text; }
+  .ts-list { height: 420px; overflow-y: auto; }
+  .ts-h { font-size: 8.5pt; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 8px 12px 4px; }
+  .ts-r { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border-radius: var(--r-item); cursor: default; }
+  .ts-r.sel { background: var(--hover); }
+  .ts-r .ico, .ts-r .gi { flex: 0 0 16px; }
+  .ts-r .tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .ts-r .tx b, .ts-r .tx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ts-r .tx b { font-weight: 400; }
+  .ts-r .tx small { color: var(--muted); font-size: 8.5pt; }
+  .ts-r .tag { flex: 0 0 auto; color: var(--muted); font-size: 8.5pt; }
+  .ts-r mark { background: none; color: var(--accent); font-weight: 600; }
+  .ts-none { color: var(--muted); padding: 18px 12px; }
   /* ---- dialogs (Update, confirmations, messages) ---- */
   #m.dialog { min-width: 360px; max-width: 460px; padding: 18px 18px 14px; width: max-content; }
   .ttl { font-size: 11.5pt; font-weight: 600; margin: 0 2px 8px; max-width: 420px; white-space: normal; }
@@ -299,6 +315,8 @@ function renderDialog(items) {
 
 // Line icons for menu items (Item::glyph in Rust): 16x16, drawn with the text colour.
 const GLYPHS = {
+  reader: '<path d="M1.8 3.4c2.1-.9 4.2-.8 6.2.7 2-1.5 4.1-1.6 6.2-.7v9.4c-2.1-.9-4.2-.8-6.2.7-2-1.5-4.1-1.6-6.2-.7z"/><path d="M8 4.1v9.4"/>',
+  search: '<circle cx="7" cy="7" r="4.5"/><path d="M10.3 10.3l3.6 3.6"/>',
   newtab: '<rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M8 5.5v5M5.5 8h5"/>',
   incognito: '<path d="M2 7h12M3.5 7l1.2-3.3a1 1 0 0 1 .9-.7h4.8a1 1 0 0 1 .9.7L12.5 7"/><circle cx="5" cy="11" r="2"/><circle cx="11" cy="11" r="2"/><path d="M7 11h2"/>',
   reopen: '<path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v3h3"/>',
@@ -543,8 +561,152 @@ function volRow(x, title) {
   return c;
 }
 
+// ---- tab search (Ctrl+Shift+A): one box over open tabs, closed tabs and history ----
+function renderTabSearch(x) {
+  m.className = 'tsearch';
+  const T = x.text || {};
+  const q = document.createElement('input');
+  q.className = 'ts-q notr';
+  q.placeholder = T.placeholder || 'Search';
+  q.spellcheck = false;
+  const list = document.createElement('div');
+  list.className = 'ts-list';
+  m.append(q, list);
+  let hits = [];
+  let at = 0;
+  // Rows follow the mouse only once it really moves (not when the list appears under it).
+  let lastXY = null;
+  const moved = (e) => { const k = e.screenX + ',' + e.screenY; const was = lastXY; lastXY = k; return was !== null && was !== k; };
+  const glyph = (g) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('class', 'gi');
+    svg.innerHTML = GLYPHS[g] || GLYPHS.globe;
+    return svg;
+  };
+  // The matched words light up in the accent colour.
+  const mark = (el, text, words) => {
+    if (!words.length) { el.textContent = text; return; }
+    const low = text.toLowerCase();
+    let i = 0;
+    while (i < text.length) {
+      let best = -1, len = 0;
+      for (const w of words) {
+        const k = low.indexOf(w, i);
+        if (k >= 0 && (best < 0 || k < best)) { best = k; len = w.length; }
+      }
+      if (best < 0) { el.append(text.slice(i)); break; }
+      el.append(text.slice(i, best));
+      const mk = document.createElement('mark');
+      mk.textContent = text.slice(best, best + len);
+      el.appendChild(mk);
+      i = best + len;
+    }
+  };
+  const when = (t) => {
+    if (!t) return '';
+    const d = new Date(t), now = new Date();
+    return d.toDateString() === now.toDateString()
+      ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+  };
+  function draw() {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const ok = (r) => { const h = ((r.t || '') + ' ' + (r.u || '')).toLowerCase(); return words.every((w) => h.includes(w)); };
+    list.textContent = '';
+    hits = [];
+    const groups = [['tabs', 'Open tabs', 'grid', 999], ['closed', 'Recently closed', 'reopen', words.length ? 999 : 10], ['hist', 'History', 'history', words.length ? 80 : 30]];
+    for (const [key, name, g, max] of groups) {
+      const found = (x[key] || []).filter(ok).slice(0, max);
+      if (!found.length) continue;
+      const h = document.createElement('div');
+      h.className = 'ts-h notr';
+      h.textContent = T[key] || name;
+      list.appendChild(h);
+      for (const r of found) {
+        const el = document.createElement('div');
+        el.className = 'ts-r notr';
+        if (r.i) {
+          const img = document.createElement('img');
+          img.className = 'ico';
+          img.src = r.i;
+          img.onerror = () => img.replaceWith(glyph(g));
+          toneIcon(img, r.i);
+          el.appendChild(img);
+        } else el.appendChild(glyph(g));
+        const tx = document.createElement('div');
+        tx.className = 'tx';
+        const b = document.createElement('b');
+        mark(b, r.t || r.u || T.newtab || 'New tab', words);
+        const sm = document.createElement('small');
+        mark(sm, r.u, words);
+        tx.append(b, sm);
+        el.appendChild(tx);
+        const tag = r.cur ? T.current : r.inc ? T.incognito : key === 'hist' ? when(r.time) : '';
+        if (tag) {
+          const s2 = document.createElement('span');
+          s2.className = 'tag';
+          s2.textContent = tag;
+          el.appendChild(s2);
+        }
+        const n = hits.length;
+        el.addEventListener('mousemove', (e) => { if (moved(e) && at !== n) pick(n, false); });
+        el.addEventListener('click', () => go(n));
+        hits.push({ el, r });
+        list.appendChild(el);
+      }
+    }
+    if (!hits.length) {
+      const e = document.createElement('div');
+      e.className = 'ts-none notr';
+      e.textContent = T.none || 'Nothing found';
+      list.appendChild(e);
+    }
+    // The first open tab other than this one is chosen without typing (switching back and forth).
+    at = 0;
+    if (!words.length && hits.length > 1 && hits[0].r.cur) at = 1;
+    pick(at, true);
+  }
+  function pick(n, scroll) {
+    if (hits[at]) hits[at].el.classList.remove('sel');
+    at = Math.max(0, Math.min(hits.length - 1, n));
+    if (hits[at]) {
+      hits[at].el.classList.add('sel');
+      if (scroll) hits[at].el.scrollIntoView({ block: 'nearest' });
+    }
+  }
+  function go(n) {
+    const h = hits[n];
+    if (!h) return;
+    open = false;
+    post({ cmd: 'pick', id: h.r.n });
+  }
+  q.addEventListener('input', draw);
+  q.addEventListener('keydown', (e) => {
+    e.stopPropagation();   // typing stays in the box (the menu keys are not used here)
+    if (e.key === 'ArrowDown') pick(at + 1, true);
+    else if (e.key === 'ArrowUp') pick(at - 1, true);
+    else if (e.key === 'PageDown') pick(at + 8, true);
+    else if (e.key === 'PageUp') pick(at - 8, true);
+    else if (e.key === 'Enter') go(at);
+    else if (e.key === 'Escape') { open = false; post({ cmd: 'close' }); }
+    else return;
+    e.preventDefault();
+  });
+  draw();
+  report();
+  setTimeout(() => q.focus(), 0);
+}
+
 function render() {
   const p = cur();
+  if (p.items.length === 1 && p.items[0].x && p.items[0].x.kind === 'tabsearch') {
+    clearInterval(progTimer);
+    m.textContent = '';
+    sel = -1;
+    renderTabSearch(p.items[0].x);
+    return;
+  }
   if (p.items.some((it) => it.x && it.x.kind === 'player')) {
     m.textContent = '';
     m.className = '';
@@ -834,7 +996,8 @@ window.chrome.webview.addEventListener('message', (e) => {
     render();
   } else if (msg.type === 'focus') {
     window.focus();
-    m.focus();
+    const q = m.querySelector('.ts-q');
+    if (q) q.focus(); else m.focus();
   } else if (msg.type === 'hide') {
     open = false;
     sliding = false;

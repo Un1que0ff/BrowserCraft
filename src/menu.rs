@@ -57,6 +57,7 @@ pub fn show_main() {
         Item::cmd(CMD_NEW_INCOGNITO, tr("New incognito tab")).glyph("incognito").key("Ctrl+Shift+N"),
         Item::cmd(CMD_REOPEN_TAB, tr("Reopen closed tab")).glyph("reopen").key("Ctrl+Shift+T").enabled(closed),
         Item::sep(),
+        Item::cmd(CMD_TAB_SEARCH, tr("Search tabs and history")).glyph("search").key("Ctrl+Shift+A"),
         Item::cmd(CMD_HISTORY, tr("History")).glyph("history").key("Ctrl+H"),
         Item::cmd(CMD_DOWNLOADS, tr("Downloads")).glyph("downloads").key("Ctrl+J"),
         Item::cmd(CMD_PASSWORDS, tr("Passwords")).glyph("key"),
@@ -84,6 +85,7 @@ pub fn show_main() {
         )
         .glyph("page"),
         Item::cmd(CMD_TRANSLATE_PAGE, tr("Translate page")).glyph("translate"),
+        Item::cmd(CMD_READER, tr("Reader mode")).glyph("reader").key("F9"),
         Item::cmd(CMD_FULLSCREEN, tr("Full screen")).glyph("fullscreen").key("F11"),
         Item::sep(),
         Item::sub(trf("Ad blocker - {} blocked", &[&blocked.to_string()]), adblock_items()).glyph("shield"),

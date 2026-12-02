@@ -67,13 +67,15 @@ pub fn map(vk: u32, ctrl: bool, shift: bool, alt: bool) -> Option<u16> {
         (true, true, false, v) if v == key('G') => CMD_GEN_PASSWORD,
         (true, false, false, 0xBC) => CMD_SETTINGS, // Ctrl+,
         (false, false, false, 0x70) => CMD_SHORTCUTS, // F1
+        (false, false, false, 0x78) => CMD_READER,    // F9
+        (true, true, false, v) if v == key('A') => CMD_TAB_SEARCH,
         _ => return None,
     };
     Some(cmd)
 }
 
 /// For ≡ -> Help -> Keyboard shortcuts: (keys, what they do).
-pub const SHORTCUTS: [(&str, &str); 41] = [
+pub const SHORTCUTS: [(&str, &str); 43] = [
     ("Ctrl+T / Ctrl+N", "New tab"),
     ("Ctrl+Shift+N", "New incognito tab"),
     ("Ctrl+W / Ctrl+F4", "Close tab"),
@@ -94,6 +96,8 @@ pub const SHORTCUTS: [(&str, &str); 41] = [
     ("Alt+Home", "Home page"),
     ("Ctrl+D", "Save the page to the saved tabs bar"),
     ("Ctrl+Shift+B", "Show / hide the saved tabs bar"),
+    ("Ctrl+Shift+A", "Search open tabs, closed tabs and history"),
+    ("F9", "Reader mode"),
     ("Ctrl+H", "History"),
     ("Ctrl+J", "Downloads"),
     ("Ctrl+Shift+M", "Player (what plays in your tabs)"),

@@ -44,6 +44,8 @@
 - **Безопаснее и удобнее** — предупреждение перед сайтами без HTTPS (BrowserCraft сначала пробует защищённый адрес), уведомления от сайтов и о завершённых загрузках, свой шрифт и размер текста интерфейса.
 - **И для Linux** — тот же браузер на GTK + WebKitGTK с историей, загрузками, плеером, сохранением видео, переводом и самообновлением ([Linux](#linux)).
 - **PDF и Flash** — PDF открываются прямо во вкладке (Windows: встроенный просмотрщик движка; Linux: [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0)), а старые Flash-игры и анимации снова работают благодаря [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0).
+- **Разрешения сайтов** — камера, микрофон, местоположение, уведомления и всплывающие окна запрашиваются для каждого сайта и запоминаются (Разрешить / Блокировать); Настройки → Конфиденциальность → Разрешения сайтов показывает и меняет их. Видеозвонки (Meet, Discord, Zoom) теперь работают и в Linux. Всплывающие окна, которые страница открывает сама, блокируются, пока вы не разрешите их этому сайту.
+- **Режим чтения и поиск по вкладкам** — `F9` превращает статью в чистый текст в вашей теме и шрифте (вместе с переводом страницы); `Ctrl+Shift+A` находит любую открытую или недавно закрытую вкладку или страницу из истории прямо по мере ввода.
 - **Легко переделать** — весь интерфейс — это обычные HTML/CSS/JS в папке рядом с exe; измените и нажмите **Update**.
 
 ---
@@ -129,6 +131,7 @@
 - **Группы вкладок**: перетащите вкладку и **подержите над серединой другой** → они станут группой (или вкладка войдёт в группу той вкладки). У каждой группы цветная метка: щелчок сворачивает/разворачивает, правая кнопка — переименовать, сменить цвет, разгруппировать или закрыть группу. Вкладки группы окрашены её цветом. Правая кнопка по вкладке → *Добавить в новую группу / Убрать из группы / Разгруппировать*. Группы сохраняются вместе с сеансом.
 - **Новое окно**: вытащите вкладку за пределы окна и отпустите — она откроется в новом окне (те же входы на сайты и расширения).
 - **Инкогнито**: `Ctrl+Shift+N` — отдельный приватный профиль; ничего не сохраняется.
+- **Поиск по вкладкам**: `Ctrl+Shift+A` (≡ → Поиск по вкладкам и истории) — введите несколько букв, чтобы найти открытые вкладки, недавно закрытые вкладки и страницы из истории; стрелки и Enter (или щелчок) переключают на вкладку или открывают страницу. Без ввода выбрана предыдущая вкладка, так что `Ctrl+Shift+A`, `Enter` переключает туда и обратно.
 - **Восстановление после сбоя**: открытые вкладки и группы сохраняются через 2 секунды после каждого изменения и всегда возвращаются после сбоя.
 
 ### Сохранённые вкладки (закладки)
@@ -188,6 +191,8 @@
 - **Уведомления**: сайты могут попросить разрешение показывать уведомления (как уведомления Windows или рабочего стола), а BrowserCraft сообщает о завершённой загрузке, когда он в фоне. Отключаются в Настройки → Конфиденциальность.
 - **Шрифт и размер текста** панели, меню, Настроек и страниц BrowserCraft: Настройки → Внешний вид → Текст (любой шрифт, установленный на компьютере).
 - **Разблокировать результаты поиска Google** (Настройки → Запуск и поиск, по умолчанию выключено): на страницах результатов Google — без скрытых «похожих результатов», без персонализации и без тихой замены запроса, кнопка **Web only** (без AI Overview), а внизу — сайты, удалённые Google по жалобам на авторские права (DMCA), со ссылками на Wayback Machine и archive.ph. Идея взята из [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/); у BrowserCraft свой код.
+- **Режим чтения** (`F9`, ≡ → Режим чтения): статья страницы чистым текстом в вашей теме, без меню, рекламы и боковых панелей, со временем чтения; шрифт с засечками или без и A− / A+ (также Настройки → Запуск и поиск → Режим чтения). `Esc` или `F9` возвращает к странице. Перевод страницы работает и здесь. Статью находит [Readability](https://github.com/mozilla/readability) от [Mozilla](https://github.com/mozilla) — то же, что в режиме чтения Firefox.
+- **Разрешения сайтов**: когда сайту нужны камера, микрофон, местоположение или уведомления, или он сам (не после щелчка) открывает всплывающее окно, BrowserCraft спрашивает — **Разрешить** или **Блокировать**, и ответ запоминается для этого сайта. **Настройки → Конфиденциальность → Разрешения сайтов** показывает все сайты с выбором Спрашивать / Разрешить / Блокировать для каждого, позволяет добавить сайт, удалить его или забыть все. Вкладки инкогнито помнят ответы до закрытия BrowserCraft.
 
 ### История и загрузки
 - **История** (`Ctrl+H`, ≡ → История): каждая страница, открытая в обычной вкладке, по дням, с поиском; удаление отдельных страниц, последнего часа или всего. При первом запуске копируется история, которая уже была у движка. Вкладки инкогнито никогда не записываются.
@@ -234,6 +239,7 @@
 | `Alt+F`, `Alt+E`, `F10` | Открыть меню ≡ |
 | `F11` | Полный экран |
 | `Ctrl+H` / `Ctrl+J` / `Shift+Esc` | История / загрузки / диспетчер задач |
+| `Ctrl+Shift+A` / `F9` | Поиск по открытым и закрытым вкладкам и истории / режим чтения |
 | `Ctrl+Shift+M` / `Ctrl+Shift+G` | Плеер / копировать новый надёжный пароль |
 | `Ctrl+O` / `Ctrl+U` | Открыть файл / исходный код страницы |
 | `Ctrl+Shift+Delete` | Очистить данные браузера |
@@ -260,7 +266,10 @@
 
 **Собрать самостоятельно:** дважды щёлкните **`build.bat`**. Он установит всё недостающее (Rust, Microsoft C++ Build Tools, среду WebView2), затем соберёт `dist\BrowserCraft.exe` (с папкой `scripts` рядом) и `dist\BrowserCraftSetup.exe`.
 
-**Подпись кода (по желанию):** с сертификатом подписи кода `build.bat` подписывает `BrowserCraft.exe` и `BrowserCraftSetup.exe`, чтобы им доверял Windows SmartScreen. Перед запуском задайте в окружении одно из (никогда не в файле проекта): `BROWSERCRAFT_SIGN_THUMBPRINT` (сертификат в хранилище сертификатов Windows), `BROWSERCRAFT_SIGN_PFX` + `BROWSERCRAFT_SIGN_PASSWORD` (файл `.pfx`) или `BROWSERCRAFT_SIGN_ARGS` (свои аргументы `signtool`, например для Azure Trusted Signing). Нужен `signtool.exe` из Windows SDK. Без них сборка не подписывается, как и раньше.
+
+### Тесты
+
+Каждый push запускает на GitHub [Tests](.github/workflows/tests.yml): модульные тесты в Windows и Linux, самопроверку программы на настоящей Windows (интерфейс и страница загружаются в WebView2) и в Linux, обновление установленного Suppa Browser установщиком и удаление (`tests/windows/setup-test.ps1`), а также страницы интерфейса в Chromium (`tests/pages/run.js`).
 
 ### Linux
 
@@ -274,11 +283,11 @@ BrowserCraft для Linux — тот же браузер на **GTK + WebKitGTK*
 sh install.sh
 ```
 
-Устанавливается только для вашего пользователя (без root): программа в `~/.local/share/suppa-browser`, команда `suppa` в `~/.local/bin` и пункт меню со значком. `sh install.sh --uninstall` удаляет её; настройки и вкладки остаются в `~/.local/share/BrowserCraft`.
+Устанавливается только для вашего пользователя (без root): программа в `~/.local/share/browsercraft`, команда `browsercraft` в `~/.local/bin` и пункт меню со значком. `sh install.sh --uninstall` удаляет её; настройки и вкладки остаются в `~/.local/share/BrowserCraft`.
 
-**Собрать самостоятельно:** `sh linux/build.sh` установит недостающее (Rust, файлы разработки WebKitGTK), затем соберёт `dist/linux/` с `suppa`, `scripts/` и `install.sh`.
+**Собрать самостоятельно:** `sh linux/build.sh` установит недостающее (Rust, файлы разработки WebKitGTK), затем соберёт `dist/linux/` с `browsercraft`, `scripts/` и `install.sh`.
 
-Чего (пока) нет в версии для Linux: расширений Chrome (WebKitGTK их не поддерживает), сохранения паролей и заполнения форм (адреса и платежи), резервных копий и импорта закладок, установщика (`install.sh` устанавливает программу, дальше BrowserCraft обновляется сам), заморозки фоновых вкладок (вместо этого они выгружаются через заданное время) и оттенка интерфейса. С версии 0.14 в ней есть история, загрузки с прогрессом и кнопкой остановки, плеер с громкостью для каждой вкладки, сохранение видео / MP3, перевод, предупреждение о сайтах без HTTPS, уведомления, все пять языков, шрифт и размер текста и обновления с GitHub. В окружениях Wayland BrowserCraft работает через XWayland, чтобы меню вставали точно на место.
+Чего (пока) нет в версии для Linux: расширений Chrome (WebKitGTK их не поддерживает), синхронизации через Dropbox, резервных копий и импорта закладок, установщика (`install.sh` устанавливает программу, дальше BrowserCraft обновляется сам), заморозки фоновых вкладок (вместо этого они выгружаются через заданное время) и оттенка интерфейса. В ней есть история, загрузки с прогрессом и кнопкой остановки, плеер с громкостью для каждой вкладки, сохранение видео / MP3, PDF во вкладке, Flash, перевод, **пароли, адреса и карты** (сохраняются при входе, подставляются кнопкой-ключом; зашифрованы, ключ — в связке ключей рабочего стола, GNOME Keyring / KWallet, или в файле, доступном только вам), предупреждение о сайтах без HTTPS, уведомления, все пять языков, шрифт и размер текста и обновления с GitHub. В окружениях Wayland BrowserCraft работает через XWayland, чтобы меню вставали точно на место.
 
 ---
 
@@ -300,6 +309,7 @@ sh install.sh
 | `unlocked.js` | разблокировка результатов поиска Google (по умолчанию выключена) |
 | `flash.js` | Flash через Ruffle |
 | `pdf.html`, `pdfjs\` | просмотр PDF в Linux (PDF.js от Mozilla) |
+| `reader.js`, `readability\` | режим чтения (статью находит Readability от Mozilla) |
 | `webstore.js` | помощник «Add to BrowserCraft» в Chrome Web Store |
 | `newtab.html` | необязательная стартовая страница BrowserCraft (поиск и самые посещаемые сайты) |
 | `history.html`, `downloads.html` | страницы истории и загрузок |
@@ -360,7 +370,10 @@ BrowserCraft создан [Un1que0ff](https://github.com/Un1que0ff). Он пос
 - [WebKitGTK](https://webkitgtk.org/) (движок в Linux), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) – [yt-dlp](https://github.com/yt-dlp), [FFmpeg](https://ffmpeg.org/) ([FFmpeg-Builds](https://github.com/yt-dlp/FFmpeg-Builds)) – сохранение видео / MP3 (скачиваются при первом использовании)
+- [aes-gcm](https://github.com/RustCrypto/AEADs) – [RustCrypto](https://github.com/RustCrypto) (MIT / Apache-2.0), [libsecret](https://gitlab.gnome.org/GNOME/libsecret) `secret-tool` – [GNOME](https://www.gnome.org/) – пароли в Linux
+- [Playwright](https://github.com/microsoft/playwright) – [Microsoft](https://github.com/microsoft) (Apache-2.0) – автоматические тесты страниц
 - [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – просмотр PDF в Linux
+- [Readability](https://github.com/mozilla/readability) – [Mozilla](https://github.com/mozilla) (Apache-2.0) – режим чтения
 - [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – участники Ruffle – Flash
 - [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – идея функции *Разблокировать результаты поиска Google* (у BrowserCraft свой код)
 - [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – сервисы, которые используют перевод и разблокировка результатов Google

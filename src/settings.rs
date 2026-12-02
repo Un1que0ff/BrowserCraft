@@ -46,6 +46,9 @@ pub struct Settings {
     pub google_unlocked: bool,
     /// Settings -> Start and search -> Play Flash content (Ruffle, scripts/flash.js).
     pub flash: bool,
+    /// Reader mode (scripts/reader.js): "serif" or "sans", and the text size in px.
+    pub reader_font: String,
+    pub reader_size: i32,
     /// Interface font ("" = Segoe UI) and text size in percent.
     pub ui_font: String,
     pub text_size: i32,
@@ -130,6 +133,8 @@ pub const ROW_SAVED: (i32, i32, i32) = (22, 30, 56);
 pub const RADIUS: (i32, i32, i32) = (0, 10, 20);
 /// Text size of the interface (min, default, max) in percent.
 pub const TEXT_SIZE: (i32, i32, i32) = (80, 100, 150);
+/// Reader mode text size in px: (smallest, default, largest).
+pub const READER_SIZE: (i32, i32, i32) = (14, 20, 32);
 /// Interface scale (min, default, max) in percent.
 pub const UI_SCALE: (i32, i32, i32) = (75, 100, 150);
 
@@ -305,6 +310,8 @@ impl Default for Settings {
             http_warning: true,
             google_unlocked: false,
             flash: true,
+            reader_font: "serif".to_string(),
+            reader_size: READER_SIZE.1,
             ui_font: String::new(),
             text_size: 100,
             fill_forms: true,
@@ -439,6 +446,8 @@ pub fn load() -> Settings {
             "http_warning" => s.http_warning = v != "0",
             "google_unlocked" => s.google_unlocked = v == "1",
             "flash" => s.flash = v != "0",
+            "reader_font" => s.reader_font = if v == "sans" { "sans" } else { "serif" }.to_string(),
+            "reader_size" => s.reader_size = clamp_row(v.parse().unwrap_or(READER_SIZE.1), READER_SIZE),
             "ui_font" => s.ui_font = v.to_string(),
             "text_size" => s.text_size = clamp_row(v.parse().unwrap_or(100), TEXT_SIZE),
             "fill_forms" => s.fill_forms = v != "0",
@@ -527,6 +536,7 @@ pub fn save(s: &Settings) {
     out.push_str(&format!("player_button={}\nfill_forms={}\noffer_save={}\n", s.player_button as u8, s.fill_forms as u8, s.offer_save as u8));
     out.push_str(&format!("show_donate={}\nnotifications={}\nhttp_warning={}\n", s.show_donate as u8, s.notifications as u8, s.http_warning as u8));
     out.push_str(&format!("google_unlocked={}\nflash={}\n", s.google_unlocked as u8, s.flash as u8));
+    out.push_str(&format!("reader_font={}\nreader_size={}\n", s.reader_font, s.reader_size));
     out.push_str(&format!("ui_font={}\ntext_size={}\n", s.ui_font, s.text_size));
     out.push_str(&format!("sync_on={}\nsync_folder={}\n", s.sync_on as u8, s.sync_folder));
     out.push_str(&format!("download_dir={}\n", s.download_dir));
