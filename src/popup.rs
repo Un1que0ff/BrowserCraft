@@ -384,7 +384,7 @@ fn show_ex(key: &str, items: Vec<Item>, anchor: POINT, right: bool, on_pick: Pic
         "radius": app::with(|s| s.settings.radius).unwrap_or(10),
         "squircle": squircle(),
         "colors": app::with(|s| ui::colors_json(&s.settings)).unwrap_or_default(),
-        "on_accent": app::with(|s| s.settings.on_accent.clone()).unwrap_or_default(),
+        "on_accent": app::with(|s| crate::settings::ink_for(&accent, &s.settings.on_accent)).unwrap_or("#ffffff"),
         "lang": crate::i18n::lang(),
         "font": app::with(|s| s.settings.ui_font.clone()).unwrap_or_default(),
         "text_size": app::with(|s| s.settings.text_size).unwrap_or(100),
@@ -461,6 +461,27 @@ pub fn confirm_choice(title: &str, text: &str, yes: &str, no: &str, on_pick: imp
     items.push(Item::new(2, no));
     // Own key: it is often shown right after a `confirm` closed.
     show("dialog-choice", items, POINT::default(), false, move |pick| on_pick(pick == Some(1)));
+}
+
+/// A site asks for a permission (camera, location...): Allow or Block, both
+/// remembered by the caller. `on_answer(None)`: closed without an answer
+/// (denied this time only).
+pub fn ask_permission(title: &str, text: &str, on_answer: impl FnOnce(Option<bool>) + 'static) {
+    let (title, text) = (crate::i18n::tr(title), crate::i18n::tr(text));
+    let items = vec![
+        Item::heading(&title),
+        Item::text(&text),
+        Item::sep(),
+        Item::new(1, crate::i18n::tr("Allow")).hot(true),
+        Item::new(2, crate::i18n::tr("Block")),
+    ];
+    show("dialog-permission", items, POINT::default(), false, move |pick| {
+        on_answer(match pick {
+            Some(1) => Some(true),
+            Some(2) => Some(false),
+            _ => None,
+        })
+    });
 }
 
 /// Themed message with an OK button. The first line is the title.

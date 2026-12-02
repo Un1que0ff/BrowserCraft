@@ -3,11 +3,11 @@
 // Messages to the browser:   post({cmd: ...})
 //   navigate {text}  activate {index}  close {index}  run {name}
 //   menu {which, x, y}  tab_menu {index, x, y}  set_theme {dark, bg, border}
-//   accent {color}  focus_page  ready  drag {edge}
+//   focus_page  ready  drag {edge}
 //   saved_open {path, how}  saved_folder {path, x, y}  saved_menu {path, x, y}
 //   saved_move {path, kind, target}  saved_rename {path, title}
 // Messages from the browser (event "message"):
-//   init {dark, accent, saved}
+//   init {dark, saved}
 //   sync {tabs:[{t,s,i,f}], active, url, back, fwd, max, inc}
 //   update {available, building}   focus_address
 //   saved {items:[{t,u,i} | {f,n}]}   rename {path}
@@ -16,40 +16,17 @@
 const $ = (id) => document.getElementById(id);
 const post = (msg) => window.chrome.webview.postMessage(msg);
 
-// Selected-tab accent colour cycles like the tabs in Aviatema Tools
-// (Settings -> Accent colour: rainbow = cycle, or one fixed colour).
-// [dark theme, light theme]
-const ACCENTS = [
-  ['#b07cff', '#7048e8'], // violet
-  ['#4cd37b', '#2f9e44'], // green
-  ['#3cd6e0', '#0c8599'], // cyan
-  ['#ffd43b', '#f08c00'], // yellow
-  ['#ff8a8a', '#ec6a6a'], // red
-  ['#5b9dff', '#2f6fed'], // blue
-  ['#ff9a3c', '#e8590c'], // orange
-];
 const TAB_MAX = 220, TAB_MIN = 48, TAB_GAP = 3;
 
 let dark = true;
-let accent = 'cycle';
-let lastAccent = '';
 let state = { tabs: [], active: 0, url: '', back: false, fwd: false, max: false, inc: false };
 
-// Text on accent backgrounds: Settings -> Text on accent (auto / black / white).
-let onAccent = 'auto';
-function onColor(hex) {
-  if (onAccent === 'black') return '#1c1c1c';
-  if (onAccent === 'white') return '#ffffff';
-  const n = parseInt(hex.slice(1), 16);
-  const r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-  return 0.299 * r + 0.587 * g + 0.114 * b > 160 ? '#1c1c1c' : '#ffffff';
-}
-
+// The selected tab's accent colour and the text on it come from BrowserCraft
+// with every update (Settings -> Accent colour, Text on accent).
 function applyAccent() {
-  const a = accent === 'cycle' ? ACCENTS[state.active % ACCENTS.length][dark ? 0 : 1] : accent;
-  document.body.style.setProperty('--accent', a);
-  document.body.style.setProperty('--on-accent', onColor(a));
-  if (a !== lastAccent) { lastAccent = a; post({ cmd: 'accent', color: a }); }
+  if (!state.accent) return;
+  document.body.style.setProperty('--accent', state.accent);
+  document.body.style.setProperty('--on-accent', state.on_accent || '#ffffff');
 }
 
 // Settings -> Pro settings -> Colors: custom colours on top of the theme.
@@ -253,7 +230,7 @@ function groupChip(g, count) {
   }
   chip._gid = g.id;
   chip.style.setProperty('--g', g.color);
-  chip.style.color = onColor(g.color);
+  chip.style.color = g.fg;
   chip.classList.toggle('collapsed', !!g.collapsed);
   chip.classList.toggle('noname', !g.name);
   if (!chip.querySelector('input')) chip._name.textContent = g.name;
@@ -361,7 +338,7 @@ function renderTabs() {
     if (el.className !== cls) el.className = cls;
     if (g) {
       el.style.setProperty('--g', g.color);
-      el.style.setProperty('--g-fg', onColor(g.color));     // text on the group colour
+      el.style.setProperty('--g-fg', g.fg);     // text on the group colour
     } else {
       el.style.removeProperty('--g');
       el.style.removeProperty('--g-fg');
@@ -965,8 +942,6 @@ window.chrome.webview.addEventListener('message', (e) => {
   if (m.type === 'init') {
     if (window.SuppaI18n) SuppaI18n.set(m.lang || 'en');   // interface language
     if (window.SuppaText) SuppaText.apply(m.font || '', m.text_size || 100);   // font and text size
-    accent = m.accent || 'cycle';
-    onAccent = m.on_accent || 'auto';
     applyColors(m.colors);
     document.body.classList.toggle('saved', !!m.saved);
     document.body.classList.toggle('locked', !!m.locked);

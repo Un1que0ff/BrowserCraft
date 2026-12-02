@@ -157,7 +157,7 @@ pub fn list_json(q: &str, offset: usize, limit: usize) -> serde_json::Value {
                 break;
             }
             let icon = with_icons(|m| m.get(&site_of(&x.url)).cloned()).unwrap_or_default();
-            items.push(serde_json::json!({ "t": x.t, "url": x.url, "title": x.title, "icon": icon }));
+            items.push(serde_json::json!({ "t": x.t, "url": x.url, "title": x.title, "icon": icon, "host": site_of(&x.url) }));
         }
         serde_json::json!({ "type": "hist", "items": items, "offset": offset, "more": items.len() >= limit, "total": h.v.len() })
     })

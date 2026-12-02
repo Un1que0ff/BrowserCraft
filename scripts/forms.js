@@ -11,7 +11,14 @@
   if (window.__suppaForms) return;
   window.__suppaForms = true;
   if (!/^https?:$/.test(location.protocol) || /(^|\.)(browsercraft|suppa)\.[a-z]+$/.test(location.hostname)) return;
-  const send = (kind, obj) => { try { window.chrome.webview.postMessage(kind + ':' + JSON.stringify(obj)); } catch (e) {} };
+  // To BrowserCraft: WebView2 (Windows) or WebKitGTK (Linux).
+  const send = (kind, obj) => {
+    try {
+      const m = kind + ':' + JSON.stringify(obj);
+      if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(m);
+      else window.webkit.messageHandlers.suppa.postMessage(m);
+    } catch (e) {}
+  };
 
   // ---- what is this field? ----------------------------------------------------
   const AC = {
@@ -117,7 +124,17 @@
     btn = document.createElement('button');
     btn.title = 'BrowserCraft: fill in';
     btn.style.cssText = 'all:initial;cursor:pointer;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:rgba(127,127,127,.18)';
-    btn.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="#7a7a7a" stroke-width="1.6" stroke-linecap="round"><circle cx="5.5" cy="8" r="3"/><path d="M8.5 8h6M12.5 8v2.5M14.5 8v2"/></svg>';
+    // Built from elements, not innerHTML: sign-in pages with Trusted Types
+    // (Google accounts, ...) refuse HTML text from scripts.
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    for (const [k, v] of [['viewBox', '0 0 16 16'], ['width', '14'], ['height', '14'], ['fill', 'none'], ['stroke', '#7a7a7a'], ['stroke-width', '1.6'], ['stroke-linecap', 'round']]) svg.setAttribute(k, v);
+    const circle = document.createElementNS(NS, 'circle');
+    circle.setAttribute('cx', '5.5'); circle.setAttribute('cy', '8'); circle.setAttribute('r', '3');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', 'M8.5 8h6M12.5 8v2.5M14.5 8v2');
+    svg.append(circle, path);
+    btn.appendChild(svg);
     btn.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
     btn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -272,7 +289,14 @@
     const pws = passwordsIn(sc);
     if (pws.length && pws.some((p) => p.value)) {
       const u = userField(sc);
-      send('suppa-login-submit', { user: u ? u.value.trim() : '' });
+      const msg = { user: u ? u.value.trim() : '' };
+      // Linux: the engine has no password store, so BrowserCraft saves it
+      // (it puts window.__bcLoginPw = true in front of this file there).
+      if (window.__bcLoginPw) {
+        const p = pws.find((x) => x.value && fieldOf(x) === 'new-password') || pws.find((x) => x.value);
+        msg.password = p ? p.value : '';
+      }
+      send('suppa-login-submit', msg);
     }
     if (out.card || out.address) { lastSent = Date.now(); send('suppa-form-save', out); }
   }

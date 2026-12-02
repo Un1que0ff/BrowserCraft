@@ -39,6 +39,10 @@ pub fn create(ctx: &webkit2gtk::WebContext) -> WebView {
     ));
     let st = webkit2gtk::Settings::new();
     st.set_enable_developer_extras(true);
+    // Development: BROWSERCRAFT_CONSOLE=1 prints the bar's console messages too.
+    if std::env::var_os("BROWSERCRAFT_CONSOLE").is_some() {
+        st.set_enable_write_console_messages_to_stdout(true);
+    }
     let view = WebView::builder().web_context(ctx).user_content_manager(&ucm).settings(&st).build();
     ucm.connect_script_message_received(Some("suppa"), |_, msg| {
         let text = msg.js_value().map(|v| v.to_str().to_string()).unwrap_or_default();
@@ -183,6 +187,10 @@ fn on_message(json: &str) {
     let num = |k: &str| v.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0);
     match v.get("cmd").and_then(|c| c.as_str()).unwrap_or("") {
         "ready" => {
+            crate::selftest::bar_ready();
+            if crate::selftest::finish_if_ready() {
+                app::later(crate::window::close_window);
+            }
             let first = app::with(|s| !std::mem::replace(&mut s.bar_ready, true)).unwrap_or(false);
             if first {
                 util::log(&format!("startup: bar ready at {} ms", util::since_start_ms()));
@@ -236,10 +244,6 @@ fn on_message(json: &str) {
             });
             layout();
         }
-        "accent" => {
-            let c = s_str("color");
-            app::with(|s| s.accent = c);
-        }
         "tab_menu" => crate::menu::show_tab(num("index") as usize, bar_to_screen(num("x"), num("y"))),
         "tab_mute" => {
             if let Some(id) = app::with(|s| s.tabs.get(num("index") as usize).map(|t| t.id)).flatten() {
@@ -272,6 +276,7 @@ fn on_message(json: &str) {
                 }
             });
             crate::window::apply_theme(dark, &s_str("bg"));
+            request_sync(); // the accent of the new theme
         }
         "focus_page" => focus_webview(),
         _ => {}
@@ -430,8 +435,13 @@ pub fn sync_now() {
             _ => "BrowserCraft".to_string(),
         };
         s.window.set_title(&title);
-        json!({
+        // The selected tab's accent and the text on it (the bar and menus use it).
+        let accent = settings::shown_accent(&accent_for_bar(&s.settings), s.active, s.settings.dark);
+        let on_accent = settings::ink_for(&accent, &s.settings.on_accent);
+        let j = json!({
             "type": "sync",
+            "accent": accent,
+            "on_accent": on_accent,
             "tabs": list,
             "active": s.active,
             "url": url,
@@ -443,8 +453,9 @@ pub fn sync_now() {
             "inc": t.map(|t| t.incognito).unwrap_or(false),
             "groups": crate::groups::json(s),
             "star": !url.is_empty() && crate::saved::contains(&url),
-        })
-        .to_string()
+        });
+        s.accent = accent;
+        j.to_string()
     });
     if let Some(json) = json {
         post(json);

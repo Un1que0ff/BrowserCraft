@@ -178,9 +178,15 @@ pub fn open_settings() {
 /// Opens one of BrowserCraft's own pages (History, Downloads), or switches to it.
 pub fn open_internal(url: &str) {
     let host = util::host_of(url);
-    let existing = app::with(|s| s.tabs.iter().position(|t| util::host_of(&t.url) == host)).flatten();
+    let existing = app::with(|s| s.tabs.iter().position(|t| util::host_of(&t.url) == host).map(|i| (i, s.tabs[i].url.clone()))).flatten();
     match existing {
-        Some(i) => activate(i),
+        Some((i, now)) => {
+            activate(i);
+            // A section of the page was asked for (e.g. Settings -> Passwords): go there.
+            if url.contains('#') && now != url {
+                navigate_active(url);
+            }
+        }
         None => {
             let _ = open(Some(url.to_string()), true, false);
         }
@@ -393,6 +399,22 @@ pub fn navigate_active(text: &str) {
 pub fn with_active_webview(f: impl FnOnce(&ICoreWebView2)) {
     if let Some(Some(wv)) = app::with(|s| s.active_tab().and_then(|t| t.webview.clone())) {
         f(&wv);
+    }
+}
+
+/// Reader mode on the current page, or back to the page (≡ -> Reader mode, F9).
+pub fn reader() {
+    let text = crate::reader::texts();
+    let r = app::with(|s| {
+        let t = s.active_tab()?;
+        let wv = t.webview.clone()?;
+        util::is_web_url(&t.url).then(|| (wv, crate::reader::script(&s.settings, &crate::ui::accent_for_bar(&s.settings), text)))
+    })
+    .flatten();
+    if let Some((wv, js)) = r {
+        unsafe {
+            let _ = wv.ExecuteScript(&HSTRING::from(js), None::<&ICoreWebView2ExecuteScriptCompletedHandler>);
+        }
     }
 }
 

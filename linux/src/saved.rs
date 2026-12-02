@@ -1,4 +1,3 @@
-#![allow(dead_code)] // add_imported: bookmark import is Windows-only for now
 // Ported from ..\..\src\saved.rs (Windows). Keep the two in step.
 // Saved tabs: the bar under the address bar (like bookmarks).
 //  * Right-click a tab -> Save.
@@ -122,45 +121,6 @@ pub fn sync() {
     });
     ui::post(json!({ "type": "saved", "items": items }).to_string());
     ui::request_sync(); // star in the address bar
-}
-
-/// Adds imported bookmarks (skips links already saved; a folder with the same
-/// name gets the new links). Returns how many links were added.
-pub fn add_imported(nodes: Vec<Node>) -> usize {
-    let mut added = 0;
-    with(|v| {
-        let mut known: std::collections::HashSet<String> = v
-            .iter()
-            .flat_map(|n| match n {
-                Node::Link(l) => vec![l.url.clone()],
-                Node::Folder { items, .. } => items.iter().map(|l| l.url.clone()).collect(),
-            })
-            .collect();
-        for n in nodes {
-            match n {
-                Node::Link(l) => {
-                    if known.insert(l.url.clone()) {
-                        v.push(Node::Link(l));
-                        added += 1;
-                    }
-                }
-                Node::Folder { title, items } => {
-                    let fresh: Vec<Link> = items.into_iter().filter(|l| known.insert(l.url.clone())).collect();
-                    if fresh.is_empty() {
-                        continue;
-                    }
-                    added += fresh.len();
-                    match v.iter_mut().find(|n| matches!(n, Node::Folder { title: t, .. } if *t == title)) {
-                        Some(Node::Folder { items: existing, .. }) => existing.extend(fresh),
-                        _ => v.push(Node::Folder { title, items: fresh }),
-                    }
-                }
-            }
-        }
-        save(v);
-    });
-    sync();
-    added
 }
 
 /// Star button: save the current website, or remove it if it is saved.

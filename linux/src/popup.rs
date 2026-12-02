@@ -331,7 +331,7 @@ fn show_ex(key: &str, items: Vec<Item>, anchor: POINT, right: bool, on_pick: Pic
             "type": "show",
             "dark": st.dark,
             "accent": s.accent,
-            "on_accent": st.on_accent,
+            "on_accent": crate::settings::ink_for(&s.accent, &st.on_accent),
             "colors": ui::colors_json(st),
             "radius": st.radius,
             "squircle": st.corner_shape == "squircle",
@@ -508,6 +508,27 @@ pub fn message(text: &str) {
     items.push(Item::sep());
     items.push(Item::new(1, crate::i18n::tr("OK")).hot(true));
     show("message", items, POINT::default(), false, |_| {});
+}
+
+/// A site asks for a permission (camera, location...): Allow or Block, both
+/// remembered by the caller. `on_answer(None)`: closed without an answer
+/// (denied this time only).
+pub fn ask_permission(title: &str, text: &str, on_answer: impl FnOnce(Option<bool>) + 'static) {
+    let (title, text) = (crate::i18n::tr(title), crate::i18n::tr(text));
+    let items = vec![
+        Item::heading(&title),
+        Item::text(&text),
+        Item::sep(),
+        Item::new(1, crate::i18n::tr("Allow")).hot(true),
+        Item::new(2, crate::i18n::tr("Block")),
+    ];
+    show("dialog-permission", items, POINT::default(), false, move |pick| {
+        on_answer(match pick {
+            Some(1) => Some(true),
+            Some(2) => Some(false),
+            _ => None,
+        })
+    });
 }
 
 /// Yes / no question in the themed dialog.
