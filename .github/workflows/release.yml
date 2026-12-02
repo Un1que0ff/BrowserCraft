@@ -1,9 +1,10 @@
 # Builds BrowserCraft for Windows and Linux and publishes a GitHub release with
 #   BrowserCraftSetup.exe, BrowserCraft-<version>-windows-x64.zip, BrowserCraft-<version>-linux-x64.tar.gz
 # (the in-app updater looks for BrowserCraftSetup.exe). BrowserCraft was called
-# Suppa Browser before 0.15: for the updater of those versions the release also
-# has the setup as SuppaSetup.exe, and the Linux package a Suppa/ folder that
-# points to the new files.
+# Suppa Browser before 0.15: for the updater of those versions the releases up to
+# 0.17.x also have the setup as SuppaSetup.exe, and the Linux package a Suppa/
+# folder that points to the new files. From 0.18.0 on they are left out (Suppa
+# users then download BrowserCraftSetup.exe once by hand).
 #
 # Start it by pushing a tag  v<version>  (the version in Cargo.toml), or from
 # the Actions tab: "Release" -> Run workflow. Release notes come from
@@ -59,8 +60,10 @@ jobs:
           Remove-Item -Recurse -Force out/BrowserCraft/scripts/pdfjs
           Compress-Archive -Path out/BrowserCraft -DestinationPath "out/BrowserCraft-$v-windows-x64.zip"
           Copy-Item installer/target/release/BrowserCraftSetup.exe out/
-          # The same setup under the old name, for Suppa Browser's own updater.
-          Copy-Item installer/target/release/BrowserCraftSetup.exe out/SuppaSetup.exe
+          # The same setup under the old name, for Suppa Browser's own updater (until 0.18.0).
+          if ([version]$v -lt [version]'0.18.0') {
+            Copy-Item installer/target/release/BrowserCraftSetup.exe out/SuppaSetup.exe
+          }
       - uses: actions/upload-artifact@v5
         with:
           name: windows
@@ -87,11 +90,15 @@ jobs:
           cp linux/target/release/browsercraft out/BrowserCraft/browsercraft
           cp -r scripts out/BrowserCraft/
           cp linux/install.sh out/BrowserCraft/install.sh
-          # Suppa Browser's updater (before 0.15) looks for Suppa/suppa and Suppa/scripts.
-          mkdir -p out/Suppa
-          ln -s ../BrowserCraft/browsercraft out/Suppa/suppa
-          ln -s ../BrowserCraft/scripts out/Suppa/scripts
-          tar -C out -czf "out/BrowserCraft-$v-linux-x64.tar.gz" BrowserCraft Suppa
+          # Suppa Browser's updater (before 0.15) looks for Suppa/suppa and Suppa/scripts (until 0.18.0).
+          if [ "$(printf '%s\n' "$v" 0.18.0 | sort -V | head -1)" != 0.18.0 ]; then
+            mkdir -p out/Suppa
+            ln -s ../BrowserCraft/browsercraft out/Suppa/suppa
+            ln -s ../BrowserCraft/scripts out/Suppa/scripts
+            tar -C out -czf "out/BrowserCraft-$v-linux-x64.tar.gz" BrowserCraft Suppa
+          else
+            tar -C out -czf "out/BrowserCraft-$v-linux-x64.tar.gz" BrowserCraft
+          fi
       - uses: actions/upload-artifact@v5
         with:
           name: linux
