@@ -262,6 +262,10 @@ Las mismas teclas que en Chrome, Edge y Firefox. `F1` (≡ → Ayuda y comentari
 
 **Firma de código (opcional):** con un certificado de firma de código, `build.bat` firma `BrowserCraft.exe` y `BrowserCraftSetup.exe` para que Windows SmartScreen confíe en ellos. Antes de ejecutarlo, define una de estas variables en tu entorno (nunca en un archivo del proyecto): `BROWSERCRAFT_SIGN_THUMBPRINT` (un certificado del almacén de certificados de Windows), `BROWSERCRAFT_SIGN_PFX` + `BROWSERCRAFT_SIGN_PASSWORD` (un archivo `.pfx`) o `BROWSERCRAFT_SIGN_ARGS` (tus propios argumentos de `signtool`, p. ej. para Azure Trusted Signing). Necesita `signtool.exe` del Windows SDK. Sin ellas, la compilación queda sin firmar, como antes.
 
+### Pruebas
+
+Cada push ejecuta en GitHub [Tests](.github/workflows/tests.yml): pruebas unitarias en Windows y Linux, la autoprueba del programa en un Windows real (la interfaz y una página cargan en WebView2) y en Linux, el instalador actualizando una instalación de Suppa Browser y desinstalando (`tests/windows/setup-test.ps1`), y las páginas de la interfaz en Chromium (`tests/pages/run.js`). Firma de código de las versiones: [docs/SIGNING.md](docs/SIGNING.md).
+
 ### Linux
 
 BrowserCraft para Linux es el mismo navegador sobre **GTK + WebKitGTK** (el motor de GNOME Web) en lugar de WebView2. Usa la misma carpeta `scripts`, así que la barra, los menús, Ajustes, temas, diseños, pestañas guardadas, grupos de pestañas, bloqueador de anuncios, avisos de cookies, pestañas de incógnito, recuperación tras fallos y el botón Update funcionan igual.
@@ -278,7 +282,7 @@ Se instala solo para tu usuario (sin root): el programa en `~/.local/share/suppa
 
 **Compílalo tú mismo:** `sh linux/build.sh` instala lo que falte (Rust, los archivos de desarrollo de WebKitGTK) y luego genera `dist/linux/` con `suppa`, `scripts/` e `install.sh`.
 
-Lo que (aún) no tiene la versión para Linux: extensiones de Chrome (WebKitGTK no admite extensiones), contraseñas guardadas y relleno de formularios (direcciones y pagos), copias de seguridad e importación de marcadores, el instalador (`install.sh` lo instala y después BrowserCraft se actualiza solo), la congelación de pestañas en segundo plano (en su lugar se descargan pasado el tiempo fijado) y el tinte de la interfaz. Desde la 0.14 tiene historial, descargas con progreso y botón de detener, el reproductor con volumen para cada pestaña, guardar vídeo / MP3, traducción, el aviso de sitios sin HTTPS, notificaciones, los cinco idiomas, fuente y tamaño de texto y actualizaciones desde GitHub. En escritorios Wayland, BrowserCraft funciona mediante XWayland para poder colocar sus menús con exactitud.
+Lo que (aún) no tiene la versión para Linux: extensiones de Chrome (WebKitGTK no admite extensiones), la sincronización con Dropbox, copias de seguridad e importación de marcadores, el instalador (`install.sh` lo instala y después BrowserCraft se actualiza solo), la congelación de pestañas en segundo plano (en su lugar se descargan pasado el tiempo fijado) y el tinte de la interfaz. Tiene historial, descargas con progreso y botón de detener, el reproductor con volumen para cada pestaña, guardar vídeo / MP3, PDF en la pestaña, Flash, traducción, **contraseñas, direcciones y tarjetas** (se guardan al iniciar sesión y se rellenan con el botón de llave; cifradas, con la clave en el llavero del escritorio, GNOME Keyring / KWallet, o en un archivo que solo tú puedes leer), el aviso de sitios sin HTTPS, notificaciones, los cinco idiomas, fuente y tamaño de texto y actualizaciones desde GitHub. En escritorios Wayland, BrowserCraft funciona mediante XWayland para poder colocar sus menús con exactitud.
 
 ---
 
@@ -360,6 +364,8 @@ BrowserCraft lo hace [Un1que0ff](https://github.com/Un1que0ff). Se basa en estos
 - [WebKitGTK](https://webkitgtk.org/) (el motor en Linux), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) – [yt-dlp](https://github.com/yt-dlp), [FFmpeg](https://ffmpeg.org/) ([FFmpeg-Builds](https://github.com/yt-dlp/FFmpeg-Builds)) – Guardar vídeo / MP3 (se descargan la primera vez que lo usas)
+- [aes-gcm](https://github.com/RustCrypto/AEADs) – [RustCrypto](https://github.com/RustCrypto) (MIT / Apache-2.0), [libsecret](https://gitlab.gnome.org/GNOME/libsecret) `secret-tool` – [GNOME](https://www.gnome.org/) – contraseñas en Linux
+- [Playwright](https://github.com/microsoft/playwright) – [Microsoft](https://github.com/microsoft) (Apache-2.0) – las pruebas automáticas de páginas
 - [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – el visor de PDF en Linux
 - [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – colaboradores de Ruffle – contenido Flash
 - [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – la idea de *Desbloquear resultados de Google* (BrowserCraft tiene su propio código)

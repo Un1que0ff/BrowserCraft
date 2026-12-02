@@ -31,7 +31,7 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
       - name: Rust
         run: rustup toolchain install stable --profile minimal && rustup default stable && rustup target add x86_64-pc-windows-msvc
-      - name: Build BrowserCraft.exe and BrowserCraftSetup.exe
+      - name: Build BrowserCraft.exe
         shell: pwsh
         run: |
           # Same flags as build.bat: static C runtime, no local folder paths in the exe.
@@ -39,12 +39,41 @@ jobs:
           $env:CARGO_ENCODED_RUSTFLAGS = $f -join [char]0x1f
           cargo build --release
           if ($LASTEXITCODE) { exit 1 }
+      # Code signing (docs/SIGNING.md): only when its secrets are set up, else
+      # the files stay unsigned. BrowserCraft.exe is signed before the setup packs it.
+      - name: Sign BrowserCraft.exe
+        shell: pwsh
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          TRUSTED_SIGNING_ENDPOINT: ${{ secrets.TRUSTED_SIGNING_ENDPOINT }}
+          TRUSTED_SIGNING_ACCOUNT: ${{ secrets.TRUSTED_SIGNING_ACCOUNT }}
+          TRUSTED_SIGNING_PROFILE: ${{ secrets.TRUSTED_SIGNING_PROFILE }}
+          SIGN_PFX_BASE64: ${{ secrets.SIGN_PFX_BASE64 }}
+          SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
+        run: ./tools/sign.ps1 target/release/BrowserCraft.exe
+      - name: Build BrowserCraftSetup.exe
+        shell: pwsh
+        run: |
           Push-Location installer
           $f = @('-Ctarget-feature=+crt-static', ('--remap-path-prefix=' + (Split-Path (Get-Location).Path) + '=.'))
           $env:CARGO_ENCODED_RUSTFLAGS = $f -join [char]0x1f
           cargo build --release
           if ($LASTEXITCODE) { exit 1 }
           Pop-Location
+      - name: Sign BrowserCraftSetup.exe
+        shell: pwsh
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          TRUSTED_SIGNING_ENDPOINT: ${{ secrets.TRUSTED_SIGNING_ENDPOINT }}
+          TRUSTED_SIGNING_ACCOUNT: ${{ secrets.TRUSTED_SIGNING_ACCOUNT }}
+          TRUSTED_SIGNING_PROFILE: ${{ secrets.TRUSTED_SIGNING_PROFILE }}
+          SIGN_PFX_BASE64: ${{ secrets.SIGN_PFX_BASE64 }}
+          SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
+        run: ./tools/sign.ps1 installer/target/release/BrowserCraftSetup.exe
       - name: Package
         shell: pwsh
         run: |

@@ -262,6 +262,10 @@ BrowserCraft 自身发起的连接只有这些：
 
 **代码签名（可选）：** 如果有代码签名证书，`build.bat` 会为 `BrowserCraft.exe` 和 `BrowserCraftSetup.exe` 签名，使 Windows SmartScreen 信任它们。运行前在环境中设置以下之一（切勿写入项目中的文件）：`BROWSERCRAFT_SIGN_THUMBPRINT`（Windows 证书存储中的证书）、`BROWSERCRAFT_SIGN_PFX` + `BROWSERCRAFT_SIGN_PASSWORD`（`.pfx` 文件）或 `BROWSERCRAFT_SIGN_ARGS`（你自己的 `signtool` 参数，例如用于 Azure Trusted Signing）。需要 Windows SDK 中的 `signtool.exe`。不设置时，构建与以前一样不签名。
 
+### 测试
+
+每次 push 都会在 GitHub 上运行 [Tests](.github/workflows/tests.yml)：Windows 和 Linux 上的单元测试、程序在真实 Windows（界面和页面在 WebView2 中加载）及 Linux 上的自检、安装程序更新 Suppa Browser 安装和卸载（`tests/windows/setup-test.ps1`），以及在 Chromium 中测试界面页面（`tests/pages/run.js`）。发布版的代码签名：[docs/SIGNING.md](docs/SIGNING.md)。
+
 ### Linux
 
 Linux 版 BrowserCraft 是同一款浏览器，基于 **GTK + WebKitGTK**（GNOME Web 的引擎）而不是 WebView2。它使用同一个 `scripts` 文件夹，因此工具栏、菜单、设置、主题、布局、已保存标签页、标签页分组、广告拦截、Cookie 弹窗处理、无痕标签页、崩溃恢复和 Update 按钮的工作方式都相同。
@@ -278,7 +282,7 @@ sh install.sh
 
 **自行构建：** `sh linux/build.sh` 会安装缺少的组件（Rust、WebKitGTK 开发文件），然后构建包含 `suppa`、`scripts/` 和 `install.sh` 的 `dist/linux/`。
 
-Linux 版（暂时）没有：Chrome 扩展（WebKitGTK 不支持扩展）、保存密码和填写表单（地址和付款）、备份和书签导入、安装程序（`install.sh` 负责安装，之后 BrowserCraft 会自动更新）、冻结后台标签页（改为在设定时间后卸载）以及界面色调。从 0.14 起，它已经有历史记录、带进度和停止按钮的下载、每个标签页独立音量的播放器、保存视频 / MP3、翻译、HTTPS 提醒、通知、全部五种语言、字体和文字大小，以及来自 GitHub 的更新。在 Wayland 桌面上，BrowserCraft 通过 XWayland 运行，以便精确定位菜单。
+Linux 版（暂时）没有：Chrome 扩展（WebKitGTK 不支持扩展）、Dropbox 同步、备份和书签导入、安装程序（`install.sh` 负责安装，之后 BrowserCraft 会自动更新）、冻结后台标签页（改为在设定时间后卸载）以及界面色调。它已经有历史记录、带进度和停止按钮的下载、每个标签页独立音量的播放器、保存视频 / MP3、在标签页中查看 PDF、Flash、翻译、**密码、地址和银行卡**（登录时保存，用钥匙按钮填写；加密保存，密钥在桌面密钥环 GNOME Keyring / KWallet 中，或在只有你能读取的文件中）、HTTPS 提醒、通知、全部五种语言、字体和文字大小，以及来自 GitHub 的更新。在 Wayland 桌面上，BrowserCraft 通过 XWayland 运行，以便精确定位菜单。
 
 ---
 
@@ -360,6 +364,8 @@ BrowserCraft 由 [Un1que0ff](https://github.com/Un1que0ff) 制作。它基于、
 - [WebKitGTK](https://webkitgtk.org/) (Linux 上的引擎), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) – [yt-dlp](https://github.com/yt-dlp), [FFmpeg](https://ffmpeg.org/) ([FFmpeg-Builds](https://github.com/yt-dlp/FFmpeg-Builds)) – 保存视频 / MP3（首次使用时下载）
+- [aes-gcm](https://github.com/RustCrypto/AEADs) – [RustCrypto](https://github.com/RustCrypto)（MIT / Apache-2.0），[libsecret](https://gitlab.gnome.org/GNOME/libsecret) `secret-tool` – [GNOME](https://www.gnome.org/) – Linux 上的密码
+- [Playwright](https://github.com/microsoft/playwright) – [Microsoft](https://github.com/microsoft)（Apache-2.0）– 页面自动测试
 - [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – Linux 上的 PDF 查看器
 - [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – Ruffle 贡献者 – Flash 内容
 - [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – *解锁 Google 搜索结果* 功能的创意（BrowserCraft 使用自己的代码实现）

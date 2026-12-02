@@ -196,6 +196,10 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
                 }
             }
             LoadEvent::Finished => {
+                // Automated test (--self-test): a page loaded in the engine.
+                if crate::selftest::page_loaded(true, &uri) {
+                    app::later(crate::window::close_window);
+                }
                 app::with(|s| {
                     if let Some(t) = s.tab_mut(id) {
                         t.loading = false;

@@ -62,6 +62,7 @@ mod passwords;
 mod popup;
 mod saved;
 mod scripts;
+mod selftest;
 mod settings;
 mod settings_page;
 mod shortcuts;

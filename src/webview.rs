@@ -536,6 +536,13 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
                 // The cancelled http:// navigation ends too (cancelled): that's
                 // not the https:// try's result.
                 let cancelled = !ok.as_bool() && status == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED;
+                // Automated test (--self-test): a page loaded in the engine.
+                if crate::selftest::active() && !cancelled {
+                    let url = app::with(|s| s.tab(id).map(|t| t.url.clone())).flatten().unwrap_or_default();
+                    if crate::selftest::page_loaded(ok.as_bool(), &url) {
+                        util::post(app::hwnd(), WM_APP_COMMAND, CMD_CLOSE_WINDOW as usize, 0);
+                    }
+                }
                 if let Some(orig) = if cancelled { None } else { app::with(|s| s.tab_mut(id).and_then(|t| t.https_try.take())).flatten() } {
                     if !ok.as_bool() {
                         app::later(move || insecure_warning(id, orig));

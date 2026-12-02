@@ -42,6 +42,13 @@ pub fn run() {
                     new_window = Some(if n.len() == 4 { (n[0], n[1], n[2], n[3]) } else { (100, 100, 1200, 800) });
                 }
                 "--incognito" => incognito = true,
+                // Automated test: open the built-in start page (no network needed).
+                "--self-test" => {
+                    let _ = it.next();
+                    crate::selftest::from_args();
+                    arg_url = Some(crate::newtab::URL.to_string());
+                    restarted = true; // not handed to another running copy
+                }
                 s if !s.starts_with("--") && arg_url.is_none() => arg_url = Some(s.to_string()),
                 _ => {}
             }

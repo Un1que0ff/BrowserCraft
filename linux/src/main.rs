@@ -51,6 +51,8 @@ mod vault;
 mod settings;
 mod settings_page;
 mod scripts;
+#[path = "../../src/selftest.rs"]
+mod selftest;
 mod tabs;
 mod ui;
 mod util;
@@ -89,6 +91,13 @@ fn main() {
         match a.as_str() {
             "--window" => secondary = true,
             "--incognito" => incognito = true,
+            // Automated test: the built-in start page, then close (see selftest.rs).
+            "--self-test" => {
+                let _ = args.next();
+                selftest::from_args();
+                secondary = true; // its own process, no session
+                rest.push(tabs::NEWTAB_URL.to_string());
+            }
             "--restart" => {
                 if let Some(pid) = args.next() {
                     window::wait_for_previous(&pid);
