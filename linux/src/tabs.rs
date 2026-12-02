@@ -46,6 +46,12 @@ pub fn add_scripts(ucm: &UserContentManager, incognito: bool) {
         let mode = app::with(|s| s.settings.cookie_mode.clone()).unwrap_or_default();
         add(&format!("window.__suppaCookieMode = {};\n{}", serde_json::Value::from(mode), crate::scripts::cookie_script()), true, false);
     }
+    // Addresses, cards and passwords in forms (scripts/forms.js): the key button,
+    // and on Linux the sign-in password goes to BrowserCraft to be saved.
+    let (fill, save_pw) = app::with(|s| (s.settings.fill_forms, s.settings.save_passwords)).unwrap_or((true, true));
+    if fill || save_pw {
+        add(&format!("window.__bcLoginPw = {save_pw};\n{}", crate::scripts::read_text("forms.js")), true, false);
+    }
     // Player info and each tab's own volume (every frame: embedded players too).
     add(&crate::scripts::read_text("media.js"), true, true);
     // Flash content through Ruffle (scripts/flash.js): only on pages with Flash, when on.
@@ -351,6 +357,20 @@ fn on_page_message(view: &WebView, id: u32, text: &str) {
         };
         crate::app::post_command(cmd);
         return;
+    }
+    // Forms (scripts/forms.js): key button, sign-ins, sent addresses / cards.
+    let incognito = app::with(|s| s.tab(id).map(|t| t.incognito)).flatten().unwrap_or(false);
+    for (prefix, what) in [("suppa-fill:", 0), ("suppa-login-submit:", 1), ("suppa-form-save:", 2)] {
+        if let Some(json) = text.strip_prefix(prefix) {
+            let v: serde_json::Value = serde_json::from_str(json).unwrap_or_default();
+            let (view, uri) = (view.clone(), uri.clone());
+            app::later(move || match what {
+                0 => crate::vault::on_fill_request(&view, &uri, &v, incognito),
+                1 => crate::vault::on_login_submit(&uri, &v, incognito),
+                _ => crate::vault::on_form_saved(&v, incognito),
+            });
+            return;
+        }
     }
     if text == "suppa-unlock-hello" {
         crate::unlock::on_hello(view, &uri);

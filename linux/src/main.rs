@@ -45,6 +45,7 @@ mod unlock;
 #[path = "../../src/unlock_core.rs"]
 mod unlock_core;
 mod updater;
+mod vault;
 #[path = "../../src/settings.rs"]
 #[allow(dead_code)] // shared with Windows: some parts are Windows-only
 mod settings;

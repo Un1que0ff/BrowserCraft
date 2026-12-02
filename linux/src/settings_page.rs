@@ -11,6 +11,8 @@ pub fn on_message(view: &WebView, json: &str) {
     let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return };
     match v.get("cmd").and_then(|c| c.as_str()).unwrap_or("") {
         "get" => send_state(view),
+        // Settings -> Passwords / Addresses and payments.
+        c @ ("wallet" | "pw") => crate::vault::on_settings_message(view, c, &v),
         "set" => {
             let key = v.get("key").and_then(|k| k.as_str()).unwrap_or("").to_string();
             let value = v.get("value").cloned().unwrap_or(serde_json::Value::Null);
@@ -47,7 +49,26 @@ pub fn on_message(view: &WebView, json: &str) {
                     });
                     return;
                 }
-                "clear_passwords" | "store" | "backup" | "restore" | "import" | "load_unpacked" => {
+                "import_passwords" => {
+                    app::later(import_passwords);
+                    return;
+                }
+                "export_passwords" => {
+                    app::later(export_passwords);
+                    return;
+                }
+                "clear_passwords" => {
+                    app::later(|| {
+                        crate::popup::confirm("Delete all saved passwords?", "This cannot be undone.", "Delete all", "Cancel", |yes| {
+                            if yes {
+                                crate::vault::clear_logins();
+                                broadcast_passwords();
+                            }
+                        })
+                    });
+                    return;
+                }
+                "store" | "backup" | "restore" | "import" | "load_unpacked" => {
                     app::later(move || {
                         crate::popup::message(&format!(
                             "Not in the Linux version yet\n\"{}\" is only available in BrowserCraft for Windows for now.",
@@ -140,6 +161,9 @@ pub fn send_state(view: &WebView) {
             m.insert("notifications".into(), st.notifications.into());
             m.insert("http_warning".into(), st.http_warning.into());
             m.insert("google_unlocked".into(), st.google_unlocked.into());
+            m.insert("fill_forms".into(), st.fill_forms.into());
+            m.insert("offer_save".into(), st.offer_save.into());
+            m.insert("vault_key".into(), crate::vault::key_place().into());
             m.insert("flash".into(), st.flash.into());
             m.insert("auto_update".into(), st.auto_update.into());
             m.insert("download_dir".into(), crate::downloads::folder().display().to_string().into());
@@ -256,7 +280,15 @@ fn set(key: &str, v: &serde_json::Value) {
                 st.auto_cookies = b;
                 scripts_changed = true;
             }
-            "passwords" => st.save_passwords = b,
+            "passwords" => {
+                st.save_passwords = b;
+                scripts_changed = true;
+            }
+            "fill_forms" => {
+                st.fill_forms = b;
+                scripts_changed = true;
+            }
+            "offer_save" => st.offer_save = b,
             "autofill" => st.autofill = b,
             "restore" => st.restore_session = b,
             "saved_bar" => {
@@ -337,4 +369,63 @@ pub fn set_saved_bar(on: bool) {
 fn fonts() -> &'static Vec<String> {
     static F: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
     F.get_or_init(crate::fileicon::fonts)
+}
+
+/// Every open Settings tab gets the new password list.
+fn broadcast_passwords() {
+    let views = app::with(|s| s.tabs.iter().filter(|t| t.url.starts_with(tabs::SETTINGS_URL)).filter_map(|t| t.view.clone()).collect::<Vec<_>>()).unwrap_or_default();
+    for v in &views {
+        crate::vault::on_settings_message(v, "pw", &serde_json::json!({ "op": "list" }));
+    }
+}
+
+fn file_dialog(title: &str, save: bool) -> Option<std::path::PathBuf> {
+    use gtk::prelude::*;
+    let w = app::with(|s| s.window.clone());
+    let action = if save { gtk::FileChooserAction::Save } else { gtk::FileChooserAction::Open };
+    let dlg = gtk::FileChooserNative::new(Some(&crate::i18n::tr(title)), w.as_ref(), action, None, None);
+    let filter = gtk::FileFilter::new();
+    filter.add_pattern("*.csv");
+    filter.set_name(Some("CSV"));
+    dlg.add_filter(filter);
+    if save {
+        dlg.set_current_name("BrowserCraft passwords.csv");
+        dlg.set_do_overwrite_confirmation(true);
+    }
+    (dlg.run() == gtk::ResponseType::Accept).then(|| dlg.filename()).flatten()
+}
+
+/// Settings -> Passwords -> Import: a .csv export of another browser.
+fn import_passwords() {
+    let Some(p) = file_dialog("Import passwords", false) else { return };
+    let text = std::fs::read_to_string(&p).unwrap_or_default();
+    match crate::vault::import_csv(&text) {
+        Ok((added, skipped)) => {
+            crate::popup::message(&format!(
+                "{}\n\n{}",
+                crate::i18n::tr("Passwords imported"),
+                crate::i18n::trf("{} new or changed, {} skipped. You can delete the .csv file now: it holds the passwords as plain text.", &[&added.to_string(), &skipped.to_string()])
+            ));
+            broadcast_passwords();
+        }
+        Err(e) => crate::popup::message(&format!("{}\n\n{}", crate::i18n::tr("Passwords not imported"), crate::i18n::tr(&e))),
+    }
+}
+
+/// Settings -> Passwords -> Export: all of them to a .csv file (plain text).
+fn export_passwords() {
+    let Some(mut p) = file_dialog("Export passwords", true) else { return };
+    if p.extension().is_none() {
+        p.set_extension("csv");
+    }
+    let ok = std::fs::write(&p, crate::vault::export_csv()).is_ok();
+    if ok {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600));
+    }
+    crate::popup::message(&if ok {
+        format!("{}\n\n{}", crate::i18n::tr("Passwords exported"), crate::i18n::tr("The file holds your passwords as plain text: delete it once it is imported."))
+    } else {
+        crate::i18n::tr("The passwords could not be exported")
+    });
 }

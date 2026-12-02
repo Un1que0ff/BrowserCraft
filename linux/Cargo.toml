@@ -18,6 +18,8 @@ webkit2gtk = { version = "2.0", features = ["v2_40"] }
 javascriptcore-rs = "1.1"
 # HTTP headers for BrowserCraft's own pages (already part of WebKitGTK)
 soup3 = "0.5"
+# The password vault (vault.dat): AES-256-GCM, from RustCrypto
+aes-gcm = "0.10"
 
 [profile.release]
 opt-level = "s"
