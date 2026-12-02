@@ -1,5 +1,6 @@
 // BrowserCraft - tests of the interface pages and page scripts in scripts/
-// (the bar, menus, Settings, translator, forms, Google Unlocked, Flash),
+// (the bar, menus, Settings, site permissions, tab search, Reader mode,
+// translator, forms, Google Unlocked, Flash),
 // in Chromium with Playwright. Run:  npm install playwright && npx playwright install chromium
 //                                     node tests/pages/run.js
 // Exits with code 1 when a check fails.
@@ -169,6 +170,62 @@ async function test(name, fn) {
     await p.goto('https://m.test/');
     const v = await p.evaluate(() => { const a = document.getElementById('a'); a.volume = 0.8; window.__suppaVol(0.5); return [a.volume, Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume') ? 1 : 0]; });
     assert.equal(v[0], 0.8); // the page still sees what it set
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('settings: site permissions list, change one, add a site', async () => {
+    const p = await own('settings.html');
+    await p.evaluate(() => { location.hash = '#privacy'; });
+    await p.evaluate(() => __send({ type: 'perms', kinds: ['camera', 'microphone', 'location', 'notifications', 'popups'], sites: [{ site: 'meet.google.com', camera: 'allow', microphone: 'allow' }, { site: 'spam.example', popups: 'block' }] }));
+    await p.waitForTimeout(100);
+    assert.equal(await p.locator('#perm-list .perm-site').count(), 2);
+    const sel = p.locator('#perm-list .perm-site').nth(1).locator('select[data-kind="popups"]');
+    assert.equal(await sel.inputValue(), 'block');
+    await sel.selectOption('allow');
+    let posted = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'perm' && m.op === 'set');
+    assert.deepEqual(posted[0], { cmd: 'perm', op: 'set', site: 'spam.example', kind: 'popups', value: 'allow' });
+    await p.fill('#perm-add', 'https://www.Discord.com/channels/1');
+    await p.click('#perm-add-btn');
+    assert.equal(await p.locator('#perm-list .perm-site b').first().textContent(), 'discord.com');
+    await p.fill('#perm-search', 'meet');
+    assert.equal(await p.locator('#perm-list .perm-site').count(), 1);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('menu: tab search finds tabs, closed tabs and history; Enter picks', async () => {
+    const p = await own('menu.html', { w: 640, h: 520 });
+    await p.evaluate(() => __send({ type: 'show', dark: true, accent: '#5b9dff', radius: 10, colors: {}, items: [
+      { id: 0, l: '', sub: [], ctx: [], x: { kind: 'tabsearch', text: {},
+        tabs: [{ n: 1, t: 'Inbox', u: 'https://mail.example/', cur: true }, { n: 2, t: 'Rust docs', u: 'https://doc.rust-lang.org/' }],
+        closed: [{ n: 3, t: 'Weather today', u: 'https://weather.example/' }],
+        hist: [{ n: 4, t: 'Rust playground', u: 'https://play.rust-lang.org/', time: Date.now() }] } },
+    ] }));
+    await p.waitForTimeout(150);
+    assert.equal(await p.locator('.ts-r').count(), 4);
+    // Without typing, the first tab that is not this one is chosen.
+    assert.equal(await p.locator('.ts-r.sel b').textContent(), 'Rust docs');
+    await p.type('.ts-q', 'rust play');
+    assert.equal(await p.locator('.ts-r').count(), 1);
+    await p.keyboard.press('Enter');
+    const picks = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'pick');
+    assert.deepEqual(picks, [{ cmd: 'pick', id: 4 }]);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('reader mode: article shown, page hidden, closes again', async () => {
+    const p = await page();
+    const para = '<p>' + 'Browsers turn markup into pixels, one careful step after another. '.repeat(6) + '</p>';
+    await p.route('https://news.test/**', (r) => r.fulfill({ contentType: 'text/html', body: '<title>Engines</title><nav>MENU ADS</nav><article><h1>How engines work</h1>' + para.repeat(8) + '</article><footer>footer</footer>' }));
+    await p.goto('https://news.test/a');
+    const js = '(function(){window.__bcReaderOpts={dark:true,bg:"#161616",fg:"#ececec",font:"sans",size:22,text:{}};var module;\n' + read('readability/Readability.js') + '\n' + read('reader.js') + '\n})();';
+    await p.addScriptTag({ content: js });
+    assert.equal(await p.locator('#bc-reader').count(), 1);
+    assert.equal(await p.locator('nav').isVisible(), false);
+    assert.ok((await p.locator('#bc-reader .bcr-body').textContent()).includes('careful step'));
+    assert.equal(await p.evaluate(() => typeof window.Readability), 'undefined');   // nothing left in the page's globals
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('#bc-reader').count(), 0);
+    assert.equal(await p.locator('nav').isVisible(), true);
     assert.deepEqual(p.errors, []);
   });
 

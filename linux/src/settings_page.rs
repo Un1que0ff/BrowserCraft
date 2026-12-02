@@ -13,6 +13,11 @@ pub fn on_message(view: &WebView, json: &str) {
         "get" => send_state(view),
         // Settings -> Passwords / Addresses and payments.
         c @ ("wallet" | "pw") => crate::vault::on_settings_message(view, c, &v),
+        // Site permissions: {cmd:"perm", op:"list"|"set"|"remove"|"clear", site, kind, value}
+        "perm" => {
+            let list = crate::permissions::on_settings(&v);
+            tabs::run_js(view, &format!("window.__suppaRecv && window.__suppaRecv({list})"));
+        }
         "set" => {
             let key = v.get("key").and_then(|k| k.as_str()).unwrap_or("").to_string();
             let value = v.get("value").cloned().unwrap_or(serde_json::Value::Null);
@@ -165,6 +170,8 @@ pub fn send_state(view: &WebView) {
             m.insert("offer_save".into(), st.offer_save.into());
             m.insert("vault_key".into(), crate::vault::key_place().into());
             m.insert("flash".into(), st.flash.into());
+            m.insert("reader_font".into(), st.reader_font.clone().into());
+            m.insert("reader_size".into(), st.reader_size.into());
             m.insert("auto_update".into(), st.auto_update.into());
             m.insert("download_dir".into(), crate::downloads::folder().display().to_string().into());
             m.insert("download_dir_custom".into(), (!st.download_dir.is_empty()).into());
@@ -315,6 +322,8 @@ fn set(key: &str, v: &serde_json::Value) {
                 st.flash = b;
                 scripts_changed = true;
             }
+            "reader_font" => st.reader_font = if text == "sans" { "sans" } else { "serif" }.to_string(),
+            "reader_size" => st.reader_size = settings::clamp_row(n as i32, settings::READER_SIZE),
             "auto_update" => st.auto_update = b,
             "ui_font" => {
                 // A font name only (it goes into the pages' styles).

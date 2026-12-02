@@ -44,6 +44,8 @@ Escrito en Rust sobre Microsoft **WebView2**, el motor Chromium que ya forma par
 - **Más seguro y cómodo**: un aviso antes de sitios sin HTTPS (BrowserCraft prueba primero la dirección segura), notificaciones de sitios web y de descargas terminadas, y la fuente y el tamaño de texto de la interfaz que prefieras.
 - **También para Linux**: el mismo navegador sobre GTK + WebKitGTK con historial, descargas, reproductor, guardar vídeo, traducción y actualización automática ([Linux](#linux)).
 - **PDF y Flash**: los PDF se abren en la propia pestaña (Windows: el visor del motor; Linux: [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0)), y los juegos y animaciones Flash antiguos vuelven a funcionar con [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0).
+- **Permisos de sitios**: la cámara, el micrófono, la ubicación, las notificaciones y las ventanas emergentes se preguntan por sitio y se recuerdan (Permitir / Bloquear); Ajustes → Privacidad → Permisos de sitios los muestra y los cambia. Las videollamadas (Meet, Discord, Zoom) ahora funcionan también en Linux. Las ventanas emergentes que una página abre por sí sola se bloquean hasta que las permitas para ese sitio.
+- **Modo lectura y búsqueda de pestañas**: `F9` convierte un artículo en texto limpio con tu tema y tu fuente (también con Traducir página); `Ctrl+Shift+A` encuentra mientras escribes cualquier pestaña abierta o cerrada hace poco, o una página del historial.
 - **Modificable**: toda la interfaz es HTML/CSS/JS sencillo en una carpeta junto al exe; edítala y pulsa **Update**.
 
 ---
@@ -129,6 +131,7 @@ Privacidad extra integrada: se bloquean anuncios y rastreadores, las peticiones 
 - **Grupos de pestañas**: arrastra una pestaña y **mantenla sobre el centro de otra** → forman un grupo (o la pestaña se une al grupo de la otra). Cada grupo tiene una etiqueta de color: clic para plegar/desplegar, clic derecho para renombrar, cambiar el color, desagrupar o cerrar el grupo. Las pestañas agrupadas se tiñen con el color del grupo. Clic derecho en una pestaña → *Añadir a un grupo nuevo / Quitar del grupo / Desagrupar*. Los grupos se guardan con la sesión.
 - **Ventana nueva**: arrastra una pestaña fuera de la ventana y suéltala: se abre en una ventana nueva (con las mismas sesiones y extensiones).
 - **Incógnito**: `Ctrl+Shift+N`, un perfil privado aparte; no se guarda nada.
+- **Búsqueda de pestañas**: `Ctrl+Shift+A` (≡ → Buscar en pestañas e historial): escribe unas letras para encontrar pestañas abiertas, pestañas cerradas hace poco y páginas del historial; las flechas y Enter (o un clic) cambian a la pestaña o abren la página. Sin escribir, está elegida la pestaña anterior, así que `Ctrl+Shift+A`, `Enter` alterna entre las dos.
 - **Recuperación tras un fallo**: las pestañas abiertas y los grupos se guardan 2 segundos después de cada cambio y siempre vuelven tras un fallo.
 
 ### Pestañas guardadas (marcadores)
@@ -188,6 +191,8 @@ Privacidad extra integrada: se bloquean anuncios y rastreadores, las peticiones 
 - **Notificaciones**: los sitios web pueden pedir mostrar notificaciones (como notificaciones de Windows o del escritorio), y BrowserCraft avisa cuando termina una descarga mientras está en segundo plano. Se desactivan en Ajustes → Privacidad.
 - **Fuente y tamaño de texto** de la barra, los menús, Ajustes y las páginas de BrowserCraft: Ajustes → Aspecto → Texto (cualquier fuente instalada en tu PC).
 - **Desbloquear resultados de Google** (Ajustes → Inicio y búsqueda, desactivado por defecto): en las páginas de resultados de Google, sin «resultados similares» ocultos, sin resultados personalizados y sin cambios silenciosos de la búsqueda, un botón **Web only** (sin AI Overview), y abajo los sitios que Google retiró por reclamaciones de derechos de autor (DMCA), con enlaces a Wayback Machine y archive.ph. La idea viene de [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/); BrowserCraft tiene su propio código.
+- **Modo lectura** (`F9`, ≡ → Modo lectura): el artículo de la página como texto limpio con tu tema, sin menús, anuncios ni barras laterales, con su tiempo de lectura; fuente con o sin serifa y A− / A+ (también en Ajustes → Inicio y búsqueda → Modo lectura). `Esc` o `F9` vuelve a la página. Traducir página también funciona aquí. El artículo lo encuentra [Readability](https://github.com/mozilla/readability) de [Mozilla](https://github.com/mozilla), igual que la Vista de lectura de Firefox.
+- **Permisos de sitios**: cuando un sitio quiere tu cámara, micrófono, ubicación o notificaciones, o abre una ventana emergente por sí solo (no tras un clic), BrowserCraft pregunta: **Permitir** o **Bloquear**, y lo recuerda para ese sitio. **Ajustes → Privacidad → Permisos de sitios** muestra cada sitio con Preguntar / Permitir / Bloquear para cada permiso; puedes añadir un sitio, quitarlo u olvidarlos todos. Las pestañas de incógnito guardan sus respuestas hasta que se cierra BrowserCraft.
 
 ### Historial y descargas
 - **Historial** (`Ctrl+H`, ≡ → Historial): cada página abierta en una pestaña normal, agrupada por días, con búsqueda; elimina páginas sueltas, la última hora o todo. El primer inicio copia el historial que ya tenía el motor. Las pestañas de incógnito nunca se registran.
@@ -234,6 +239,7 @@ Las mismas teclas que en Chrome, Edge y Firefox. `F1` (≡ → Ayuda y comentari
 | `Alt+F`, `Alt+E`, `F10` | Abrir el menú ≡ |
 | `F11` | Pantalla completa |
 | `Ctrl+H` / `Ctrl+J` / `Shift+Esc` | Historial / descargas / administrador de tareas |
+| `Ctrl+Shift+A` / `F9` | Buscar en pestañas abiertas, cerradas e historial / modo lectura |
 | `Ctrl+Shift+M` / `Ctrl+Shift+G` | Reproductor / copiar una contraseña segura nueva |
 | `Ctrl+O` / `Ctrl+U` | Abrir un archivo / código fuente de la página |
 | `Ctrl+Shift+Supr` | Borrar datos de navegación |
@@ -277,9 +283,9 @@ BrowserCraft para Linux es el mismo navegador sobre **GTK + WebKitGTK** (el moto
 sh install.sh
 ```
 
-Se instala solo para tu usuario (sin root): el programa en `~/.local/share/suppa-browser`, un comando `suppa` en `~/.local/bin` y una entrada de menú con el icono. `sh install.sh --uninstall` lo elimina; tus ajustes y pestañas se quedan en `~/.local/share/BrowserCraft`.
+Se instala solo para tu usuario (sin root): el programa en `~/.local/share/browsercraft`, un comando `browsercraft` en `~/.local/bin` y una entrada de menú con el icono. `sh install.sh --uninstall` lo elimina; tus ajustes y pestañas se quedan en `~/.local/share/BrowserCraft`.
 
-**Compílalo tú mismo:** `sh linux/build.sh` instala lo que falte (Rust, los archivos de desarrollo de WebKitGTK) y luego genera `dist/linux/` con `suppa`, `scripts/` e `install.sh`.
+**Compílalo tú mismo:** `sh linux/build.sh` instala lo que falte (Rust, los archivos de desarrollo de WebKitGTK) y luego genera `dist/linux/` con `browsercraft`, `scripts/` e `install.sh`.
 
 Lo que (aún) no tiene la versión para Linux: extensiones de Chrome (WebKitGTK no admite extensiones), la sincronización con Dropbox, copias de seguridad e importación de marcadores, el instalador (`install.sh` lo instala y después BrowserCraft se actualiza solo), la congelación de pestañas en segundo plano (en su lugar se descargan pasado el tiempo fijado) y el tinte de la interfaz. Tiene historial, descargas con progreso y botón de detener, el reproductor con volumen para cada pestaña, guardar vídeo / MP3, PDF en la pestaña, Flash, traducción, **contraseñas, direcciones y tarjetas** (se guardan al iniciar sesión y se rellenan con el botón de llave; cifradas, con la clave en el llavero del escritorio, GNOME Keyring / KWallet, o en un archivo que solo tú puedes leer), el aviso de sitios sin HTTPS, notificaciones, los cinco idiomas, fuente y tamaño de texto y actualizaciones desde GitHub. En escritorios Wayland, BrowserCraft funciona mediante XWayland para poder colocar sus menús con exactitud.
 
@@ -303,6 +309,7 @@ Todo lo que hay en `scripts\` junto a `BrowserCraft.exe` se puede editar:
 | `unlocked.js` | desbloquear resultados de Google (desactivado por defecto) |
 | `flash.js` | contenido Flash con Ruffle |
 | `pdf.html`, `pdfjs\` | el visor de PDF en Linux (PDF.js de Mozilla) |
+| `reader.js`, `readability\` | el modo lectura (Readability de Mozilla encuentra el artículo) |
 | `webstore.js` | el ayudante «Add to BrowserCraft» de la Chrome Web Store |
 | `newtab.html` | la página de inicio opcional de BrowserCraft (búsqueda y sitios más visitados) |
 | `history.html`, `downloads.html` | las páginas de historial y descargas |
@@ -366,6 +373,7 @@ BrowserCraft lo hace [Un1que0ff](https://github.com/Un1que0ff). Se basa en estos
 - [aes-gcm](https://github.com/RustCrypto/AEADs) – [RustCrypto](https://github.com/RustCrypto) (MIT / Apache-2.0), [libsecret](https://gitlab.gnome.org/GNOME/libsecret) `secret-tool` – [GNOME](https://www.gnome.org/) – contraseñas en Linux
 - [Playwright](https://github.com/microsoft/playwright) – [Microsoft](https://github.com/microsoft) (Apache-2.0) – las pruebas automáticas de páginas
 - [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – el visor de PDF en Linux
+- [Readability](https://github.com/mozilla/readability) – [Mozilla](https://github.com/mozilla) (Apache-2.0) – modo lectura
 - [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – colaboradores de Ruffle – contenido Flash
 - [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – la idea de *Desbloquear resultados de Google* (BrowserCraft tiene su propio código)
 - [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – servicios que usan Traducir y el desbloqueo de resultados de Google

@@ -33,7 +33,11 @@ mod menu;
 mod notify;
 mod pages;
 mod pdf;
+#[path = "../../src/permissions.rs"]
+mod permissions;
 mod popup;
+#[path = "../../src/reader.rs"]
+mod reader;
 mod saved;
 mod savemedia;
 mod sqlite;
@@ -54,6 +58,8 @@ mod scripts;
 #[path = "../../src/selftest.rs"]
 mod selftest;
 mod tabs;
+#[path = "../../src/tabsearch.rs"]
+mod tabsearch;
 mod ui;
 mod util;
 mod window;

@@ -44,6 +44,8 @@
 - **更安全、更顺手**——打开没有 HTTPS 的网站前会提醒（BrowserCraft 会先尝试安全地址），网站通知和下载完成通知，以及可自选的界面字体和文字大小。
 - **也支持 Linux**——基于 GTK + WebKitGTK 的同一款浏览器，带历史记录、下载、播放器、保存视频、翻译和自动更新（[Linux](#linux)）。
 - **PDF 和 Flash**——PDF 直接在标签页中打开（Windows：引擎自带的查看器；Linux：[PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0)），旧的 Flash 游戏和动画借助 [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) 重新可以播放。
+- **网站权限**——摄像头、麦克风、位置、通知和弹出窗口按网站询问并记住（允许 / 阻止）；设置 → 隐私 → 网站权限 可查看和更改。视频通话（Meet、Discord、Zoom）现在在 Linux 上也能用。页面自行打开的弹出窗口会被阻止，直到你允许该网站。
+- **阅读模式和标签页搜索**——`F9` 把文章变成符合你主题和字体的干净文本（也可配合翻译页面）；`Ctrl+Shift+A` 在你输入时找到任何打开的标签页、最近关闭的标签页或历史记录中的页面。
 - **可随意修改**——整个界面都是 exe 旁文件夹里的普通 HTML/CSS/JS；修改后按 **Update** 即可。
 
 ---
@@ -129,6 +131,7 @@ BrowserCraft 自身发起的连接只有这些：
 - **标签页分组**：拖动一个标签页并**停在另一个标签页的中间**→ 它们组成一个分组（或加入那个标签页的分组）。每个分组有一个彩色标签：点击折叠/展开，右键可重命名、更改颜色、取消分组或关闭分组。分组中的标签页带有分组颜色。右键单击标签页 → *添加到新组 / 从组中移除 / 取消分组*。分组随会话一起保存。
 - **新窗口**：把标签页拖出窗口后松开——它会在新窗口中打开（登录状态和扩展相同）。
 - **无痕**：`Ctrl+Shift+N`——独立的私密配置文件；不保存任何内容。
+- **标签页搜索**：`Ctrl+Shift+A`（≡ → 搜索标签页和历史记录）——输入几个字母即可找到打开的标签页、最近关闭的标签页和历史记录中的页面；方向键和 Enter（或单击）切换到该标签页或打开页面。不输入时已选中上一个标签页，因此 `Ctrl+Shift+A`、`Enter` 可来回切换。
 - **崩溃恢复**：每次更改 2 秒后保存打开的标签页和分组，崩溃后总能恢复。
 
 ### 已保存标签页（书签）
@@ -188,6 +191,8 @@ BrowserCraft 自身发起的连接只有这些：
 - **通知**：网站可以请求显示通知（以 Windows 或桌面通知的形式），BrowserCraft 在后台时也会在下载完成时通知你。可在 设置 → 隐私 中关闭。
 - **字体和文字大小**：工具栏、菜单、设置和 BrowserCraft 页面的字体与文字大小，在 设置 → 外观 → 文字 中设置（可选电脑上已安装的任意字体）。
 - **解锁 Google 搜索结果**（设置 → 启动和搜索，默认关闭）：在 Google 结果页上不隐藏“相似结果”、不个性化结果、不悄悄改写搜索词，提供 **Web only** 按钮（无 AI 概览），并在底部列出 Google 因版权（DMCA）投诉而删除的网站，附 Wayback Machine 和 archive.ph 链接。创意来自 [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/)；BrowserCraft 使用自己的代码实现。
+- **阅读模式**（`F9`，≡ → 阅读模式）：以你的主题将页面文章显示为干净的文本，没有菜单、广告和侧栏，并显示阅读时间；可选衬线或无衬线字体及 A− / A+（也在 设置 → 启动和搜索 → 阅读模式）。`Esc` 或 `F9` 返回页面。翻译页面在这里同样可用。文章由 [Mozilla](https://github.com/mozilla) 的 [Readability](https://github.com/mozilla/readability) 找出，与 Firefox 的阅读视图相同。
+- **网站权限**：当网站想使用你的摄像头、麦克风、位置或通知，或自行（非点击后）打开弹出窗口时，BrowserCraft 会询问——**允许** 或 **阻止**，并为该网站记住。**设置 → 隐私 → 网站权限** 列出每个网站及每项权限的 询问 / 允许 / 阻止，可添加网站、删除网站或全部忘记。无痕标签页的回答保留到 BrowserCraft 关闭。
 
 ### 历史记录和下载
 - **历史记录**（`Ctrl+H`，≡ → 历史记录）：在普通标签页中打开过的每个页面，按天分组，可搜索；可删除单个页面、最近一小时或全部。首次启动时会复制引擎已有的历史记录。无痕标签页从不记录。
@@ -234,6 +239,7 @@ BrowserCraft 自身发起的连接只有这些：
 | `Alt+F`、`Alt+E`、`F10` | 打开 ≡ 菜单 |
 | `F11` | 全屏 |
 | `Ctrl+H` / `Ctrl+J` / `Shift+Esc` | 历史记录 / 下载 / 任务管理器 |
+| `Ctrl+Shift+A` / `F9` | 搜索打开和关闭的标签页及历史记录 / 阅读模式 |
 | `Ctrl+Shift+M` / `Ctrl+Shift+G` | 播放器 / 复制一个新的强密码 |
 | `Ctrl+O` / `Ctrl+U` | 打开文件 / 页面源代码 |
 | `Ctrl+Shift+Delete` | 清除浏览数据 |
@@ -277,9 +283,9 @@ Linux 版 BrowserCraft 是同一款浏览器，基于 **GTK + WebKitGTK**（GNOM
 sh install.sh
 ```
 
-它只为你的用户安装（无需 root）：程序在 `~/.local/share/suppa-browser`，`suppa` 命令在 `~/.local/bin`，并添加带图标的菜单项。`sh install.sh --uninstall` 可将其移除；你的设置和标签页保留在 `~/.local/share/BrowserCraft`。
+它只为你的用户安装（无需 root）：程序在 `~/.local/share/browsercraft`，`browsercraft` 命令在 `~/.local/bin`，并添加带图标的菜单项。`sh install.sh --uninstall` 可将其移除；你的设置和标签页保留在 `~/.local/share/BrowserCraft`。
 
-**自行构建：** `sh linux/build.sh` 会安装缺少的组件（Rust、WebKitGTK 开发文件），然后构建包含 `suppa`、`scripts/` 和 `install.sh` 的 `dist/linux/`。
+**自行构建：** `sh linux/build.sh` 会安装缺少的组件（Rust、WebKitGTK 开发文件），然后构建包含 `browsercraft`、`scripts/` 和 `install.sh` 的 `dist/linux/`。
 
 Linux 版（暂时）没有：Chrome 扩展（WebKitGTK 不支持扩展）、Dropbox 同步、备份和书签导入、安装程序（`install.sh` 负责安装，之后 BrowserCraft 会自动更新）、冻结后台标签页（改为在设定时间后卸载）以及界面色调。它已经有历史记录、带进度和停止按钮的下载、每个标签页独立音量的播放器、保存视频 / MP3、在标签页中查看 PDF、Flash、翻译、**密码、地址和银行卡**（登录时保存，用钥匙按钮填写；加密保存，密钥在桌面密钥环 GNOME Keyring / KWallet 中，或在只有你能读取的文件中）、HTTPS 提醒、通知、全部五种语言、字体和文字大小，以及来自 GitHub 的更新。在 Wayland 桌面上，BrowserCraft 通过 XWayland 运行，以便精确定位菜单。
 
@@ -303,6 +309,7 @@ Linux 版（暂时）没有：Chrome 扩展（WebKitGTK 不支持扩展）、Dro
 | `unlocked.js` | 解锁 Google 搜索结果（默认关闭） |
 | `flash.js` | 通过 Ruffle 播放 Flash 内容 |
 | `pdf.html`、`pdfjs\` | Linux 上的 PDF 查看器（Mozilla 的 PDF.js） |
+| `reader.js`、`readability\` | 阅读模式（由 Mozilla 的 Readability 找出文章） |
 | `webstore.js` | Chrome 网上应用店的“Add to BrowserCraft”助手 |
 | `newtab.html` | 可选的 BrowserCraft 起始页（搜索和最常访问的网站） |
 | `history.html`、`downloads.html` | 历史记录和下载页面 |
@@ -366,6 +373,7 @@ BrowserCraft 由 [Un1que0ff](https://github.com/Un1que0ff) 制作。它基于、
 - [aes-gcm](https://github.com/RustCrypto/AEADs) – [RustCrypto](https://github.com/RustCrypto)（MIT / Apache-2.0），[libsecret](https://gitlab.gnome.org/GNOME/libsecret) `secret-tool` – [GNOME](https://www.gnome.org/) – Linux 上的密码
 - [Playwright](https://github.com/microsoft/playwright) – [Microsoft](https://github.com/microsoft)（Apache-2.0）– 页面自动测试
 - [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – Linux 上的 PDF 查看器
+- [Readability](https://github.com/mozilla/readability) – [Mozilla](https://github.com/mozilla) (Apache-2.0) – 阅读模式
 - [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – Ruffle 贡献者 – Flash 内容
 - [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – *解锁 Google 搜索结果* 功能的创意（BrowserCraft 使用自己的代码实现）
 - [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – 翻译和解锁 Google 搜索结果所用的服务

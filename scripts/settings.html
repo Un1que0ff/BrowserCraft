@@ -49,6 +49,16 @@
     #nav-list button { height: 30px; }
     main { padding: 18px 14px 40px; }
   }
+  /* Site permissions */
+  .perm-site { padding: 10px 0; border-top: 1px solid var(--border); }
+  .perm-head { display: flex; align-items: center; gap: 10px; }
+  .perm-head b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .perm-kinds { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+  .perm-kinds label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9.5pt; }
+  .perm-kinds select { height: 26px; padding: 0 6px; font-size: 9.5pt; }
+  .perm-kinds select:focus { padding: 0 5px; }
+  .perm-kinds select.allow { color: var(--accent); }
+  .perm-kinds select.block { color: #d9534f; }
   /* Password manager */
   .pw-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); min-height: 48px; }
   .pw-site { flex: 1 1 40%; min-width: 0; }
@@ -241,6 +251,20 @@
       </div>
     </section>
     <section>
+      <h2>Reader mode</h2>
+      <div class="row">
+        <div class="label">Font<small>≡ -> Reader mode or F9 shows the article of a page as clean text in your theme. The A− / A+ and font buttons there change these too</small><small class="notr"><a href="https://github.com/mozilla/readability" target="_blank" style="color:var(--accent)">Readability</a> by <a href="https://www.mozilla.org/" target="_blank" style="color:var(--accent)">Mozilla</a> (Apache-2.0) finds the article</small></div>
+        <div class="seg" id="reader_font" style="flex-wrap:nowrap">
+          <button data-v="serif">Serif</button>
+          <button data-v="sans">Sans</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="label">Text size</div>
+        <select id="reader_size"></select>
+      </div>
+    </section>
+    <section>
       <h2>Default browser</h2>
       <div class="row">
         <div class="label" id="default-label">Default browser<small id="default-note"></small></div>
@@ -377,6 +401,22 @@
       <div class="row">
         <div class="label">Notifications<small>Websites can ask to send notifications, and BrowserCraft tells you when a download is finished while it is in the background</small></div>
         <label class="sw"><input type="checkbox" id="notifications"><span></span></label>
+      </div>
+    </section>
+    <section>
+      <h2>Site permissions</h2>
+      <div class="row">
+        <div class="label">Camera, microphone, location, notifications and pop-ups<small>A site asks the first time it wants one, and your answer is remembered for that site. Change or remove the answers here. Incognito tabs keep their answers only until BrowserCraft closes</small></div>
+      </div>
+      <div class="row" style="border-top:none">
+        <input type="text" id="perm-search" placeholder="Search sites" spellcheck="false" style="flex:1">
+        <input type="text" id="perm-add" placeholder="Add a site, e.g. meet.google.com" spellcheck="false" style="flex:1">
+        <button id="perm-add-btn">Add</button>
+      </div>
+      <div id="perm-list"></div>
+      <div class="row">
+        <div class="label">Forget all site permissions<small>Every site asks again</small></div>
+        <button class="danger" id="perm-clear">Forget all</button>
       </div>
     </section>
     <section>
@@ -996,6 +1036,8 @@ function render() {
   document.querySelectorAll('#on-accent button').forEach((b) => b.classList.toggle('primary', b.dataset.v === (S.on_accent || 'auto')));
   for (const k of SWITCHES) $(k).checked = !!S[k];
   $('cookie_mode').querySelectorAll('button').forEach((b) => b.classList.toggle('primary', b.dataset.v === (S.cookie_mode || 'necessary')));
+  $('reader_font').querySelectorAll('button').forEach((b) => b.classList.toggle('primary', b.dataset.v === (S.reader_font || 'serif')));
+  if (S.reader_size) $('reader_size').value = String(S.reader_size);
   $('cookie-mode-row').style.opacity = S.cookies ? '' : '.5';
   renderLook();
   setRadius(S.radius, false);
@@ -1272,6 +1314,7 @@ function showPage(id) {
   if (history.replaceState) history.replaceState(null, '', '#' + id.slice(2));
   window.scrollTo(0, 0);
   if (id === 'p-passwords') pwRequest('list');
+  if (id === 'p-privacy') post({ cmd: 'perm', op: 'list' });
   if (id === 'p-passwords' || id === 'p-wallet') post({ cmd: 'wallet', op: 'list' });
 }
 showPage(location.hash ? 'p-' + location.hash.slice(1) : (localStorage.getItem('settings-page') || PAGES[0].id));
@@ -1345,11 +1388,89 @@ $('pw-undo').addEventListener('click', () => pwRequest('undo'));
 // Back from an import, export or "Delete all" dialog: fresh list.
 window.addEventListener('focus', () => { if (page === 'p-passwords') pwRequest('list'); });
 
+// ---- Site permissions ----
+let PERM = null;
+const permExtra = [];   // sites added here that have no answers yet
+const PERM_NAMES = { camera: 'Camera', microphone: 'Microphone', location: 'Location', notifications: 'Notifications', popups: 'Pop-ups' };
+const permPost = (op, extra) => post(Object.assign({ cmd: 'perm', op }, extra || {}));
+function renderPerm() {
+  const box = $('perm-list');
+  box.textContent = '';
+  if (!PERM) return;
+  const q = $('perm-search').value.trim().toLowerCase();
+  const sites = PERM.sites.slice();
+  for (const x of permExtra) if (!sites.some((s) => s.site === x)) sites.unshift({ site: x });
+  const shown = sites.filter((s) => !q || s.site.includes(q));
+  $('perm-clear').disabled = !PERM.sites.length;
+  if (!shown.length) {
+    const e = document.createElement('div');
+    e.className = 'pw-empty';
+    e.textContent = q ? 'Nothing found.' : 'No site has asked yet.';
+    box.appendChild(e);
+    return;
+  }
+  for (const it of shown) {
+    const row = document.createElement('div');
+    row.className = 'perm-site';
+    const head = document.createElement('div');
+    head.className = 'perm-head';
+    const b = document.createElement('b');
+    b.className = 'notr';
+    b.textContent = it.site;
+    const del = document.createElement('button');
+    del.className = 'reset';
+    del.textContent = 'Remove';
+    del.title = 'Forget this site\'s answers';
+    del.onclick = () => {
+      const i = permExtra.indexOf(it.site);
+      if (i >= 0) permExtra.splice(i, 1);
+      permPost('remove', { site: it.site });
+    };
+    head.append(b, del);
+    const kinds = document.createElement('div');
+    kinds.className = 'perm-kinds';
+    for (const k of PERM.kinds) {
+      const l = document.createElement('label');
+      const name = document.createElement('span');
+      name.textContent = PERM_NAMES[k] || k;
+      const sel = document.createElement('select');
+      sel.dataset.kind = k;
+      for (const [v, t] of [['ask', 'Ask'], ['allow', 'Allow'], ['block', 'Block']]) {
+        const o = document.createElement('option');
+        o.value = v;
+        o.textContent = t;
+        sel.appendChild(o);
+      }
+      sel.value = it[k] || 'ask';
+      sel.className = sel.value;
+      sel.onchange = () => permPost('set', { site: it.site, kind: k, value: sel.value });
+      l.append(name, sel);
+      kinds.appendChild(l);
+    }
+    row.append(head, kinds);
+    box.appendChild(row);
+  }
+}
+$('perm-search').addEventListener('input', renderPerm);
+function permAdd() {
+  let v = $('perm-add').value.trim().toLowerCase();
+  v = v.replace(/^[a-z]+:\/\//, '').split(/[\/?#:]/)[0].replace(/^www\./, '');
+  if (!/^[a-z0-9.-]+$/.test(v) || !v.includes('.') && v !== 'localhost') { toast('Type a site name, like example.com'); return; }
+  if (!permExtra.includes(v)) permExtra.push(v);
+  $('perm-add').value = '';
+  $('perm-search').value = '';
+  renderPerm();
+}
+$('perm-add-btn').addEventListener('click', permAdd);
+$('perm-add').addEventListener('keydown', (e) => { if (e.key === 'Enter') permAdd(); });
+$('perm-clear').addEventListener('click', () => { permExtra.length = 0; permPost('clear'); });
+
 window.chrome.webview.addEventListener('message', (e) => {
   const m = e.data;
   if (!m) return;
   if (m.type === 'settings') { S = m; render(); if (S.platform === 'linux') showPage(page); }
   else if (m.type === 'pw_list') { PW = m; renderPw(); }
+  else if (m.type === 'perms') { PERM = m; renderPerm(); }
   else if (m.type === 'pw_reveal') {
     if (m.password != null) pwShown[m.realm + '\n' + m.user] = m.password;
     else toast('Could not read the password');
@@ -1368,6 +1489,14 @@ for (const k of SWITCHES) {
   $(k).addEventListener('change', () => set(k, $(k).checked));
 }
 $('cookie_mode').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => set('cookie_mode', b.dataset.v)));
+$('reader_font').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => set('reader_font', b.dataset.v)));
+for (let px = 14; px <= 32; px += 1) {
+  const o = document.createElement('option');
+  o.value = String(px);
+  o.textContent = px + ' px';
+  $('reader_size').appendChild(o);
+}
+$('reader_size').addEventListener('change', () => set('reader_size', +$('reader_size').value));
 
 // ---- Addresses and payments, BrowserCraft's passwords, generator, Dropbox ----
 let W = null;

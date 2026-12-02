@@ -56,6 +56,13 @@ pub fn on_message(wv: &ICoreWebView2, json: &str) {
         }
         // Addresses, cards, PayPal, BrowserCraft's passwords, generator, Dropbox sync.
         "wallet" => crate::vault::on_settings_message(wv, &v),
+        // Site permissions: {cmd:"perm", op:"list"|"set"|"remove"|"clear", site, kind, value}
+        "perm" => {
+            let list = crate::permissions::on_settings(&v);
+            unsafe {
+                let _ = wv.PostWebMessageAsJson(&HSTRING::from(list.to_string()));
+            }
+        }
         // Password manager: {cmd:"pw", op, realm, user}
         "pw" => {
             let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
@@ -178,6 +185,8 @@ pub fn send_state(wv: &ICoreWebView2) {
             m.insert("http_warning".into(), st.http_warning.into());
             m.insert("google_unlocked".into(), st.google_unlocked.into());
             m.insert("flash".into(), st.flash.into());
+            m.insert("reader_font".into(), st.reader_font.clone().into());
+            m.insert("reader_size".into(), st.reader_size.into());
             m.insert("download_dir".into(), crate::downloads::folder().display().to_string().into());
             m.insert("download_dir_custom".into(), (!st.download_dir.is_empty()).into());
             m.insert("lang".into(), crate::i18n::resolve(&st.language).into());
@@ -338,6 +347,8 @@ fn set(key: &str, v: &serde_json::Value) {
             "http_warning" => st.http_warning = b,
             "google_unlocked" => st.google_unlocked = b,
             "flash" => st.flash = b,
+            "reader_font" => st.reader_font = if text == "sans" { "sans" } else { "serif" }.to_string(),
+            "reader_size" => st.reader_size = settings::clamp_row(n as i32, settings::READER_SIZE),
             "ui_font" => {
                 st.ui_font = text.chars().filter(|c| !"\"\\;{}<>".contains(*c)).take(80).collect();
                 theme_changed = true;
