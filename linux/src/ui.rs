@@ -203,6 +203,8 @@ fn on_message(json: &str) {
         "navigate" => tabs::navigate_active(&s_str("text")),
         "activate" => tabs::activate(num("index") as usize),
         "close" => tabs::close_tab(num("index") as usize),
+        // Middle-click on Back / Forward.
+        "history_tab" => tabs::open_history_entry(if num("dir") < 0.0 { -1 } else { 1 }),
         "run" => {
             if let Some(cmd) = command_for(&s_str("name")) {
                 crate::window::command(cmd);

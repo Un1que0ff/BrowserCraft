@@ -836,3 +836,16 @@ fn context_menu(id: u32, view: &WebView, menu: &webkit2gtk::ContextMenu, hit: &w
     }
     let _ = id;
 }
+
+/// Middle-click on Back / Forward: the previous / next page of this tab opens
+/// in a new tab right next to it, in the background (like Chrome).
+pub fn open_history_entry(dir: i32) {
+    let r = app::with(|s| s.active_tab().and_then(|t| Some((t.view.clone()?, t.incognito, s.active)))).flatten();
+    let Some((view, inc, at)) = r else { return };
+    let Some(list) = view.back_forward_list() else { return };
+    let item = if dir < 0 { list.back_item() } else { list.forward_item() };
+    let Some(url) = item.and_then(|i| i.uri()).map(|u| u.to_string()).filter(|u| !u.is_empty() && u != "about:blank") else { return };
+    if let Some(i) = add_tab(Some(url), false, inc) {
+        move_tab(i, (at + 1).min(i));
+    }
+}

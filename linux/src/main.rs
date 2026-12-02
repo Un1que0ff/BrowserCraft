@@ -58,7 +58,7 @@ use gtk::prelude::*;
 mod wk {
     pub use javascriptcore::ValueExt as _;
     pub use webkit2gtk::{
-        ContextMenuExt as _, CookieManagerExt as _, DownloadExt as _, HitTestResultExt as _,
+        BackForwardListExt as _, BackForwardListItemExt as _, ContextMenuExt as _, CookieManagerExt as _, DownloadExt as _, HitTestResultExt as _,
         NotificationExt as _, PermissionRequestExt as _, URIResponseExt as _, NavigationPolicyDecisionExt as _, PolicyDecisionExt as _,
         PrintOperationExt as _, ResponsePolicyDecisionExt as _, SecurityManagerExt as _, SettingsExt as _,
         URIRequestExt as _, URISchemeRequestExt as _, UserContentManagerExt as _, WebContextExt as _,

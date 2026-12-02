@@ -501,6 +501,11 @@ fn on_message(json: &str) {
             let i = num("index") as usize;
             util::post(hwnd, WM_APP_CLOSE_TAB_INDEX, i, 0);
         }
+        // Middle-click on Back / Forward.
+        "history_tab" => {
+            let dir = if num("dir") < 0.0 { -1 } else { 1 };
+            crate::tabs::open_history_entry(dir);
+        }
         "run" => {
             if let Some(cmd) = command_for(&s_str("name")) {
                 util::post(hwnd, WM_APP_COMMAND, cmd as usize, 0);

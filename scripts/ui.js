@@ -1089,6 +1089,11 @@ const run = (name) => post({ cmd: 'run', name });
 $('newtab').onclick = () => run('new_tab');
 $('back').onclick = () => run('back');
 $('fwd').onclick = () => run('forward');
+// Middle-click: the previous / next page in a new tab next to this one (like Chrome).
+for (const [id, dir] of [['back', -1], ['fwd', 1]]) {
+  $(id).addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+  $(id).addEventListener('auxclick', (e) => { if (e.button === 1) post({ cmd: 'history_tab', dir }); });
+}
 $('reload').onclick = () => run('reload');
 $('home').onclick = () => run('home');
 $('star').onclick = () => post({ cmd: 'star' });

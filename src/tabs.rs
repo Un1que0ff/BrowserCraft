@@ -568,3 +568,47 @@ pub fn open_settings_at(page: &str) {
         }
     }
 }
+
+/// Middle-click on Back / Forward: the previous / next page of this tab opens
+/// in a new tab right next to it, in the background (like Chrome). The engine
+/// tells the tab's exact history (Page.getNavigationHistory).
+pub fn open_history_entry(dir: i32) {
+    let Some(Some((wv, inc))) = app::with(|s| s.active_tab().and_then(|t| Some((t.webview.clone()?, t.incognito)))) else { return };
+    unsafe {
+        let _ = wv.CallDevToolsProtocolMethod(
+            windows::core::w!("Page.getNavigationHistory"),
+            windows::core::w!("{}"),
+            &webview2_com::CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |res, json| {
+                if res.is_ok() {
+                    if let Some(url) = history_entry(&json, dir) {
+                        app::later(move || {
+                            open(Some(url), false, inc);
+                        });
+                    }
+                }
+                Ok(())
+            })),
+        );
+    }
+}
+
+/// The address `dir` steps from the current one in a Page.getNavigationHistory answer.
+fn history_entry(json: &str, dir: i32) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(json).ok()?;
+    let i = usize::try_from(v["currentIndex"].as_i64()? + dir as i64).ok()?;
+    let url = v["entries"].get(i)?["url"].as_str()?;
+    (!url.is_empty() && url != "about:blank").then(|| url.to_string())
+}
+
+#[cfg(test)]
+mod history_tests {
+    #[test]
+    fn entries() {
+        let j = r#"{"currentIndex":1,"entries":[{"id":1,"url":"https://a.com/"},{"id":2,"url":"https://b.com/"},{"id":3,"url":"https://c.com/"}]}"#;
+        assert_eq!(super::history_entry(j, -1).as_deref(), Some("https://a.com/"));
+        assert_eq!(super::history_entry(j, 1).as_deref(), Some("https://c.com/"));
+        let first = r#"{"currentIndex":0,"entries":[{"id":1,"url":"https://a.com/"}]}"#;
+        assert_eq!(super::history_entry(first, -1), None);
+        assert_eq!(super::history_entry(first, 1), None);
+    }
+}

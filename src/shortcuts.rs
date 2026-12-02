@@ -73,7 +73,7 @@ pub fn map(vk: u32, ctrl: bool, shift: bool, alt: bool) -> Option<u16> {
 }
 
 /// For ≡ -> Help -> Keyboard shortcuts: (keys, what they do).
-pub const SHORTCUTS: [(&str, &str); 40] = [
+pub const SHORTCUTS: [(&str, &str); 41] = [
     ("Ctrl+T / Ctrl+N", "New tab"),
     ("Ctrl+Shift+N", "New incognito tab"),
     ("Ctrl+W / Ctrl+F4", "Close tab"),
@@ -112,6 +112,7 @@ pub const SHORTCUTS: [(&str, &str); 40] = [
     ("F1", "This list"),
     ("Middle click on a tab", "Close it"),
     ("Middle / Ctrl+click a link", "Open in a background tab"),
+    ("Middle-click Back / Forward", "The previous / next page in a new tab"),
     ("Double-click the tab row", "Maximize / restore the window"),
     ("Drag a tab out of the window", "Open it in a new window"),
 ];

@@ -145,7 +145,7 @@ pub fn show_main() {
 /// ≡ -> Help -> Keyboard shortcuts (F1).
 pub fn show_shortcuts() {
     use crate::i18n::tr;
-    const KEYS: [(&str, &str); 34] = [
+    const KEYS: [(&str, &str); 35] = [
         ("Ctrl+T / Ctrl+N", "New tab"),
         ("Ctrl+Shift+N", "New incognito tab"),
         ("Ctrl+W / Ctrl+F4", "Close tab"),
@@ -179,6 +179,7 @@ pub fn show_shortcuts() {
         ("F1", "This list"),
         ("Middle click on a tab", "Close it"),
         ("Middle / Ctrl+click a link", "Open in a background tab"),
+        ("Middle-click Back / Forward", "The previous / next page in a new tab"),
         ("Drag a tab out of the window", "Open it in a new window"),
     ];
     let mut items = vec![Item::heading(tr("Keyboard shortcuts"))];
