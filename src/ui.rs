@@ -459,10 +459,6 @@ fn on_message(json: &str) {
     match v.get("cmd").and_then(|c| c.as_str()).unwrap_or("") {
         "ready" => {
             app::with(|s| s.ui.ready = true);
-            crate::selftest::bar_ready();
-            if crate::selftest::finish_if_ready() {
-                util::post(hwnd, WM_APP_COMMAND, CMD_CLOSE_WINDOW as usize, 0);
-            }
             if !DEFAULT_ASKED.with(|a| a.get()) {
                 util::log(&format!("startup: bar ready at {} ms", util::since_start_ms()));
             }

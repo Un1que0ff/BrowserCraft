@@ -183,10 +183,6 @@ fn on_message(json: &str) {
     let num = |k: &str| v.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0);
     match v.get("cmd").and_then(|c| c.as_str()).unwrap_or("") {
         "ready" => {
-            crate::selftest::bar_ready();
-            if crate::selftest::finish_if_ready() {
-                app::later(crate::window::close_window);
-            }
             let first = app::with(|s| !std::mem::replace(&mut s.bar_ready, true)).unwrap_or(false);
             if first {
                 util::log(&format!("startup: bar ready at {} ms", util::since_start_ms()));

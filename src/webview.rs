@@ -536,13 +536,6 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
                 // The cancelled http:// navigation ends too (cancelled): that's
                 // not the https:// try's result.
                 let cancelled = !ok.as_bool() && status == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED;
-                // Automated test (--self-test): a page loaded in the engine.
-                if crate::selftest::active() && !cancelled {
-                    let url = app::with(|s| s.tab(id).map(|t| t.url.clone())).flatten().unwrap_or_default();
-                    if crate::selftest::page_loaded(ok.as_bool(), &url) {
-                        util::post(app::hwnd(), WM_APP_COMMAND, CMD_CLOSE_WINDOW as usize, 0);
-                    }
-                }
                 if let Some(orig) = if cancelled { None } else { app::with(|s| s.tab_mut(id).and_then(|t| t.https_try.take())).flatten() } {
                     if !ok.as_bool() {
                         app::later(move || insecure_warning(id, orig));
@@ -578,14 +571,6 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
             &NewWindowRequestedEventHandler::create(Box::new(move |_, args| {
                 let Some(args) = args else { return Ok(()) };
                 let uri = get_str(|p| args.Uri(p));
-                // A pop-up the page opens by itself (not after a click): only
-                // for sites allowed to (Settings -> Privacy -> Site permissions).
-                let mut by_user = BOOL(1);
-                let _ = args.IsUserInitiated(&mut by_user);
-                if !by_user.as_bool() && !popup_allowed(id, &uri) {
-                    let _ = args.SetHandled(true);
-                    return Ok(());
-                }
                 let deferral = args.GetDeferral()?;
                 let background = GetAsyncKeyState(VK_CONTROL.0 as i32) < 0 || GetAsyncKeyState(VK_MBUTTON.0 as i32) < 0;
                 let incognito = app::with(|s| s.tab(id).map(|t| t.incognito)).flatten().unwrap_or(false);
@@ -829,12 +814,15 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
             );
         }
 
-        // Camera, microphone, location, notifications: asked per site and
-        // remembered (permissions.rs; Settings -> Privacy -> Site permissions).
+        // Websites' notifications -> Windows notifications (Settings -> Privacy).
         let _ = wv.add_PermissionRequested(
             &PermissionRequestedEventHandler::create(Box::new(move |_, args| {
                 let Some(args) = args else { return Ok(()) };
-                on_permission(id, args);
+                let mut kind = COREWEBVIEW2_PERMISSION_KIND::default();
+                let _ = args.PermissionKind(&mut kind);
+                if kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS && !crate::notify::enabled() {
+                    let _ = args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY);
+                }
                 Ok(())
             })),
             &mut token,
@@ -1064,15 +1052,6 @@ fn page_message(id: u32, sender: &ICoreWebView2, url: &str, msg: &str) -> bool {
         crate::translate::on_message(id, json);
         return true;
     }
-    // Reader mode font / size changed (scripts\reader.js).
-    if let Some(json) = msg.strip_prefix("suppa-reader:") {
-        app::with(|s| {
-            if crate::reader::on_message(&mut s.settings, json) {
-                crate::settings::save(&s.settings);
-            }
-        });
-        return true;
-    }
     // Unlock Google search results (scripts\unlocked.js).
     if msg == "suppa-unlock-hello" {
         crate::unlock::on_hello(sender, url);
@@ -1274,152 +1253,4 @@ fn insecure_warning(id: u32, url: String) {
             tabs::close_tab(idx);
         }
     });
-}
-
-// ---- site permissions ------------------------------------------------------------------
-
-struct PermAsk {
-    site: String,
-    kind: &'static str,
-    incognito: bool,
-    args: ICoreWebView2PermissionRequestedEventArgs,
-    deferral: ICoreWebView2Deferral,
-}
-
-thread_local! {
-    /// Requests waiting for an answer; camera and microphone asked together come
-    /// as two requests and get one question.
-    /// The site asked about pop-ups right now (more pop-ups meanwhile are just blocked).
-    static POPUP_ASKING: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
-    static PERM_QUEUE: std::cell::RefCell<Vec<PermAsk>> = const { std::cell::RefCell::new(Vec::new()) };
-}
-
-fn tab_incognito(id: u32) -> bool {
-    app::with(|s| s.tab(id).map(|t| t.incognito)).flatten().unwrap_or(false)
-}
-
-fn on_permission(id: u32, args: ICoreWebView2PermissionRequestedEventArgs) {
-    unsafe {
-        let mut kind = COREWEBVIEW2_PERMISSION_KIND::default();
-        let _ = args.PermissionKind(&mut kind);
-        let name = match kind {
-            COREWEBVIEW2_PERMISSION_KIND_CAMERA => "camera",
-            COREWEBVIEW2_PERMISSION_KIND_MICROPHONE => "microphone",
-            COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION => "location",
-            COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS => "notifications",
-            _ => return, // the engine's own question (clipboard, MIDI...)
-        };
-        if name == "notifications" && !crate::notify::enabled() {
-            let _ = args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY);
-            return;
-        }
-        // BrowserCraft keeps the answers, not the engine's profile.
-        if let Ok(a3) = args.cast::<ICoreWebView2PermissionRequestedEventArgs3>() {
-            let _ = a3.SetSavesInProfile(false);
-        }
-        let uri = get_str(|p| args.Uri(p));
-        let site = crate::permissions::site_of(&uri);
-        let incognito = tab_incognito(id);
-        if site.is_empty() {
-            let _ = args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY);
-            return;
-        }
-        match crate::permissions::get(&site, name, incognito) {
-            Some(true) => {
-                let _ = args.SetState(COREWEBVIEW2_PERMISSION_STATE_ALLOW);
-            }
-            Some(false) => {
-                let _ = args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY);
-            }
-            None => {
-                let Ok(deferral) = args.GetDeferral() else { return };
-                let first = PERM_QUEUE.with(|q| {
-                    let mut q = q.borrow_mut();
-                    q.push(PermAsk { site, kind: name, incognito, args, deferral });
-                    q.len() == 1
-                });
-                if first {
-                    app::later(ask_next_permission);
-                }
-            }
-        }
-    }
-}
-
-/// Asks about the first site in the queue (all its waiting requests at once).
-fn ask_next_permission() {
-    let batch: Vec<PermAsk> = PERM_QUEUE.with(|q| {
-        let mut q = q.borrow_mut();
-        let Some(first) = q.first() else { return Vec::new() };
-        let (site, inc) = (first.site.clone(), first.incognito);
-        let (now, rest): (Vec<PermAsk>, Vec<PermAsk>) = q.drain(..).partition(|a| a.site == site && a.incognito == inc);
-        *q = rest;
-        now
-    });
-    let Some(first) = batch.first() else { return };
-    let (site, incognito) = (first.site.clone(), first.incognito);
-    let mut kinds: Vec<&'static str> = Vec::new();
-    for a in &batch {
-        if !kinds.contains(&a.kind) {
-            kinds.push(a.kind);
-        }
-    }
-    let finish = move |batch: Vec<PermAsk>, answer: Option<bool>| {
-        for a in &batch {
-            if let Some(ans) = answer {
-                crate::permissions::set(&a.site, a.kind, Some(ans), a.incognito);
-            }
-            let state = if answer == Some(true) { COREWEBVIEW2_PERMISSION_STATE_ALLOW } else { COREWEBVIEW2_PERMISSION_STATE_DENY };
-            unsafe {
-                let _ = a.args.SetState(state);
-                let _ = a.deferral.Complete();
-            }
-        }
-        if PERM_QUEUE.with(|q| !q.borrow().is_empty()) {
-            app::later(ask_next_permission);
-        }
-    };
-    // Answered meanwhile (another tab of the same site)?
-    if let Some(a) = crate::permissions::get_all(&site, &kinds, incognito) {
-        finish(batch, Some(a));
-        return;
-    }
-    let text = crate::i18n::trf(crate::permissions::ask_text(&kinds), &[&site]);
-    popup::ask_permission(crate::permissions::ask_title(&kinds), &text, move |a| finish(batch, a));
-}
-
-/// A page opened a pop-up by itself: allowed for sites given "Pop-ups"; else
-/// blocked, and the first time the site is asked (Allow opens it in a new tab).
-fn popup_allowed(id: u32, target: &str) -> bool {
-    let page = app::with(|s| s.tab(id).map(|t| t.url.clone())).flatten().unwrap_or_default();
-    let site = crate::permissions::site_of(&page);
-    let incognito = tab_incognito(id);
-    if let Some(a) = crate::permissions::get(&site, "popups", incognito) {
-        return a;
-    }
-    if site.is_empty() || !util::is_web_url(&page) {
-        return false;
-    }
-    if POPUP_ASKING.with(|a| a.borrow().as_deref() == Some(site.as_str())) {
-        return false; // already asking this site
-    }
-    POPUP_ASKING.with(|a| *a.borrow_mut() = Some(site.clone()));
-    let target = target.to_string();
-    app::later(move || {
-        let text = crate::i18n::trf(crate::permissions::ask_text(&["popups"]), &[&site]);
-        popup::ask_permission(crate::permissions::ask_title(&["popups"]), &text, move |a| {
-            POPUP_ASKING.with(|x| *x.borrow_mut() = None);
-            if let Some(a) = a {
-                crate::permissions::set(&site, "popups", Some(a), incognito);
-            }
-            if a == Some(true) && util::is_web_url(&target) {
-                if incognito {
-                    tabs::new_incognito_url(target);
-                } else {
-                    tabs::new_tab(Some(target), true);
-                }
-            }
-        });
-    });
-    false
 }

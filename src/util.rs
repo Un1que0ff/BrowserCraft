@@ -20,11 +20,6 @@ pub fn take_pwstr(p: PWSTR) -> String {
 pub fn data_dir() -> PathBuf {
     static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
-        // Tests (CI): a separate, throwaway profile.
-        if let Some(d) = std::env::var_os("BROWSERCRAFT_DATA_DIR").map(PathBuf::from).filter(|d| d.is_absolute()) {
-            let _ = std::fs::create_dir_all(&d);
-            return d;
-        }
         let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
         let dir = migrate_old_dir(&base.join("SuppaBrowser"), &base.join("BrowserCraft"));
         let _ = std::fs::create_dir_all(&dir);

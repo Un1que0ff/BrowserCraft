@@ -33,11 +33,7 @@ mod menu;
 mod notify;
 mod pages;
 mod pdf;
-#[path = "../../src/permissions.rs"]
-mod permissions;
 mod popup;
-#[path = "../../src/reader.rs"]
-mod reader;
 mod saved;
 mod savemedia;
 mod sqlite;
@@ -49,17 +45,12 @@ mod unlock;
 #[path = "../../src/unlock_core.rs"]
 mod unlock_core;
 mod updater;
-mod vault;
 #[path = "../../src/settings.rs"]
 #[allow(dead_code)] // shared with Windows: some parts are Windows-only
 mod settings;
 mod settings_page;
 mod scripts;
-#[path = "../../src/selftest.rs"]
-mod selftest;
 mod tabs;
-#[path = "../../src/tabsearch.rs"]
-mod tabsearch;
 mod ui;
 mod util;
 mod window;
@@ -97,13 +88,6 @@ fn main() {
         match a.as_str() {
             "--window" => secondary = true,
             "--incognito" => incognito = true,
-            // Automated test: the built-in start page, then close (see selftest.rs).
-            "--self-test" => {
-                let _ = args.next();
-                selftest::from_args();
-                secondary = true; // its own process, no session
-                rest.push(tabs::NEWTAB_URL.to_string());
-            }
             "--restart" => {
                 if let Some(pid) = args.next() {
                     window::wait_for_previous(&pid);

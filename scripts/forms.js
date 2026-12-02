@@ -11,14 +11,7 @@
   if (window.__suppaForms) return;
   window.__suppaForms = true;
   if (!/^https?:$/.test(location.protocol) || /(^|\.)(browsercraft|suppa)\.[a-z]+$/.test(location.hostname)) return;
-  // To BrowserCraft: WebView2 (Windows) or WebKitGTK (Linux).
-  const send = (kind, obj) => {
-    try {
-      const m = kind + ':' + JSON.stringify(obj);
-      if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(m);
-      else window.webkit.messageHandlers.suppa.postMessage(m);
-    } catch (e) {}
-  };
+  const send = (kind, obj) => { try { window.chrome.webview.postMessage(kind + ':' + JSON.stringify(obj)); } catch (e) {} };
 
   // ---- what is this field? ----------------------------------------------------
   const AC = {
@@ -279,14 +272,7 @@
     const pws = passwordsIn(sc);
     if (pws.length && pws.some((p) => p.value)) {
       const u = userField(sc);
-      const msg = { user: u ? u.value.trim() : '' };
-      // Linux: the engine has no password store, so BrowserCraft saves it
-      // (it puts window.__bcLoginPw = true in front of this file there).
-      if (window.__bcLoginPw) {
-        const p = pws.find((x) => x.value && fieldOf(x) === 'new-password') || pws.find((x) => x.value);
-        msg.password = p ? p.value : '';
-      }
-      send('suppa-login-submit', msg);
+      send('suppa-login-submit', { user: u ? u.value.trim() : '' });
     }
     if (out.card || out.address) { lastSent = Date.now(); send('suppa-form-save', out); }
   }
