@@ -72,6 +72,11 @@ fn register() -> bool {
     ok &= set_str(&format!(r"Software\Classes\{PROG_ID}"), Some("URL Protocol"), "");
     ok &= set_str(&format!(r"Software\Classes\{PROG_ID}\DefaultIcon"), None, &icon);
     ok &= set_str(&format!(r"Software\Classes\{PROG_ID}\shell\open\command"), None, &open);
+    // Name and icon in Windows' "How do you want to open this?" list.
+    ok &= set_str(&format!(r"Software\Classes\{PROG_ID}\Application"), Some("ApplicationName"), "BrowserCraft");
+    ok &= set_str(&format!(r"Software\Classes\{PROG_ID}\Application"), Some("ApplicationIcon"), &icon);
+    ok &= set_str(&format!(r"Software\Classes\{PROG_ID}\Application"), Some("ApplicationDescription"), "Tiny, fast, private web browser");
+    ok &= set_str(&format!(r"Software\Classes\{PROG_ID}\Application"), Some("ApplicationCompany"), "Un1que0ff");
     ok &= set_str(APP_KEY, None, "BrowserCraft");
     ok &= set_str(&format!(r"{APP_KEY}\DefaultIcon"), None, &icon);
     ok &= set_str(&format!(r"{APP_KEY}\shell\open\command"), None, &format!("\"{exe}\""));
@@ -90,6 +95,24 @@ fn register() -> bool {
         SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None);
     }
     ok
+}
+
+/// On start: BrowserCraft is offered as a browser in Windows ("How do you want
+/// to open this?", Default apps), like other browsers do when installed. Only
+/// written when missing or pointing to another copy (a moved or updated
+/// BrowserCraft); it does not change your default browser.
+pub fn ensure_registered() {
+    let exe = scripts::exe_path().display().to_string();
+    let want = format!("\"{exe}\" \"%1\"");
+    let have = get_str(&format!(r"Software\Classes\{PROG_ID}\shell\open\command"), "");
+    let listed = get_str(r"Software\RegisteredApplications", "BrowserCraft").is_some();
+    let named = get_str(&format!(r"Software\Classes\{PROG_ID}\Application"), "ApplicationName").is_some();
+    if have.as_deref() == Some(want.as_str()) && listed && named {
+        return;
+    }
+    if register() {
+        util::log("registered as a browser with Windows (offered in \"Open with\" and Default apps)");
+    }
 }
 
 /// Registers BrowserCraft and opens Windows' Default apps page.

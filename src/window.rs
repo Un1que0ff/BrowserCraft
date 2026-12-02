@@ -96,6 +96,8 @@ pub fn run() {
             crate::updater::note_version();
             // Was Suppa Browser (the old name) the registered browser? Now BrowserCraft.
             crate::default_browser::migrate_old_registration();
+            // Offered as a browser in Windows ("Open with", Default apps).
+            crate::default_browser::ensure_registered();
         }
         scripts::ensure_defaults();
         START_SIGNATURE.with(|s| s.set(scripts::signature()));
