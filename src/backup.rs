@@ -1,4 +1,4 @@
-// Backup and restore of everything personal in Suppa:
+// Backup and restore of everything personal in BrowserCraft:
 //   settings.ini (theme, accent, bar sizes, window, ...), saved.json (saved
 //   tabs), session.txt (open tabs), your scripts folder, unpacked extensions,
 //   and the browser profile files with saved passwords, form autofill and
@@ -177,7 +177,7 @@ pub fn backup() {
         let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
         format!("{y:04}-{m:02}-{d:02}")
     };
-    let Some(out) = util::save_dialog("Save Suppa backup", &format!("Suppa backup {date}.zip"), "Zip archive", "*.zip") else {
+    let Some(out) = util::save_dialog("Save BrowserCraft backup", &format!("BrowserCraft backup {date}.zip"), "Zip archive", "*.zip") else {
         return;
     };
     // Make sure everything current is on disk first.
@@ -219,7 +219,7 @@ fn write_backup(out: PathBuf, cookies: Option<String>) {
     }
     let _ = std::fs::write(
         stage.join(MARKER),
-        format!("Suppa Browser backup\ndata_dir={}\nfiles={files}\n", data.display()),
+        format!("BrowserCraft backup\ndata_dir={}\nfiles={files}\n", data.display()),
     );
     let _ = std::fs::remove_file(&out);
     let result = run_tar(&[
@@ -243,10 +243,10 @@ fn write_backup(out: PathBuf, cookies: Option<String>) {
     }
 }
 
-/// ≡ -> Restore: pick a backup .zip; it is applied when Suppa restarts.
+/// ≡ -> Restore: pick a backup .zip; it is applied when BrowserCraft restarts.
 pub fn restore() {
     let hwnd = app::hwnd();
-    let Some(zip) = util::open_dialog("Restore Suppa backup", "Zip archive", "*.zip") else { return };
+    let Some(zip) = util::open_dialog("Restore BrowserCraft backup", "Zip archive", "*.zip") else { return };
     let dir = restore_dir();
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::create_dir_all(&dir);
@@ -257,7 +257,7 @@ pub fn restore() {
     }
     if !dir.join(MARKER).exists() {
         let _ = std::fs::remove_dir_all(&dir);
-        util::info(hwnd, "That file is not a Suppa backup");
+        util::info(hwnd, "That file is not a BrowserCraft backup");
         return;
     }
     // Cancel = the unpacked files stay unused in "restore" without a marker... so
@@ -266,7 +266,7 @@ pub fn restore() {
     let _ = std::fs::remove_file(dir.join(MARKER));
     crate::popup::confirm(
         "Restore this backup?",
-        "Your current settings, saved tabs, open tabs, passwords and scripts are replaced. Suppa restarts to do this.",
+        "Your current settings, saved tabs, open tabs, passwords and scripts are replaced. BrowserCraft restarts to do this.",
         "Restore and restart",
         "Cancel",
         move || {
@@ -337,7 +337,7 @@ pub fn apply_pending() {
     util::log(&format!("backup restored ({n} files)"));
 }
 
-/// The engine of the previous Suppa may still hold a file for a moment.
+/// The engine of the previous BrowserCraft may still hold a file for a moment.
 fn copy_retry(src: &Path, dest: &Path) -> bool {
     for _ in 0..25 {
         if std::fs::copy(src, dest).is_ok() {

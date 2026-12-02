@@ -5,10 +5,10 @@
 //    straight into the Downloads folder.
 //  * Streaming sites (YouTube, Vimeo, SoundCloud, ... - their players play
 //    pieces, not one file) and every MP3 go through yt-dlp + FFmpeg, two free
-//    programs. Suppa asks once before downloading them (from GitHub)
+//    programs. BrowserCraft asks once before downloading them (from GitHub)
 //    into its data folder (tools/), and keeps yt-dlp up to date.
 // The files land in your Downloads folder; a notice tells when they are done.
-// Linux: yt-dlp from GitHub into Suppa's data folder; FFmpeg from the system
+// Linux: yt-dlp from GitHub into BrowserCraft's data folder; FFmpeg from the system
 // when it has one (else a copy from GitHub too).
 use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
@@ -44,7 +44,7 @@ fn ytdlp() -> PathBuf {
 fn ffmpeg() -> PathBuf {
     tools().join("ffmpeg")
 }
-/// FFmpeg from the system (most distributions have it) or Suppa's own copy.
+/// FFmpeg from the system (most distributions have it) or BrowserCraft's own copy.
 fn have_ffmpeg() -> bool {
     ffmpeg().exists() || in_path("ffmpeg")
 }
@@ -138,7 +138,7 @@ pub fn save(page: String, src: String, audio: bool) {
     // Streams: the page address (yt-dlp finds the video); a direct file: its address.
     let target = if is_direct(&src) { src } else { page };
     if !target.starts_with("http") {
-        crate::popup::message("This video cannot be saved\n\nIt has no web address Suppa can download from.");
+        crate::popup::message("This video cannot be saved\n\nIt has no web address BrowserCraft can download from.");
         return;
     }
     let title = format!("{}{}", page_title(&target), if audio { " (MP3)" } else { "" });
@@ -166,7 +166,7 @@ pub fn save(page: String, src: String, audio: bool) {
     }
     crate::popup::confirm(
         "Download the video tools?",
-        "To save videos from streaming sites and to make MP3s, Suppa uses two free programs, yt-dlp and FFmpeg (about 110 MB, from GitHub). They are kept in Suppa's data folder and only run when you save something.",
+        "To save videos from streaming sites and to make MP3s, BrowserCraft uses two free programs, yt-dlp and FFmpeg (about 110 MB, from GitHub). They are kept in BrowserCraft's data folder and only run when you save something.",
         "Download and save",
         "Cancel",
         move |yes| {

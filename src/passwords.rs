@@ -12,7 +12,7 @@
 //   * Edge also keeps a row in logins_edge_extended with the same id.
 // The engine keeps that file locked while it runs, so the passwords are
 // encrypted right away (no plain text is written anywhere), kept in
-// passwords-import.json, and put in when Suppa starts again, before the engine
+// passwords-import.json, and put in when BrowserCraft starts again, before the engine
 // opens the file. SQLite is the copy that ships with Windows (winsqlite3.dll).
 use std::path::{Path, PathBuf};
 
@@ -138,11 +138,11 @@ fn i_get(r: &[String], i: usize) -> String {
 /// The engine's password key from "Local State".
 fn engine_key() -> Result<Vec<u8>, String> {
     let text = std::fs::read_to_string(profile_dir().join("Local State"))
-        .map_err(|_| "Suppa's password store is not set up yet. Open any website once, then try again.".to_string())?;
+        .map_err(|_| "BrowserCraft's password store is not set up yet. Open any website once, then try again.".to_string())?;
     let json: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("Local State: {e}"))?;
     let b64 = json["os_crypt"]["encrypted_key"].as_str().ok_or("The engine has no password key yet. Open any website once, then try again.")?;
     let raw = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|e| format!("password key: {e}"))?;
-    let blob = raw.strip_prefix(b"DPAPI").ok_or("The engine uses a password key format Suppa does not know.")?;
+    let blob = raw.strip_prefix(b"DPAPI").ok_or("The engine uses a password key format BrowserCraft does not know.")?;
     unsafe {
         let input = CRYPT_INTEGER_BLOB { cbData: blob.len() as u32, pbData: blob.as_ptr() as *mut u8 };
         let mut output = CRYPT_INTEGER_BLOB::default();
@@ -215,7 +215,7 @@ fn encrypt_password(key: &[u8], password: &str) -> Result<Vec<u8>, String> {
     Ok(v)
 }
 
-// ---- step 1 (while Suppa runs): read the file, encrypt, schedule ------------------------
+// ---- step 1 (while BrowserCraft runs): read the file, encrypt, schedule ------------------------
 
 /// ≡ -> Backup and import -> Import passwords from a file.
 pub fn import_file() {
@@ -224,7 +224,7 @@ pub fn import_file() {
     }
 }
 
-/// `Suppa.exe --import-passwords <file.csv>`: the same import, file already chosen
+/// `BrowserCraft.exe --import-passwords <file.csv>`: the same import, file already chosen
 /// (the questions are still asked).
 pub fn import_from_args() {
     let args: Vec<String> = std::env::args().collect();
@@ -284,7 +284,7 @@ fn import_path(file: PathBuf) {
     crate::popup::confirm(
         &format!("Import {n} passwords?"),
         &format!(
-            "They are added to Suppa's saved passwords{skipped_note}; passwords you already have for the same site and user name are updated. Suppa restarts to do this and reopens your tabs."
+            "They are added to BrowserCraft's saved passwords{skipped_note}; passwords you already have for the same site and user name are updated. BrowserCraft restarts to do this and reopens your tabs."
         ),
         "Import and restart",
         "Cancel",
@@ -294,11 +294,11 @@ fn import_path(file: PathBuf) {
                 return;
             }
             // The export holds every password as plain text: offer to delete it.
-            // Either way Suppa then restarts and the import runs.
+            // Either way BrowserCraft then restarts and the import runs.
             let f = file.clone();
             crate::popup::confirm_choice(
                 "Delete the exported file?",
-                &format!("{}\nholds your passwords as plain text. Suppa has what it needs; delete the file now?", f.display()),
+                &format!("{}\nholds your passwords as plain text. BrowserCraft has what it needs; delete the file now?", f.display()),
                 "Delete it",
                 "Keep it",
                 move |delete| {
@@ -372,7 +372,7 @@ fn win_time(unix_ms: u64) -> i64 {
 
 fn write_logins(db: &Path, json: &str) -> Result<(usize, usize), String> {
     if !db.exists() {
-        return Err("Suppa's password store does not exist yet; the import runs on the next start.".into());
+        return Err("BrowserCraft's password store does not exist yet; the import runs on the next start.".into());
     }
     let v: serde_json::Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
     let items = v["items"].as_array().cloned().unwrap_or_default();
@@ -452,7 +452,7 @@ fn write_logins(db: &Path, json: &str) -> Result<(usize, usize), String> {
 //
 // The engine keeps its store locked while it runs, so the list is read from a
 // copy of the file (it only holds the encrypted values), and deleting is
-// scheduled like an import: done when Suppa starts again.
+// scheduled like an import: done when BrowserCraft starts again.
 
 const DELETE: &str = "passwords-delete.json";
 
@@ -490,7 +490,7 @@ pub fn read_store() -> Result<Vec<Saved>, String> {
         return Ok(Vec::new());
     }
     let tmp = util::data_dir().join("login-data-read.tmp");
-    std::fs::copy(&db, &tmp).map_err(|e| format!("Could not read Suppa's password store: {e}"))?;
+    std::fs::copy(&db, &tmp).map_err(|e| format!("Could not read BrowserCraft's password store: {e}"))?;
     let result = (|| {
         let key = engine_key()?;
         let conn = Sqlite::load()?.open(&tmp)?;
@@ -549,9 +549,9 @@ pub fn copy(realm: &str, user: &str) -> bool {
     find(realm, user).is_some_and(|p| util::set_clipboard(&p))
 }
 
-/// Deletes one password the next time Suppa starts.
+/// Deletes one password the next time BrowserCraft starts.
 pub fn delete(realm: &str, user: &str) {
-    // Also gone from Suppa's vault (and from the other PCs through Dropbox).
+    // Also gone from BrowserCraft's vault (and from the other PCs through Dropbox).
     if let Some(o) = origin_of(realm) {
         if crate::vault::with(|v| v.list("logins").iter().any(|x| crate::vault::s(x, "id") == crate::vault::login_id(&o, user) && !crate::vault::deleted(x))) {
             crate::vault::forget_login(&o, user);
@@ -616,9 +616,9 @@ fn delete_logins(db: &Path, list: &[(String, String)]) -> Result<usize, String> 
 }
 
 /// Settings -> Passwords -> Export: every saved password to a .csv file
-/// (Chrome's format, which Firefox, Chrome, Edge, Brave and Suppa can import).
+/// (Chrome's format, which Firefox, Chrome, Edge, Brave and BrowserCraft can import).
 pub fn export_file() {
-    crate::auth::require("Suppa wants to export your saved passwords", |ok| {
+    crate::auth::require("BrowserCraft wants to export your saved passwords", |ok| {
         if ok {
             export_confirmed();
         }
@@ -645,7 +645,7 @@ fn export_confirmed() {
         "Export...",
         "Cancel",
         move || {
-            let Some(path) = util::save_dialog("Export passwords", "Suppa Passwords.csv", "Password file (.csv)", "*.csv") else { return };
+            let Some(path) = util::save_dialog("Export passwords", "BrowserCraft Passwords.csv", "Password file (.csv)", "*.csv") else { return };
             let q = |s: &str| format!("\"{}\"", s.replace('"', "\"\""));
             let mut csv = String::from("name,url,username,password,note\r\n");
             for s in &list {

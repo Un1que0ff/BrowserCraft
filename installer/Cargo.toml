@@ -1,12 +1,12 @@
 [package]
-name = "suppa-setup"
+name = "browsercraft-setup"
 version = "1.0.0"
 edition = "2024"
 build = "build.rs"
-description = "Installer for Suppa Browser"
+description = "Installer for BrowserCraft"
 
 [[bin]]
-name = "SuppaSetup"
+name = "BrowserCraftSetup"
 path = "src/main.rs"
 
 [dependencies.windows]

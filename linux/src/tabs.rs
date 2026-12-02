@@ -9,16 +9,17 @@ use webkit2gtk::{
 use crate::app::{self, Tab};
 use crate::{adblock, settings, ui, util};
 
-pub const SETTINGS_URL: &str = "suppa://settings/";
-pub const NEWTAB_URL: &str = "suppa://newtab/";
+pub const SETTINGS_URL: &str = "browsercraft://settings/";
+pub const NEWTAB_URL: &str = "browsercraft://newtab/";
 
 pub fn is_newtab(url: &str) -> bool {
     url.is_empty() || url.starts_with(NEWTAB_URL) || url == "about:blank"
 }
 
-/// URL Suppa shows for a tab: Windows-style names of Suppa's own pages are
-/// mapped to the suppa:// pages.
+/// URL BrowserCraft shows for a tab: Windows-style names of BrowserCraft's own pages are
+/// mapped to the browsercraft:// pages.
 fn fix_url(url: &str) -> String {
+    let url = &settings::legacy_url(url);
     let base = app::with(|s| s.settings.search_base()).unwrap_or(settings::SEARCH_ENGINES[0].1);
     let u = util::normalize_input(url, base);
     if u.is_empty() { NEWTAB_URL.to_string() } else { u }
@@ -26,7 +27,7 @@ fn fix_url(url: &str) -> String {
 
 // ---- WebKit views -------------------------------------------------------------------
 
-/// Scripts every page gets: the chrome.webview bridge (for Suppa's own pages),
+/// Scripts every page gets: the chrome.webview bridge (for BrowserCraft's own pages),
 /// cookie-banner clicker, ad-block helper and your user scripts.
 pub fn add_scripts(ucm: &UserContentManager, incognito: bool) {
     use webkit2gtk::{UserContentInjectedFrames, UserScript, UserScriptInjectionTime};
@@ -47,6 +48,8 @@ pub fn add_scripts(ucm: &UserContentManager, incognito: bool) {
     }
     // Player info and each tab's own volume (every frame: embedded players too).
     add(&crate::scripts::read_text("media.js"), true, true);
+    // Unlock Google search results: acts on Google's result pages only, when on.
+    add(&crate::scripts::read_text("unlocked.js"), false, true);
     let _ = incognito; // private tabs run your user scripts too, like on Windows
     for code in crate::scripts::user_scripts() {
         add(&code, false, false);
@@ -306,7 +309,7 @@ pub fn run_js(view: &WebView, js: &str) {
     view.evaluate_javascript(js, None, None, None::<&gtk::gio::Cancellable>, |_| {});
 }
 
-/// Messages from pages: Suppa's settings page, favicons, ad-block class lists.
+/// Messages from pages: BrowserCraft's settings page, favicons, ad-block class lists.
 fn on_page_message(view: &WebView, id: u32, text: &str) {
     let uri = view.uri().map(|u| u.to_string()).unwrap_or_default();
     if uri.starts_with(SETTINGS_URL) {
@@ -330,6 +333,14 @@ fn on_page_message(view: &WebView, id: u32, text: &str) {
             _ => return,
         };
         crate::app::post_command(cmd);
+        return;
+    }
+    if text == "suppa-unlock-hello" {
+        crate::unlock::on_hello(view, &uri);
+        return;
+    }
+    if let Some(json) = text.strip_prefix("suppa-unlock:") {
+        crate::unlock::on_notices(id, &uri, json);
         return;
     }
     if let Some(json) = text.strip_prefix("suppa-translate:") {
@@ -547,7 +558,7 @@ pub fn move_tab(from: usize, to: usize) {
     crate::window::save_session_soon();
 }
 
-/// Dragged a tab out of the window: it opens in a new Suppa window.
+/// Dragged a tab out of the window: it opens in a new BrowserCraft window.
 pub fn detach(idx: usize) {
     let r = app::with(|s| (s.tabs.len() > 1).then(|| s.tabs.get(idx).map(|t| (t.url.clone(), t.incognito))).flatten());
     let Some(Some((url, inc))) = r else { return };
@@ -662,7 +673,7 @@ pub fn unload_all_background() {
     ui::request_sync();
 }
 
-/// Opens one of Suppa's own pages (History, Downloads): an open one is reused.
+/// Opens one of BrowserCraft's own pages (History, Downloads): an open one is reused.
 pub fn open_internal(url: &str) {
     let open = app::with(|s| s.tabs.iter().position(|t| t.url.starts_with(url))).flatten();
     match open {

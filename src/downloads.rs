@@ -1,8 +1,8 @@
-// Downloads: Suppa's own list instead of the engine's download box.
+// Downloads: BrowserCraft's own list instead of the engine's download box.
 //   * a popup next to the ≡ button opens when a download starts (and from the
 //     download button that appears there), with progress, Open, Show in folder,
 //     Pause / Resume, Cancel
-//   * the Downloads page (suppa.downloads, Ctrl+J) lists every download
+//   * the Downloads page (browsercraft.downloads, Ctrl+J) lists every download
 // The list is kept in downloads.json (downloads from incognito tabs are not).
 use std::cell::RefCell;
 use std::time::Instant;
@@ -33,7 +33,7 @@ struct Dl {
     op: Option<ICoreWebView2DownloadOperation>,
     /// Polls without the file growing (finishes downloads of unknown size).
     stalled: u32,
-    /// Made by Suppa itself (Save video / MP3, the video tools), not by a page:
+    /// Made by BrowserCraft itself (Save video / MP3, the video tools), not by a page:
     /// progress comes from `external_update`, Cancel stops it there.
     ext: bool,
     /// For ext downloads: "video" or "mp3" (Download again), the name to show
@@ -85,7 +85,7 @@ fn load(s: &mut Store) {
             path: x["path"].as_str().unwrap_or("").into(),
             total: x["total"].as_i64().unwrap_or(0),
             got: x["got"].as_i64().unwrap_or(0),
-            // Downloads that were still running when Suppa closed did not finish.
+            // Downloads that were still running when BrowserCraft closed did not finish.
             state: if st == "active" || st == "paused" { "failed".into() } else { st.into() },
             t: x["t"].as_i64().unwrap_or(0),
             incognito: false,
@@ -276,7 +276,7 @@ pub fn on_starting(args: &ICoreWebView2DownloadStartingEventArgs, incognito: boo
         );
         start_polling();        util::log("download started");
         changed(true);
-        // Show the list next to the ≡ button (only if Suppa is in front).
+        // Show the list next to the ≡ button (only if BrowserCraft is in front).
         if !popup::is_open() && is_foreground() {
             crate::ui::post(serde_json::json!({ "type": "dl_open" }).to_string());
         }
@@ -336,7 +336,7 @@ fn read_op(id: u64, op: &ICoreWebView2DownloadOperation) -> bool {
     }
 }
 
-/// A download finished while Suppa is not in front: a Windows notification.
+/// A download finished while BrowserCraft is not in front: a Windows notification.
 fn finished_notice(name: &str) {
     if crate::notify::in_front() {
         return;
@@ -431,7 +431,7 @@ pub fn notify() {
     if with(|s| s.popup_open) && popup::is_open() {
         popup::refresh(popup_items());
     }
-    crate::pages::broadcast("suppa.downloads", &list_json());
+    crate::pages::broadcast("browsercraft.downloads", &list_json());
 }
 
 /// The download button next to ≡: shown once there is something this session.
@@ -491,7 +491,7 @@ fn popup_items() -> Vec<Item> {
             // Click: open a finished file, pause / resume a running one. Right-click: all actions.
             let click = match d.state.as_str() {
                 "done" => a(A_OPEN),
-                // Suppa's own downloads can't pause: a click shows the folder.
+                // BrowserCraft's own downloads can't pause: a click shows the folder.
                 "active" if d.ext => FOLDER,
                 "active" => a(A_PAUSE),
                 "paused" => a(A_RESUME),
@@ -544,7 +544,7 @@ pub fn show_popup() {
 }
 
 pub fn open_page() {
-    crate::tabs::open_internal("https://suppa.downloads/");
+    crate::tabs::open_internal("https://browsercraft.downloads/");
 }
 
 fn open_folder() {
@@ -712,7 +712,7 @@ pub fn on_page(op: &str, id: u64) {
     }
 }
 
-// ---- downloads made by Suppa itself ------------------------------------------------------
+// ---- downloads made by BrowserCraft itself ------------------------------------------------------
 // Save video / Save as MP3 and the video tools run in background threads; they
 // show up here like any other download (button, popup, Downloads page).
 
@@ -730,7 +730,7 @@ struct ExtUpdate {
 static EXT: std::sync::Mutex<Vec<ExtUpdate>> = std::sync::Mutex::new(Vec::new());
 static CANCEL: std::sync::Mutex<Vec<u64>> = std::sync::Mutex::new(Vec::new());
 
-/// A new download of Suppa's own (UI thread). `url` = the page or file it
+/// A new download of BrowserCraft's own (UI thread). `url` = the page or file it
 /// comes from, `kind` = "video", "mp3" or "" (tools). Returns its id.
 pub fn external_start(url: &str, title: &str, kind: &str, note: &str) -> u64 {
     let id = with(|s| {

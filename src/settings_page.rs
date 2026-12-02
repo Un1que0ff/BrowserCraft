@@ -1,4 +1,4 @@
-// The Settings tab (https://suppa.settings/ = scripts\settings.html).
+// The Settings tab (https://browsercraft.settings/ = scripts\settings.html).
 // The page asks for the current values with {cmd:"get"}, changes one with
 // {cmd:"set", key, value} and runs buttons with {cmd:"action", name}.
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
@@ -54,7 +54,7 @@ pub fn on_message(wv: &ICoreWebView2, json: &str) {
             // Posted, so message boxes never run inside this WebView event.
             util::post(app::hwnd(), WM_APP_COMMAND, cmd as usize, 0);
         }
-        // Addresses, cards, PayPal, Suppa's passwords, generator, Dropbox sync.
+        // Addresses, cards, PayPal, BrowserCraft's passwords, generator, Dropbox sync.
         "wallet" => crate::vault::on_settings_message(wv, &v),
         // Password manager: {cmd:"pw", op, realm, user}
         "pw" => {
@@ -65,7 +65,7 @@ pub fn on_message(wv: &ICoreWebView2, json: &str) {
                 // Showing or copying needs Windows Hello / the account password first.
                 op @ ("reveal" | "copy") => {
                     let wv = wv.clone();
-                    let reason = if op == "reveal" { "Suppa wants to show a saved password" } else { "Suppa wants to copy a saved password" };
+                    let reason = if op == "reveal" { "BrowserCraft wants to show a saved password" } else { "BrowserCraft wants to copy a saved password" };
                     let op = op.to_string();
                     crate::auth::require(reason, move |ok| {
                         let reply = if !ok {
@@ -176,6 +176,7 @@ pub fn send_state(wv: &ICoreWebView2) {
             m.insert("show_donate".into(), st.show_donate.into());
             m.insert("notifications".into(), st.notifications.into());
             m.insert("http_warning".into(), st.http_warning.into());
+            m.insert("google_unlocked".into(), st.google_unlocked.into());
             m.insert("download_dir".into(), crate::downloads::folder().display().to_string().into());
             m.insert("download_dir_custom".into(), (!st.download_dir.is_empty()).into());
             m.insert("lang".into(), crate::i18n::resolve(&st.language).into());
@@ -334,6 +335,7 @@ fn set(key: &str, v: &serde_json::Value) {
             "show_donate" => st.show_donate = b,
             "notifications" => st.notifications = b,
             "http_warning" => st.http_warning = b,
+            "google_unlocked" => st.google_unlocked = b,
             "ui_font" => {
                 st.ui_font = text.chars().filter(|c| !"\"\\;{}<>".contains(*c)).take(80).collect();
                 theme_changed = true;

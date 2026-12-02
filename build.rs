@@ -1,9 +1,9 @@
 // Build script:
 //  1. Embeds app.manifest (modern Windows controls + per-monitor DPI).
 //  2. Draws assets\icon.svg into multi-size Windows icons and compiles them
-//     into Suppa.exe (no separate icon file is needed at runtime):
+//     into BrowserCraft.exe (no separate icon file is needed at runtime):
 //     icon 1 = white shape on a see-through background (dark Windows theme,
-//     also the file's icon), icon 2 = black (light Windows theme). Suppa picks
+//     also the file's icon), icon 2 = black (light Windows theme). BrowserCraft picks
 //     the one for the Windows theme for its window and taskbar button.
 //     Replace assets\icon.svg and rebuild (or press Update) to change the icon.
 //     Supported SVG: <path d="..."> with M/L/H/V/Z commands (straight lines).
@@ -40,7 +40,7 @@ fn main() {
             Ok(()) => {
                 println!("cargo:rustc-link-arg-bins={}", res.display());
                 // The installer (installer\) uses the same icon.
-                let _ = std::fs::copy(&res, root.join("target").join("suppa-icon.res"));
+                let _ = std::fs::copy(&res, root.join("target").join("browsercraft-icon.res"));
             }
             Err(e) => println!("cargo:warning=icon not embedded: {e}"),
         }

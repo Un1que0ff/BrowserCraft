@@ -1,7 +1,7 @@
-// Suppa Browser - Chrome Web Store helper (runs only on chromewebstore.google.com).
+// BrowserCraft - Chrome Web Store helper (runs only on chromewebstore.google.com).
 // The store's "Add to Chrome" button would start Edge's built-in installer, which
-// can't install in Suppa ("Download interrupted"). This script relabels the
-// button "Add to Suppa" and hands the install to Suppa instead.
+// can't install in BrowserCraft ("Download interrupted"). This script relabels the
+// button "Add to BrowserCraft" and hands the install to BrowserCraft instead.
 // Edit, then press Update in the browser.
 (function () {
   if (location.hostname !== 'chromewebstore.google.com' || window.top !== window) return;
@@ -30,7 +30,7 @@
     return t.length < 60 && ADD.test(t) && (BROWSER.test(t) || /suppa/i.test(t));
   }
 
-  // Click on "Add to Chrome" -> ask Suppa (it shows its own "Add to Suppa?" popup).
+  // Click on "Add to Chrome" -> ask BrowserCraft (it shows its own "Add to BrowserCraft?" popup).
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button, [role="button"]');
     if (!isAddButton(b)) return;
@@ -44,13 +44,13 @@
     }));
   }, true);
 
-  // Relabel the button: "Add to Chrome" -> "Add to Suppa".
+  // Relabel the button: "Add to Chrome" -> "Add to BrowserCraft".
   function relabel() {
     document.querySelectorAll('button, [role="button"]').forEach(function (b) {
       if (!isAddButton(b)) return;
       var walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
       for (var n = walker.nextNode(); n; n = walker.nextNode()) {
-        if (BROWSER.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/(Microsoft Edge|Chrome|Edge)/gi, 'Suppa');
+        if (BROWSER.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/(Microsoft Edge|Chrome|Edge)/gi, 'BrowserCraft');
       }
     });
   }

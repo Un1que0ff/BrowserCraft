@@ -1,6 +1,6 @@
 // Media player button and per-tab sound.
 //
-//  * scripts\media.js runs in every page: it tells Suppa what the page plays
+//  * scripts\media.js runs in every page: it tells BrowserCraft what the page plays
 //    (title, artist, album cover from the page's media session - YouTube,
 //    Spotify, Tidal, SoundCloud... set it), and gives each tab its own volume
 //    (media elements and Web Audio), independent of the Windows volume.

@@ -1,16 +1,37 @@
 // Small helpers: data folders, URL handling, downloads, log.
 use std::path::{Path, PathBuf};
 
-/// ~/.local/share/SuppaBrowser (or $XDG_DATA_HOME/SuppaBrowser), created on demand.
+/// ~/.local/share/BrowserCraft (or $XDG_DATA_HOME/BrowserCraft), created on demand.
+/// BrowserCraft was called Suppa Browser before 0.15: the first time, its
+/// folder (SuppaBrowser) is moved here and a link is left at the old place.
 pub fn data_dir() -> PathBuf {
-    let base = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local").join("share")))
-        .unwrap_or_else(std::env::temp_dir);
-    let dir = base.join("SuppaBrowser");
-    let _ = std::fs::create_dir_all(&dir);
-    dir
+    static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let base = std::env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local").join("share")))
+            .unwrap_or_else(std::env::temp_dir);
+        let dir = migrate_old_dir(&base.join("SuppaBrowser"), &base.join("BrowserCraft"));
+        let _ = std::fs::create_dir_all(&dir);
+        dir
+    })
+    .clone()
+}
+
+/// Moves the old data folder to its new name and links the old name to it.
+/// Returns the folder to use (the old one if it could not be moved).
+pub fn migrate_old_dir(old: &Path, new: &Path) -> PathBuf {
+    let is_link = std::fs::symlink_metadata(old).map(|m| m.file_type().is_symlink()).unwrap_or(false);
+    if new.exists() || !old.is_dir() || is_link {
+        return new.to_path_buf();
+    }
+    if std::fs::rename(old, new).is_err() {
+        return old.to_path_buf();
+    }
+    let _ = std::os::unix::fs::symlink(new, old);
+    let _ = std::fs::write(new.join("renamed-from-suppa.txt"), old.display().to_string());
+    new.to_path_buf()
 }
 
 pub fn sub_dir(name: &str) -> PathBuf {
@@ -82,10 +103,18 @@ pub fn normalize_input(input: &str, search_base: &str) -> String {
         return String::new();
     }
     let lower = t.to_ascii_lowercase();
-    // Suppa's own pages (the Windows names work too).
-    for page in ["settings", "newtab"] {
-        if lower == format!("suppa://{page}") || lower.starts_with(&format!("suppa://{page}/")) || lower.starts_with(&format!("https://suppa.{page}/")) {
-            return format!("suppa://{page}/");
+    // BrowserCraft's own pages (the Windows names work too).
+    // Also the names from before 0.15 (Suppa Browser: suppa://, https://suppa.*).
+    for page in ["settings", "newtab", "history", "downloads"] {
+        for scheme in ["browsercraft://", "suppa://"] {
+            if lower == format!("{scheme}{page}") || lower.starts_with(&format!("{scheme}{page}/")) {
+                return format!("browsercraft://{page}/");
+            }
+        }
+        for host in ["browsercraft", "suppa"] {
+            if lower.starts_with(&format!("https://{host}.{page}/")) {
+                return format!("browsercraft://{page}/");
+            }
         }
     }
     if t.starts_with('/') || t.starts_with("~/") {
@@ -98,7 +127,7 @@ pub fn normalize_input(input: &str, search_base: &str) -> String {
             return format!("file://{}", p.display().to_string().replace(' ', "%20"));
         }
     }
-    let has_scheme = ["http://", "https://", "file://", "about:", "view-source:", "data:", "suppa://", "webkit://"]
+    let has_scheme = ["http://", "https://", "file://", "about:", "view-source:", "data:", "browsercraft://", "webkit://"]
         .iter()
         .any(|p| lower.starts_with(p));
     if has_scheme {
@@ -144,10 +173,10 @@ pub fn download(url: &str, dest: &Path) -> Result<(), String> {
     std::fs::rename(&tmp, dest).map_err(|e| e.to_string())
 }
 
-/// Appends a line to <data>/suppa.log (for troubleshooting).
+/// Appends a line to <data>/browsercraft.log (for troubleshooting).
 pub fn log(line: &str) {
     use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(data_dir().join("suppa.log")) {
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(data_dir().join("browsercraft.log")) {
         let _ = writeln!(f, "[{}] {line}", unix_now());
     }
 }

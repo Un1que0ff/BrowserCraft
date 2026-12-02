@@ -5,7 +5,7 @@
 //    straight into the Downloads folder.
 //  * Streaming sites (YouTube, Vimeo, SoundCloud, ... - their players play
 //    pieces, not one file) and every MP3 go through yt-dlp + FFmpeg, two free
-//    programs. Suppa asks once before downloading them (from GitHub, ~110 MB)
+//    programs. BrowserCraft asks once before downloading them (from GitHub, ~110 MB)
 //    into its data folder (tools\), and keeps yt-dlp up to date.
 // The files land in your Downloads folder; a notice tells when they are done.
 use std::os::windows::process::CommandExt;
@@ -118,7 +118,7 @@ pub fn save(page: String, src: String, audio: bool) {
     // Streams: the page address (yt-dlp finds the video); a direct file: its address.
     let target = if is_direct(&src) { src } else { page };
     if !target.starts_with("http") {
-        util::info(app::hwnd(), "This video cannot be saved\n\nIt has no web address Suppa can download from.");
+        util::info(app::hwnd(), "This video cannot be saved\n\nIt has no web address BrowserCraft can download from.");
         return;
     }
     let title = format!("{}{}", page_title(&target), if audio { " (MP3)" } else { "" });
@@ -146,7 +146,7 @@ pub fn save(page: String, src: String, audio: bool) {
     }
     crate::popup::confirm(
         &crate::i18n::tr("Download the video tools?"),
-        &crate::i18n::tr("To save videos from streaming sites and to make MP3s, Suppa uses two free programs, yt-dlp and FFmpeg (about 110 MB, from GitHub). They are kept in Suppa's data folder and only run when you save something."),
+        &crate::i18n::tr("To save videos from streaming sites and to make MP3s, BrowserCraft uses two free programs, yt-dlp and FFmpeg (about 110 MB, from GitHub). They are kept in BrowserCraft's data folder and only run when you save something."),
         &crate::i18n::tr("Download and save"),
         &crate::i18n::tr("Cancel"),
         move || start("Getting the video tools"),

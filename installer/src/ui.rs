@@ -1,5 +1,5 @@
-// The setup's window, drawn in Suppa's own style: same colours, accent and corner
-// roundness as the browser (taken from your Suppa settings when they exist, so a
+// The setup's window, drawn in BrowserCraft's own style: same colours, accent and corner
+// roundness as the browser (taken from your BrowserCraft settings when they exist, so a
 // custom accent or the light theme carry over). One window is reused for every
 // step: questions (dialog) and work in progress (busy, with a moving bar).
 use std::cell::RefCell;
@@ -67,9 +67,13 @@ fn windows_dword(path: PCWSTR, name: PCWSTR) -> Option<u32> {
 }
 
 fn load_theme() -> Theme {
-    let ini = std::env::var_os("LOCALAPPDATA")
-        .map(|d| std::path::PathBuf::from(d).join("SuppaBrowser").join("settings.ini"))
-        .and_then(|p| std::fs::read_to_string(p).ok());
+    // BrowserCraft's settings, or Suppa Browser's (the name before 0.15) when updating from it.
+    let ini = std::env::var_os("LOCALAPPDATA").and_then(|d| {
+        let d = std::path::PathBuf::from(d);
+        std::fs::read_to_string(d.join("BrowserCraft").join("settings.ini"))
+            .or_else(|_| std::fs::read_to_string(d.join("SuppaBrowser").join("settings.ini")))
+            .ok()
+    });
     let get = |key: &str| -> Option<String> {
         ini.as_deref()?.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix('=').map(|v| v.trim().to_string()))
     };
@@ -551,7 +555,7 @@ fn ensure_window(title: &str) -> HWND {
     }
     unsafe {
         let inst = GetModuleHandleW(None).unwrap_or_default();
-        let class = w!("SuppaSetupWindow");
+        let class = w!("BrowserCraftSetupWindow");
         let icon = LoadImageW(Some(inst.into()), PCWSTR(1 as _), IMAGE_ICON, 0, 0, LR_DEFAULTSIZE).map(|h| HICON(h.0)).unwrap_or_default();
         let wc = WNDCLASSW {
             lpfnWndProc: Some(wndproc),
@@ -730,11 +734,11 @@ pub fn form(
         if with(|st| std::mem::take(&mut st.want_browse)) == Some(true) {
             let cur = with(|st| st.field.clone()).flatten().unwrap_or_default();
             if let Some(p) = pick_folder(hwnd, &cur) {
-                // Suppa gets its own folder inside the chosen one (D:\Apps -> D:\Apps\Suppa),
+                // BrowserCraft gets its own folder inside the chosen one (D:\Apps -> D:\Apps\BrowserCraft),
                 // so removing it later never touches anything else there.
                 let path = std::path::PathBuf::from(&p);
-                let own = path.file_name().is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("Suppa"));
-                let p = if own { p } else { path.join("Suppa").display().to_string() };
+                let own = path.file_name().is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("BrowserCraft"));
+                let p = if own { p } else { path.join("BrowserCraft").display().to_string() };
                 with(|st| st.field = Some(p));
                 refit(hwnd);
             }
@@ -755,7 +759,7 @@ fn pick_folder(owner: HWND, start: &str) -> Option<String> {
         let dlg: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
         let opts = dlg.GetOptions().ok()?;
         dlg.SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM).ok()?;
-        let _ = dlg.SetTitle(w!("Choose where to install Suppa"));
+        let _ = dlg.SetTitle(w!("Choose where to install BrowserCraft"));
         let mut p = std::path::Path::new(start);
         while !p.exists() {
             match p.parent() {
@@ -803,7 +807,7 @@ pub fn busy<T: Send>(window_title: &str, title: &str, text: &str, work: impl FnO
 }
 
 /// Saves a picture of a dialog as a .bmp without showing it (for checking the look:
-/// `SuppaSetup.exe --preview <file.bmp>`).
+/// `BrowserCraftSetup.exe --preview <file.bmp>`).
 pub fn preview(path: &std::path::Path, title: &str, text: &str, buttons: &[&str], primary: usize, busy: bool) {
     let hwnd = ensure_window("preview");
     let Some((w, h)) = with(|st| {
@@ -862,7 +866,7 @@ pub fn preview(path: &std::path::Path, title: &str, text: &str, buttons: &[&str]
     }
 }
 
-/// Hides the window (e.g. before starting Suppa).
+/// Hides the window (e.g. before starting BrowserCraft).
 pub fn hide() {
     if let Some(h) = with(|st| st.hwnd) {
         unsafe {

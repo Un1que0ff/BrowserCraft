@@ -104,7 +104,7 @@ pub fn show_main() {
                 Item::cmd(CMD_FEATURE, tr("Want a new feature? Write me")).glyph("bulb"),
                 Item::cmd(CMD_BUG, tr("Report a bug")).glyph("bug"),
                 Item::sep(),
-                Item::cmd(CMD_ABOUT, tr("About Suppa")).glyph("info"),
+                Item::cmd(CMD_ABOUT, tr("About BrowserCraft")).glyph("info"),
             ],
         )
         .glyph("help"),

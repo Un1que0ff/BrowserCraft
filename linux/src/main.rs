@@ -1,4 +1,4 @@
-// Suppa Browser for Linux - the same browser as the Windows version, on GTK and
+// BrowserCraft for Linux - the same browser as the Windows version, on GTK and
 // WebKitGTK instead of Win32 and WebView2. The interface (scripts/ folder:
 // bar, menus, settings page, cookie clicker) and the settings code are shared
 // with the Windows version.
@@ -40,6 +40,9 @@ mod tooltip;
 mod translate;
 #[path = "../../src/translate_core.rs"]
 mod translate_core;
+mod unlock;
+#[path = "../../src/unlock_core.rs"]
+mod unlock_core;
 mod updater;
 #[path = "../../src/settings.rs"]
 #[allow(dead_code)] // shared with Windows: some parts are Windows-only
@@ -66,19 +69,19 @@ mod wk {
     };
 }
 
-const APP_ID: &str = "io.github.un1que0ff.Suppa";
+const APP_ID: &str = "io.github.un1que0ff.BrowserCraft";
 
 fn main() {
     util::mark_start();
     // Window positions (menus, restored windows) need X11; on Wayland desktops
-    // this runs through XWayland. Set SUPPA_WAYLAND=1 to use Wayland directly.
-    if std::env::var_os("GDK_BACKEND").is_none() && std::env::var_os("SUPPA_WAYLAND").is_none() {
+    // this runs through XWayland. Set BROWSERCRAFT_WAYLAND=1 to use Wayland directly.
+    if std::env::var_os("GDK_BACKEND").is_none() && std::env::var_os("BROWSERCRAFT_WAYLAND").is_none() {
         unsafe { std::env::set_var("GDK_BACKEND", "x11") };
     }
     // Our own options; everything else (links, files) goes to GTK.
     let mut secondary = false;
     let mut incognito = false;
-    let mut rest = vec![std::env::args().next().unwrap_or_else(|| "suppa".into())];
+    let mut rest = vec![std::env::args().next().unwrap_or_else(|| "browsercraft".into())];
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -94,16 +97,16 @@ fn main() {
                 return;
             }
             "--version" => {
-                println!("Suppa Browser {} ({})", env!("CARGO_PKG_VERSION"), std::env::consts::ARCH);
+                println!("BrowserCraft {} ({})", env!("CARGO_PKG_VERSION"), std::env::consts::ARCH);
                 return;
             }
             _ => rest.push(a),
         }
     }
-    gtk::glib::set_prgname(Some("suppa"));
-    gtk::glib::set_application_name("Suppa Browser");
+    gtk::glib::set_prgname(Some("browsercraft"));
+    gtk::glib::set_application_name("BrowserCraft");
 
-    // One Suppa: links opened from other programs become tabs in the running
+    // One BrowserCraft: links opened from other programs become tabs in the running
     // window. Windows made by dragging a tab out are separate processes.
     let mut flags = gtk::gio::ApplicationFlags::HANDLES_OPEN;
     if secondary || incognito {
@@ -123,6 +126,9 @@ fn main() {
                 return;
             }
             scripts::ensure_defaults();
+            if !secondary {
+                window::migrate_old_install();
+            }
             updater::note_version();
             notify::register(a);
             window::build(a, window::Launch { urls: urls.borrow_mut().drain(..).collect(), secondary, incognito });
@@ -142,6 +148,9 @@ fn main() {
                 return;
             }
             scripts::ensure_defaults();
+            if !secondary {
+                window::migrate_old_install();
+            }
             updater::note_version();
             notify::register(a);
             window::build(a, window::Launch { urls: list, secondary, incognito });

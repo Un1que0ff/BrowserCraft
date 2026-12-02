@@ -1,5 +1,5 @@
-// Suppa Browser - media info and per-tab volume. Runs in every page and frame.
-//  * Tells Suppa what plays (media session title / artist / cover, or the
+// BrowserCraft - media info and per-tab volume. Runs in every page and frame.
+//  * Tells BrowserCraft what plays (media session title / artist / cover, or the
 //    playing <video>/<audio>) for the player button next to the downloads.
 //  * window.__suppaMedia(action): play / pause / next / previous from the player.
 //  * window.__suppaVol(0..1): this tab's own volume (the page's volume times
@@ -10,7 +10,7 @@
   if (window.__suppaMediaInit) return;
   window.__suppaMediaInit = true;
   const top = window.top === window;
-  // To Suppa: WebView2 (Windows) or WebKitGTK (Linux).
+  // To BrowserCraft: WebView2 (Windows) or WebKitGTK (Linux).
   const toSuppa = (m) => {
     try {
       if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(m);

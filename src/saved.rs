@@ -3,7 +3,7 @@
 //  * Drag items to sort them. Drop one link on the middle of another to make a
 //    folder with both; drop a link on a folder to move it inside.
 //  * Right-click the bar for New folder, Rename, Delete...
-// Stored in %LOCALAPPDATA%\SuppaBrowser\saved.json.
+// Stored in %LOCALAPPDATA%\BrowserCraft\saved.json.
 use std::cell::RefCell;
 
 use serde_json::{Value, json};
@@ -52,7 +52,7 @@ fn file_mtime() -> u128 {
         .unwrap_or(0)
 }
 
-/// Window activated: another Suppa window may have changed saved.json.
+/// Window activated: another BrowserCraft window may have changed saved.json.
 pub fn reload_if_changed() {
     let loaded = SAVED.with(|c| c.borrow().is_some());
     if loaded && file_mtime() != LOADED_AT.with(|t| t.get()) {
@@ -113,7 +113,7 @@ pub fn sync() {
     let items: Vec<Value> = with(|v| {
         v.iter()
             .map(|n| match n {
-                // No icon of its own yet (imported): the site's icon, if Suppa knows it.
+                // No icon of its own yet (imported): the site's icon, if BrowserCraft knows it.
                 Node::Link(l) => {
                     let icon = if l.icon.is_empty() { crate::history::icon_for(&l.url).unwrap_or_default() } else { l.icon.clone() };
                     json!({ "t": display_title(l), "u": l.url, "i": icon })

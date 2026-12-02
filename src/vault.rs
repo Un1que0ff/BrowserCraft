@@ -1,9 +1,9 @@
-// Suppa's own vault: saved addresses, payment cards, PayPal accounts and the
-// passwords Suppa generated (or got from Dropbox). Kept in vault.dat in the data
+// BrowserCraft's own vault: saved addresses, payment cards, PayPal accounts and the
+// passwords BrowserCraft generated (or got from Dropbox). Kept in vault.dat in the data
 // folder, encrypted by Windows for this user account (DPAPI).
 //
 //  * Pages get a small key button in address, card and password fields
-//    (scripts\forms.js). Clicking it opens Suppa's own menu (never page code)
+//    (scripts\forms.js). Clicking it opens BrowserCraft's own menu (never page code)
 //    with what fits; only the entry you pick is filled into the page.
 //  * Password fields for a new password offer a strong generated password; it
 //    is filled in, saved here and put into the engine's password store.
@@ -131,7 +131,7 @@ pub fn protect(data: &[u8]) -> Option<Vec<u8>> {
     unsafe {
         let input = CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr() as *mut u8 };
         let mut out = CRYPT_INTEGER_BLOB::default();
-        CryptProtectData(&input, &HSTRING::from("Suppa vault"), None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut out).ok()?;
+        CryptProtectData(&input, &HSTRING::from("BrowserCraft vault"), None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut out).ok()?;
         let v = std::slice::from_raw_parts(out.pbData, out.cbData as usize).to_vec();
         let _ = LocalFree(Some(HLOCAL(out.pbData as *mut _)));
         Some(v)
@@ -463,14 +463,14 @@ pub fn on_fill_request(target: Target, source: &str, msg: &serde_json::Value, in
             if kind == "newpw" {
                 generated = generate(16);
                 items.push(Item::new(PICK_GENERATE, crate::i18n::trf("Use a strong password:  {}", &[&generated])).hot(true));
-                items.push(Item::new(0, crate::i18n::tr("Suppa saves it for this site")).enabled(false));
+                items.push(Item::new(0, crate::i18n::tr("BrowserCraft saves it for this site")).enabled(false));
             }
             for (i, l) in logins.iter().enumerate() {
                 let u = s(l, "user");
                 items.push(Item::new(PICK_LOGIN + i as i64, if u.is_empty() { "(no user name)".to_string() } else { u }).key("••••••••"));
             }
             if logins.is_empty() && kind == "login" {
-                items.push(Item::new(0, crate::i18n::tr("No Suppa passwords for this site")).enabled(false));
+                items.push(Item::new(0, crate::i18n::tr("No BrowserCraft passwords for this site")).enabled(false));
             }
         }
         _ => return,
@@ -516,7 +516,7 @@ pub fn on_fill_request(target: Target, source: &str, msg: &serde_json::Value, in
             }
             i if (PICK_CARD..PICK_CARD + 900).contains(&i) => {
                 let Some(c) = cards.get((i - PICK_CARD) as usize).cloned() else { return };
-                crate::auth::require("Suppa wants to fill in a saved card", move |ok| {
+                crate::auth::require("BrowserCraft wants to fill in a saved card", move |ok| {
                     if ok {
                         fill(&target, "card", serde_json::json!({ "name": s(&c, "name"), "number": s(&c, "number"), "exp": s(&c, "exp") }));
                     }
@@ -576,7 +576,7 @@ pub fn on_form_saved(msg: &serde_json::Value, incognito: bool) {
         if !live("cards").iter().any(|c| s(c, "number") == n) {
             let label = card_label(&card);
             let item = serde_json::Value::Object(card);
-            popup::confirm(&crate::i18n::trf("Save {} in Suppa?", &[&label]), &crate::i18n::tr("Next time Suppa fills it in for you (after Windows Hello). The security code (CVC) is never saved."), &crate::i18n::tr("Save card"), &crate::i18n::tr("Not now"), move || {
+            popup::confirm(&crate::i18n::trf("Save {} in BrowserCraft?", &[&label]), &crate::i18n::tr("Next time BrowserCraft fills it in for you (after Windows Hello). The security code (CVC) is never saved."), &crate::i18n::tr("Save card"), &crate::i18n::tr("Not now"), move || {
                 put("cards", &item);
             });
             return;
@@ -589,7 +589,7 @@ pub fn on_form_saved(msg: &serde_json::Value, incognito: bool) {
         if !same && !s(&addr, "street1").is_empty() {
             let label = address_label(&addr);
             let item = serde_json::Value::Object(addr);
-            popup::confirm(&crate::i18n::tr("Save this address in Suppa?"), &label, &crate::i18n::tr("Save address"), &crate::i18n::tr("Not now"), move || {
+            popup::confirm(&crate::i18n::tr("Save this address in BrowserCraft?"), &label, &crate::i18n::tr("Save address"), &crate::i18n::tr("Not now"), move || {
                 put("addresses", &item);
             });
         }
@@ -629,7 +629,7 @@ pub fn on_settings_message(wv: &ICoreWebView2, v: &serde_json::Value) {
         op @ ("reveal" | "copy") => {
             let wv = wv.clone();
             let what = if kind == "cards" { "card number" } else { "password" };
-            let reason = format!("Suppa wants to {} a saved {what}", if op == "reveal" { "show" } else { "copy" });
+            let reason = format!("BrowserCraft wants to {} a saved {what}", if op == "reveal" { "show" } else { "copy" });
             let op = op.to_string();
             crate::auth::require(&reason, move |ok| {
                 let reply = match (ok, secret(&kind, &id)) {
@@ -664,7 +664,7 @@ pub fn on_settings_message(wv: &ICoreWebView2, v: &serde_json::Value) {
 pub fn copy_generated() {
     let pw = generate(16);
     if util::set_clipboard(&pw) {
-        crate::backup::show_notice("✓  Strong password copied", &format!("{pw}\n\nPaste it where you sign up. In password fields, Suppa's key button fills and saves one for you."));
+        crate::backup::show_notice("✓  Strong password copied", &format!("{pw}\n\nPaste it where you sign up. In password fields, BrowserCraft's key button fills and saves one for you."));
     }
 }
 

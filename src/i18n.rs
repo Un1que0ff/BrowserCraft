@@ -1,7 +1,7 @@
 // Interface language (Settings -> Appearance -> Language): English, Russian,
 // German, Spanish or Chinese. "auto" (the default) = the Windows display
-// language when Suppa has it, else English.
-// Menus and dialogs built here use `tr("English text")`; Suppa's own pages
+// language when BrowserCraft has it, else English.
+// Menus and dialogs built here use `tr("English text")`; BrowserCraft's own pages
 // (bar, menus, Settings) translate themselves with scripts\i18n.js. Both read
 // scripts\lang.json.
 use std::sync::OnceLock;
@@ -15,7 +15,7 @@ fn dict() -> &'static serde_json::Value {
     D.get_or_init(|| serde_json::from_str(crate::scripts::read_text("lang.json").trim_start_matches('\u{feff}')).unwrap_or_default())
 }
 
-/// The Windows display language, if Suppa has it.
+/// The Windows display language, if BrowserCraft has it.
 #[cfg(windows)]
 pub fn windows_lang() -> &'static str {
     let id = unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() };
@@ -28,7 +28,7 @@ pub fn windows_lang() -> &'static str {
     }
 }
 
-/// Linux: the desktop's language (LANGUAGE / LC_ALL / LC_MESSAGES / LANG), if Suppa has it.
+/// Linux: the desktop's language (LANGUAGE / LC_ALL / LC_MESSAGES / LANG), if BrowserCraft has it.
 #[cfg(not(windows))]
 pub fn windows_lang() -> &'static str {
     for var in ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"] {

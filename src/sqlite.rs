@@ -1,5 +1,5 @@
 // SQLite from Windows (winsqlite3.dll): read and write the engine's own files
-// (saved passwords, history). No SQLite is linked into Suppa.exe.
+// (saved passwords, history). No SQLite is linked into BrowserCraft.exe.
 use std::path::Path;
 
 use windows::core::w;
@@ -76,7 +76,7 @@ impl Sqlite {
         if rc != SQLITE_OK {
             return Err(conn.err());
         }
-        // The previous Suppa's engine may hold the file for a moment.
+        // The previous BrowserCraft's engine may hold the file for a moment.
         unsafe { (self.busy_timeout)(db, 8000) };
         Ok(conn)
     }

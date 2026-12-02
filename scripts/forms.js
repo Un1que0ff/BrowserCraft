@@ -1,16 +1,16 @@
-// Suppa Browser - addresses, cards, PayPal and passwords in web forms.
+// BrowserCraft - addresses, cards, PayPal and passwords in web forms.
 // Runs in every page and frame (Settings -> Addresses and payments -> Fill forms).
 //  * A small key button appears in address, card, PayPal and password fields.
-//    Clicking it opens Suppa's own menu (this page never sees your saved data);
+//    Clicking it opens BrowserCraft's own menu (this page never sees your saved data);
 //    only the entry you pick is filled in, by window.__suppaFill.
-//  * Fields for a new password get "Use a strong password" (saved by Suppa).
-//  * When a form with a new address or card is sent, Suppa offers to save it
+//  * Fields for a new password get "Use a strong password" (saved by BrowserCraft).
+//  * When a form with a new address or card is sent, BrowserCraft offers to save it
 //    (security codes / CVC are never read or saved).
 // Edit, then press "Update" in the browser.
 (function () {
   if (window.__suppaForms) return;
   window.__suppaForms = true;
-  if (!/^https?:$/.test(location.protocol) || /(^|\.)suppa\.[a-z]+$/.test(location.hostname)) return;
+  if (!/^https?:$/.test(location.protocol) || /(^|\.)(browsercraft|suppa)\.[a-z]+$/.test(location.hostname)) return;
   const send = (kind, obj) => { try { window.chrome.webview.postMessage(kind + ':' + JSON.stringify(obj)); } catch (e) {} };
 
   // ---- what is this field? ----------------------------------------------------
@@ -115,7 +115,7 @@
     host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;display:none;width:22px;height:22px';
     const root = host.attachShadow({ mode: 'closed' });
     btn = document.createElement('button');
-    btn.title = 'Suppa: fill in';
+    btn.title = 'BrowserCraft: fill in';
     btn.style.cssText = 'all:initial;cursor:pointer;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:rgba(127,127,127,.18)';
     btn.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="#7a7a7a" stroke-width="1.6" stroke-linecap="round"><circle cx="5.5" cy="8" r="3"/><path d="M8.5 8h6M12.5 8v2.5M14.5 8v2"/></svg>';
     btn.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });

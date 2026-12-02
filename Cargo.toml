@@ -1,11 +1,11 @@
 [package]
-name = "suppa"
-version = "0.14.0"
+name = "browsercraft"
+version = "0.15.0"
 edition = "2024"
 build = "build.rs"
 
 [[bin]]
-name = "Suppa"
+name = "BrowserCraft"
 path = "src/main.rs"
 
 [dependencies]
@@ -19,7 +19,7 @@ base64 = "0.23"
 windows-future = "0.3"
 
 [build-dependencies]
-# Only used by build.rs to write the embedded icon (not part of Suppa.exe)
+# Only used by build.rs to write the embedded icon (not part of BrowserCraft.exe)
 png = "0.17"
 
 [dependencies.windows]

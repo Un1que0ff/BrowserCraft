@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Suppa Browser - Settings tab. Edit, then press "Update" in the browser. -->
+<!-- BrowserCraft - Settings tab. Edit, then press "Update" in the browser. -->
 <html>
 <head>
 <meta charset="utf-8">
@@ -123,7 +123,7 @@
   .swatch.cycle { background: conic-gradient(#b07cff, #4cd37b, #3cd6e0, #ffd43b, #ff8a8a, #5b9dff, #ff9a3c, #b07cff); }
   input[type=color] { width: 34px; height: 30px; border: 1px solid var(--border); border-radius: var(--r-btn); background: var(--field); padding: 2px; cursor: pointer; }
   /* Colour you can choose: a round swatch with an eyedropper on it (like the
-     Windows accent swatch); a click opens Suppa's colour picker. */
+     Windows accent swatch); a click opens BrowserCraft's colour picker. */
   .cpick {
     position: relative; width: 26px; height: 26px; flex: 0 0 26px; padding: 0; border-radius: 50%;
     border: 2px solid var(--border); background: var(--c, #808080); cursor: pointer;
@@ -215,7 +215,7 @@
         <div class="label">New tabs and Home button open</div>
         <select id="home-kind">
           <option value="https://www.google.com/">Google</option>
-          <option value="https://suppa.newtab/">Suppa start page</option>
+          <option value="https://browsercraft.newtab/">BrowserCraft start page</option>
           <option value="custom">Custom address...</option>
         </select>
         <input type="text" id="home-custom" placeholder="https://..." spellcheck="false">
@@ -226,10 +226,17 @@
       </div>
     </section>
     <section>
+      <h2>Google search</h2>
+      <div class="row">
+        <div class="label">Unlock Google search results<small>On Google's result pages: no hidden "similar results", no personalised results and no silent query changes, a "Web only" button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The removal notices are read from lumendatabase.org</small><small class="notr">Idea: <a href="https://github.com/momenbasel/new-google-unlocked" target="_blank" style="color:var(--accent)">New Google Unlocked</a> by <a href="https://github.com/momenbasel" target="_blank" style="color:var(--accent)">momenbasel</a>, based on <a href="https://github.com/Ibit-to/google-unlocked" target="_blank" style="color:var(--accent)">Google Unlocked</a> by <a href="https://ibit.uno/" target="_blank" style="color:var(--accent)">Ibit</a></small></div>
+        <label class="sw"><input type="checkbox" id="google_unlocked"><span></span></label>
+      </div>
+    </section>
+    <section>
       <h2>Default browser</h2>
       <div class="row">
         <div class="label" id="default-label">Default browser<small id="default-note"></small></div>
-        <button class="primary" id="default-btn" data-action="make_default">Make Suppa the default</button>
+        <button class="primary" id="default-btn" data-action="make_default">Make BrowserCraft the default</button>
       </div>
     </section>
   </div>
@@ -238,7 +245,7 @@
     <section>
       <h2>Language</h2>
       <div class="row">
-        <div class="label">Language<small>Language of menus, settings and Suppa's pages. Automatic = the Windows display language. The right-click menu of web pages follows after a restart</small></div>
+        <div class="label">Language<small>Language of menus, settings and BrowserCraft's pages. Automatic = the Windows display language. The right-click menu of web pages follows after a restart</small></div>
         <select id="language" class="notr"></select>
       </div>
     </section>
@@ -298,11 +305,11 @@
     <section>
       <h2>Text</h2>
       <div class="row">
-        <div class="label">Font<small>Of the bar, menus, Settings and Suppa's pages. Web pages keep their own fonts</small></div>
+        <div class="label">Font<small>Of the bar, menus, Settings and BrowserCraft's pages. Web pages keep their own fonts</small></div>
         <select id="ui_font" class="notr" style="max-width:240px"></select>
       </div>
       <div class="row">
-        <div class="label">Text size<small>Text of the bar, menus, Settings and Suppa's pages (Interface scale makes everything bigger)</small></div>
+        <div class="label">Text size<small>Text of the bar, menus, Settings and BrowserCraft's pages (Interface scale makes everything bigger)</small></div>
         <input type="range" id="text_size" min="80" max="150" step="5">
         <span id="text_size-val" class="muted" style="width:44px;text-align:right"></span>
         <button class="reset" id="text_size-reset" title="Back to 100%">100%</button>
@@ -311,7 +318,7 @@
     <section>
       <h2>Menu</h2>
       <div class="row">
-        <div class="label">Show "Buy me a coffee" in the ≡ menu<small>A link to support Suppa's development, at the end of the menu</small></div>
+        <div class="label">Show "Buy me a coffee" in the ≡ menu<small>A link to support BrowserCraft's development, at the end of the menu</small></div>
         <label class="sw"><input type="checkbox" id="show_donate"><span></span></label>
       </div>
     </section>
@@ -356,11 +363,11 @@
     <section>
       <h2>Safety and notifications</h2>
       <div class="row">
-        <div class="label">Warn before opening sites without HTTPS<small>Suppa tries the secure address first; if a site has none, it asks before opening it</small></div>
+        <div class="label">Warn before opening sites without HTTPS<small>BrowserCraft tries the secure address first; if a site has none, it asks before opening it</small></div>
         <label class="sw"><input type="checkbox" id="http_warning"><span></span></label>
       </div>
       <div class="row">
-        <div class="label">Notifications<small>Websites can ask to send notifications, and Suppa tells you when a download is finished while it is in the background</small></div>
+        <div class="label">Notifications<small>Websites can ask to send notifications, and BrowserCraft tells you when a download is finished while it is in the background</small></div>
         <label class="sw"><input type="checkbox" id="notifications"><span></span></label>
       </div>
     </section>
@@ -374,7 +381,7 @@
         <div class="label">Ads allowed on these sites<div class="chips" id="allow"></div></div>
       </div>
       <div class="row">
-        <div class="label">Answer cookie popups automatically<small>Suppa clicks the cookie banner's button for you (edit scripts\cookies.js to change how)</small></div>
+        <div class="label">Answer cookie popups automatically<small>BrowserCraft clicks the cookie banner's button for you (edit scripts\cookies.js to change how)</small></div>
         <label class="sw"><input type="checkbox" id="cookies"><span></span></label>
       </div>
       <div class="row" id="cookie-mode-row">
@@ -444,7 +451,7 @@
     <section>
       <h2>Strong passwords</h2>
       <div class="row">
-        <div class="label">Password generator<small>In a sign-up form, Suppa's key button in the password field offers one and saves it for that site. Or make one here (Ctrl+Shift+G copies one)</small></div>
+        <div class="label">Password generator<small>In a sign-up form, BrowserCraft's key button in the password field offers one and saves it for that site. Or make one here (Ctrl+Shift+G copies one)</small></div>
         <select id="gen-len" title="Length">
           <option value="12">12</option><option value="16" selected>16</option><option value="20">20</option><option value="24">24</option><option value="32">32</option>
         </select>
@@ -456,14 +463,14 @@
       </div>
     </section>
     <section>
-      <h2>Suppa's passwords <span class="muted" id="vl-count" style="text-transform:none;letter-spacing:0"></span></h2>
-      <div class="row" style="border-top:none"><div class="label"><small>Generated by Suppa or synced from Dropbox. They fill in with the key button in password fields, and go into the list above when Suppa restarts.</small></div></div>
+      <h2>BrowserCraft's passwords <span class="muted" id="vl-count" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div class="row" style="border-top:none"><div class="label"><small>Generated by BrowserCraft or synced from Dropbox. They fill in with the key button in password fields, and go into the list above when BrowserCraft restarts.</small></div></div>
       <div id="vl-list"></div>
     </section>
     <section>
       <h2>Sync and share with Dropbox</h2>
       <div class="row">
-        <div class="label">Sync passwords, addresses and cards<small>Through the Dropbox app on this PC: Suppa keeps one encrypted file in Dropbox\Apps\Suppa. Every PC - and everyone you share that Dropbox folder with - that uses the same passphrase gets the same passwords. Without the passphrase the file is unreadable, also for Dropbox</small></div>
+        <div class="label">Sync passwords, addresses and cards<small>Through the Dropbox app on this PC: BrowserCraft keeps one encrypted file in Dropbox\Apps\BrowserCraft. Every PC - and everyone you share that Dropbox folder with - that uses the same passphrase gets the same passwords. Without the passphrase the file is unreadable, also for Dropbox</small></div>
         <label class="sw"><input type="checkbox" id="sync_on"><span></span></label>
       </div>
       <div id="sync-box">
@@ -472,7 +479,7 @@
           <button class="reset" data-action="sync_folder">Choose folder...</button>
         </div>
         <div class="row">
-          <div class="label">Passphrase<small id="sync-pass-note">At least 8 characters. Use the same one on every PC. Suppa cannot recover it.</small></div>
+          <div class="label">Passphrase<small id="sync-pass-note">At least 8 characters. Use the same one on every PC. BrowserCraft cannot recover it.</small></div>
           <input type="text" id="sync-pass" placeholder="New passphrase" spellcheck="false" autocomplete="off" style="width:200px;-webkit-text-security:disc">
           <button class="reset" id="sync-pass-btn">Save</button>
         </div>
@@ -503,7 +510,7 @@
     <section>
       <h2>Filling forms</h2>
       <div class="row">
-        <div class="label">Fill in addresses, cards, PayPal and passwords<small>A small key button appears in those fields of web pages; it opens Suppa's own menu, so pages never see what you saved. Applies to newly opened tabs</small></div>
+        <div class="label">Fill in addresses, cards, PayPal and passwords<small>A small key button appears in those fields of web pages; it opens BrowserCraft's own menu, so pages never see what you saved. Applies to newly opened tabs</small></div>
         <label class="sw"><input type="checkbox" id="fill_forms"><span></span></label>
       </div>
       <div class="row">
@@ -545,7 +552,7 @@
     </section>
     <section>
       <h2>PayPal</h2>
-      <div class="row" style="border-top:none"><div class="label"><small>Suppa fills your PayPal e-mail on PayPal's sign-in page, and card fields show "Pay with PayPal instead" when a shop offers PayPal.</small></div></div>
+      <div class="row" style="border-top:none"><div class="label"><small>BrowserCraft fills your PayPal e-mail on PayPal's sign-in page, and card fields show "Pay with PayPal instead" when a shop offers PayPal.</small></div></div>
       <div id="pp-list"></div>
       <div class="row"><div class="label"></div><button class="reset primary" id="pp-add">Add PayPal account</button></div>
       <div id="pp-form" class="wform" hidden>
@@ -655,7 +662,7 @@
     <section>
       <h2>New versions</h2>
       <div class="row">
-        <div class="label">Check for updates automatically<small>Once a day Suppa asks GitHub for the newest version (only the version number is read; nothing about you is sent). Suppa updates itself with one click</small></div>
+        <div class="label">Check for updates automatically<small>Once a day BrowserCraft asks GitHub for the newest version (only the version number is read; nothing about you is sent). BrowserCraft updates itself with one click</small></div>
         <label class="sw"><input type="checkbox" id="auto_update"><span></span></label>
       </div>
       <div class="row">
@@ -667,7 +674,7 @@
     <section>
       <h2>Scripts</h2>
       <div class="row">
-        <div class="label">Reload scripts<small>Restarts Suppa and loads changes from the scripts folder; rebuilds Suppa if the Rust code changed</small></div>
+        <div class="label">Reload scripts<small>Restarts BrowserCraft and loads changes from the scripts folder; rebuilds BrowserCraft if the Rust code changed</small></div>
         <button data-action="update">Reload now</button>
       </div>
       <div class="row">
@@ -693,7 +700,7 @@
         <div class="label muted" id="about"></div>
       </div>
       <div class="row">
-        <div class="label">Made by Un1que0ff<small class="notr"><a href="https://github.com/Un1que0ff/suppa-browser" target="_blank" style="color:var(--accent)">github.com/Un1que0ff/suppa-browser</a> · MIT license</small></div>
+        <div class="label">Made by Un1que0ff<small class="notr"><a href="https://github.com/Un1que0ff/BrowserCraft" target="_blank" style="color:var(--accent)">github.com/Un1que0ff/BrowserCraft</a> · MIT license</small></div>
         <button data-action="donate">Buy me a coffee</button>
       </div>
       <div class="row">
@@ -728,7 +735,7 @@
 const $ = (id) => document.getElementById(id);
 const post = (m) => window.chrome.webview.postMessage(m);
 const set = (key, value) => post({ cmd: 'set', key, value });
-const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button', 'show_donate', 'notifications', 'http_warning'];
+const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button', 'show_donate', 'notifications', 'http_warning', 'google_unlocked'];
 // Icons of the tabs on the left (same line style as the menus).
 const NAV_ICONS = {
   'p-start': '<circle cx="7" cy="7" r="4.5"/><path d="M10.3 10.3l3.2 3.2"/>',
@@ -971,7 +978,7 @@ function render() {
   document.body.classList.toggle('light', !S.dark);
   // drop-down lists, number fields and scrollbars drawn for the theme (not always light)
   document.documentElement.style.colorScheme = S.dark ? 'dark' : 'light';
-  // Parts that only exist in Suppa for Windows (WebView2 features).
+  // Parts that only exist in BrowserCraft for Windows (WebView2 features).
   document.querySelectorAll('[data-win]').forEach((e) => { e.style.display = S.platform === 'linux' ? 'none' : ''; });
   applyColors(S.palette || S.colors);
   const acc = S.accent === 'cycle' ? '#b07cff' : S.accent === 'windows' ? S.windows_accent : S.accent;
@@ -1020,10 +1027,10 @@ function render() {
   $('dl-dir-reset').hidden = !S.download_dir_custom;
   $('data-path').textContent = S.data;
   $('default-note').textContent = S.is_default
-    ? 'Suppa is your default browser - links from other apps open here'
-    : 'Links from other apps open in another browser.' + (S.platform === 'linux' ? '' : ' Windows will ask you to choose Suppa.');
+    ? 'BrowserCraft is your default browser - links from other apps open here'
+    : 'Links from other apps open in another browser.' + (S.platform === 'linux' ? '' : ' Windows will ask you to choose BrowserCraft.');
   $('default-btn').style.display = S.is_default ? 'none' : '';
-  $('about').textContent = 'Suppa Browser ' + S.version + (S.engine ? ' · ' + (S.platform === 'linux' ? '' : 'WebView2 ') + S.engine : '');
+  $('about').textContent = 'BrowserCraft ' + S.version + (S.engine ? ' · ' + (S.platform === 'linux' ? '' : 'WebView2 ') + S.engine : '');
 }
 
 // ---- Pro settings -> Colors ----
@@ -1259,7 +1266,7 @@ showPage(location.hash ? 'p-' + location.hash.slice(1) : (localStorage.getItem('
 
 // ---- Password manager ----
 // The list never holds passwords; one is fetched only when its Show button is
-// clicked, and Copy goes straight from Suppa to the clipboard.
+// clicked, and Copy goes straight from BrowserCraft to the clipboard.
 let PW = null;
 let pwShown = {};
 const pwKey = (it) => it.realm + '\n' + it.user;
@@ -1279,7 +1286,7 @@ function renderPw() {
   const items = PW.items.filter((it) => !q || it.site.toLowerCase().includes(q) || it.user.toLowerCase().includes(q) || it.url.toLowerCase().includes(q));
   $('pw-count').textContent = PW.items.length ? '- ' + PW.items.length : '';
   $('pw-pending').hidden = !PW.pending;
-  $('pw-pending-text').textContent = PW.pending + (PW.pending === 1 ? ' password is' : ' passwords are') + ' deleted when Suppa restarts.';
+  $('pw-pending-text').textContent = PW.pending + (PW.pending === 1 ? ' password is' : ' passwords are') + ' deleted when BrowserCraft restarts.';
   if (PW.error || !items.length) {
     const e = document.createElement('div');
     e.className = 'pw-empty';
@@ -1350,7 +1357,7 @@ for (const k of SWITCHES) {
 }
 $('cookie_mode').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => set('cookie_mode', b.dataset.v)));
 
-// ---- Addresses and payments, Suppa's passwords, generator, Dropbox ----
+// ---- Addresses and payments, BrowserCraft's passwords, generator, Dropbox ----
 let W = null;
 const wpost = (op, extra) => post(Object.assign({ cmd: 'wallet', op }, extra || {}));
 const shownCards = {};

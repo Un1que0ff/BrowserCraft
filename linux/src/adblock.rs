@@ -290,7 +290,7 @@ pub fn document_script(url: &str) -> String {
     })
 }
 
-/// Collects class names / ids once the DOM is ready and sends them to Suppa
+/// Collects class names / ids once the DOM is ready and sends them to BrowserCraft
 /// so generic "##.ad-banner" style rules can be applied.
 pub const COLLECTOR_SCRIPT: &str = r#"(function(){
 if(window.top!==window)return;

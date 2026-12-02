@@ -13,14 +13,49 @@ pub fn take_pwstr(p: PWSTR) -> String {
     webview2_com::take_pwstr(p)
 }
 
-/// %LOCALAPPDATA%\SuppaBrowser (created on demand).
+/// %LOCALAPPDATA%\BrowserCraft (created on demand).
+/// BrowserCraft was called Suppa Browser before 0.15: the first time, its
+/// folder (SuppaBrowser) is moved here, and a junction is left at the old
+/// place, so paths saved inside (extensions, the engine's profile) keep working.
 pub fn data_dir() -> PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir);
-    let dir = base.join("SuppaBrowser");
-    let _ = std::fs::create_dir_all(&dir);
-    dir
+    static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let dir = migrate_old_dir(&base.join("SuppaBrowser"), &base.join("BrowserCraft"));
+        let _ = std::fs::create_dir_all(&dir);
+        dir
+    })
+    .clone()
+}
+
+/// Moves the old data folder to its new name and links the old name to it.
+/// Returns the folder to use (the old one if it could not be moved now, e.g.
+/// while the old program still runs).
+pub fn migrate_old_dir(old: &Path, new: &Path) -> PathBuf {
+    let is_link = std::fs::symlink_metadata(old).map(|m| m.file_type().is_symlink() || m.file_type().is_dir() && is_junction(old)).unwrap_or(false);
+    if new.exists() || !old.is_dir() || is_link {
+        return new.to_path_buf();
+    }
+    if std::fs::rename(old, new).is_err() {
+        return old.to_path_buf();
+    }
+    use std::os::windows::process::CommandExt;
+    let _ = std::process::Command::new("cmd")
+        .arg("/c")
+        .arg("mklink")
+        .arg("/J")
+        .arg(old)
+        .arg(new)
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .output();
+    let _ = std::fs::write(new.join("renamed-from-suppa.txt"), old.display().to_string());
+    new.to_path_buf()
+}
+
+/// A directory junction (what `mklink /J` makes): a reparse point.
+fn is_junction(p: &Path) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    std::fs::symlink_metadata(p).map(|m| m.file_attributes() & 0x400 != 0).unwrap_or(false)
 }
 
 pub fn sub_dir(name: &str) -> PathBuf {
@@ -30,7 +65,7 @@ pub fn sub_dir(name: &str) -> PathBuf {
 }
 
 pub fn message_box(hwnd: HWND, text: &str, style: MESSAGEBOX_STYLE) -> i32 {
-    unsafe { MessageBoxW(Some(hwnd), &HSTRING::from(text), w!("Suppa"), style).0 }
+    unsafe { MessageBoxW(Some(hwnd), &HSTRING::from(text), w!("BrowserCraft"), style).0 }
 }
 
 /// A message in the browser's own themed dialog (first line = title).
@@ -134,7 +169,7 @@ fn file_dialog(save: bool, title: &str, default_name: &str, type_name: &str, pat
     }
 }
 
-/// Milliseconds since Suppa started (for the startup timing lines in the log).
+/// Milliseconds since BrowserCraft started (for the startup timing lines in the log).
 pub fn since_start_ms() -> u128 {
     START.get_or_init(std::time::Instant::now).elapsed().as_millis()
 }
@@ -204,10 +239,10 @@ pub fn download(url: &str, dest: &Path) -> Result<(), String> {
     std::fs::rename(&tmp, dest).map_err(|e| e.to_string())
 }
 
-/// Appends a line to %LOCALAPPDATA%\SuppaBrowser\suppa.log (for troubleshooting).
+/// Appends a line to %LOCALAPPDATA%\BrowserCraft\browsercraft.log (for troubleshooting).
 pub fn log(line: &str) {
     use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(data_dir().join("suppa.log")) {
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(data_dir().join("browsercraft.log")) {
         let _ = writeln!(f, "[{}] {line}", unix_now());
     }
 }
@@ -310,7 +345,7 @@ pub fn download_progress(url: &str, dest: &Path, progress: &mut dyn FnMut(u64, u
     let tmp = dest.with_extension("part");
     let _ = std::fs::remove_file(&tmp);
     unsafe {
-        let net = H(InternetOpenW(&HSTRING::from("Suppa"), INTERNET_OPEN_TYPE_PRECONFIG.0, None, None, 0));
+        let net = H(InternetOpenW(&HSTRING::from("BrowserCraft"), INTERNET_OPEN_TYPE_PRECONFIG.0, None, None, 0));
         if net.0.is_null() {
             return Err("no internet access".into());
         }

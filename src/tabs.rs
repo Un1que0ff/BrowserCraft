@@ -11,10 +11,12 @@ use crate::app::{self, Tab};
 use crate::{newtab, ui, util, webview};
 
 /// Built-in settings page (scripts\settings.html).
-pub const SETTINGS_HOST: &str = "suppa.settings";
-pub const SETTINGS_URL: &str = "https://suppa.settings/";
+pub const SETTINGS_HOST: &str = "browsercraft.settings";
+pub const SETTINGS_URL: &str = "https://browsercraft.settings/";
 
 fn insert(url: String, at: Option<usize>, incognito: bool) -> Option<(u32, usize)> {
+    // Saved tabs from when BrowserCraft was Suppa Browser may point to its old page addresses.
+    let url = crate::settings::legacy_url(&url);
     app::with(|s| {
         let id = s.next_id;
         s.next_id += 1;
@@ -70,7 +72,7 @@ pub fn move_tab(from: usize, to: usize) {
     });
 }
 
-/// Dragged out of the window: the tab opens in a new Suppa window where it
+/// Dragged out of the window: the tab opens in a new BrowserCraft window where it
 /// was dropped (same logins and extensions), and leaves this one.
 pub fn detach(idx: usize) {
     use windows::Win32::Foundation::{POINT, RECT};
@@ -173,7 +175,7 @@ pub fn open_settings() {
     }
 }
 
-/// Opens one of Suppa's own pages (History, Downloads), or switches to it.
+/// Opens one of BrowserCraft's own pages (History, Downloads), or switches to it.
 pub fn open_internal(url: &str) {
     let host = util::host_of(url);
     let existing = app::with(|s| s.tabs.iter().position(|t| util::host_of(&t.url) == host)).flatten();

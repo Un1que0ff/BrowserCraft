@@ -1,9 +1,9 @@
 // Windows notifications (Settings -> Privacy -> Notifications, on by default):
 //  * websites' notifications (the Notifications API) are shown as Windows
 //    notifications; with the setting off websites can't ask for them at all;
-//  * Suppa's own: a download or saved video finished while Suppa is not in front.
-// Shown through a Suppa icon in the notification area that is there only while
-// a notification shows; clicking the notification brings Suppa back (to the
+//  * BrowserCraft's own: a download or saved video finished while BrowserCraft is not in front.
+// Shown through a BrowserCraft icon in the notification area that is there only while
+// a notification shows; clicking the notification brings BrowserCraft back (to the
 // tab that sent it, or the downloads).
 use std::cell::RefCell;
 
@@ -68,7 +68,7 @@ pub fn show(title: &str, text: &str, click: Click) {
             dwInfoFlags: NIIF_INFO,
             ..Default::default()
         };
-        copy(&mut nid.szTip, "Suppa");
+        copy(&mut nid.szTip, "BrowserCraft");
         copy(&mut nid.szInfoTitle, title);
         copy(&mut nid.szInfo, if text.is_empty() { " " } else { text });
         // Added once; later notifications change it.
@@ -118,7 +118,7 @@ pub fn on_tray(_wp: WPARAM, lp: LPARAM) {
     remove();
 }
 
-/// Suppa is the window in front (then its own notifications aren't needed).
+/// BrowserCraft is the window in front (then its own notifications aren't needed).
 pub fn in_front() -> bool {
     unsafe { GetForegroundWindow() == app::hwnd() }
 }

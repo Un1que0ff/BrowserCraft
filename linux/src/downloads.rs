@@ -1,8 +1,8 @@
-// Downloads: Suppa's own list, like on Windows.
+// Downloads: BrowserCraft's own list, like on Windows.
 //   * a popup next to ≡ opens when a download starts (and from the download
 //     button next to the address bar), with progress, Open, Show in folder,
 //     Stop (WebKitGTK downloads can't be paused)
-//   * the Downloads page (suppa://downloads/, Ctrl+J) lists every download
+//   * the Downloads page (browsercraft://downloads/, Ctrl+J) lists every download
 //   * Save video / Save as MP3 (savemedia.rs) show up here too
 // The list is kept in downloads.json (downloads from incognito tabs are not).
 use std::cell::RefCell;
@@ -29,7 +29,7 @@ struct Dl {
     t: i64,
     incognito: bool,
     op: Option<webkit2gtk::Download>,
-    /// Made by Suppa itself (Save video / MP3): progress from external_progress.
+    /// Made by BrowserCraft itself (Save video / MP3): progress from external_progress.
     ext: bool,
     kind: String,
     title: String,
@@ -77,7 +77,7 @@ fn load(s: &mut Store) {
             path: x["path"].as_str().unwrap_or("").into(),
             total: x["total"].as_i64().unwrap_or(0),
             got: x["got"].as_i64().unwrap_or(0),
-            // Downloads that were still running when Suppa closed did not finish.
+            // Downloads that were still running when BrowserCraft closed did not finish.
             state: if st == "active" || st == "paused" { "failed".into() } else { st.into() },
             t: x["t"].as_i64().unwrap_or(0),
             incognito: false,
@@ -290,13 +290,13 @@ pub fn on_started(dl: &webkit2gtk::Download, incognito: bool) {
         });
         changed(true);
     });
-    // The popup opens (when Suppa is in front).
+    // The popup opens (when BrowserCraft is in front).
     if !popup::is_open() && crate::notify::in_front() {
         crate::ui::post(serde_json::json!({ "type": "dl_open" }).to_string());
     }
 }
 
-/// A notification when a download finished while Suppa is in the background.
+/// A notification when a download finished while BrowserCraft is in the background.
 fn finished_notice(name: &str) {
     if !crate::notify::in_front() {
         crate::notify::show(&crate::i18n::tr("Download finished"), name, crate::notify::Click::Downloads);
@@ -583,7 +583,7 @@ pub fn on_page(op: &str, id: u64) {
     }
 }
 
-// ---- downloads made by Suppa itself (Save video / MP3) ------------------------------------
+// ---- downloads made by BrowserCraft itself (Save video / MP3) ------------------------------------
 
 struct ExtUpdate {
     id: u64,
@@ -602,7 +602,7 @@ fn wake() {
     glib::MainContext::default().invoke(apply_external);
 }
 
-/// A new download of Suppa's own (UI thread). Returns its id.
+/// A new download of BrowserCraft's own (UI thread). Returns its id.
 pub fn external_start(url: &str, title: &str, kind: &str, note: &str) -> u64 {
     let id = with(|s| {
         s.next_id += 1;

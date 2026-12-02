@@ -1,12 +1,12 @@
-// Suppa's own pages besides Settings: History (suppa://history/ =
-// scripts/history.html), Downloads (suppa://downloads/ = scripts/downloads.html)
-// and the start page (suppa://newtab/: most-used shortcuts from the history).
+// BrowserCraft's own pages besides Settings: History (browsercraft://history/ =
+// scripts/history.html), Downloads (browsercraft://downloads/ = scripts/downloads.html)
+// and the start page (browsercraft://newtab/: most-used shortcuts from the history).
 use webkit2gtk::WebView;
 
 use crate::{app, tabs};
 
-pub const HISTORY_URL: &str = "suppa://history/";
-pub const DOWNLOADS_URL: &str = "suppa://downloads/";
+pub const HISTORY_URL: &str = "browsercraft://history/";
+pub const DOWNLOADS_URL: &str = "browsercraft://downloads/";
 
 /// host -> page file in the scripts folder.
 pub fn file_for(host: &str) -> Option<&'static str> {
@@ -45,7 +45,7 @@ pub fn on_message(view: &WebView, host: &str, json: &str) {
             let view = view.clone();
             let what = if since > 0 { "Delete the history of the last hour?" } else { "Delete all history?" };
             app::later(move || {
-                crate::popup::confirm(what, "Pages you visited are removed from Suppa's history and the start page shortcuts.", "Delete", "Cancel", move |yes| {
+                crate::popup::confirm(what, "Pages you visited are removed from BrowserCraft's history and the start page shortcuts.", "Delete", "Cancel", move |yes| {
                     if yes {
                         crate::history::clear(since);
                         reply(&view, &serde_json::json!({ "type": "hist_changed" }));
@@ -64,9 +64,9 @@ pub fn on_message(view: &WebView, host: &str, json: &str) {
     }
 }
 
-/// Sends a message to every open tab showing suppa://`host`/.
+/// Sends a message to every open tab showing browsercraft://`host`/.
 pub fn broadcast(host: &str, v: &serde_json::Value) {
-    let prefix = format!("suppa://{host}/");
+    let prefix = format!("browsercraft://{host}/");
     let views = app::with(|s| s.tabs.iter().filter(|t| t.url.starts_with(&prefix)).filter_map(|t| t.view.clone()).collect::<Vec<_>>())
         .unwrap_or_default();
     for w in &views {
@@ -108,9 +108,9 @@ fn theme_css() -> String {
     .unwrap_or_default()
 }
 
-/// Is this one of Suppa's own pages that may talk to it?
+/// Is this one of BrowserCraft's own pages that may talk to it?
 pub fn host_of_page(url: &str) -> Option<String> {
-    let rest = url.strip_prefix("suppa://")?;
+    let rest = url.strip_prefix("browsercraft://")?;
     let host = rest.split('/').next().unwrap_or("");
     file_for(host).map(|_| host.to_string())
 }

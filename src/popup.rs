@@ -15,7 +15,7 @@ use windows::core::{HSTRING, PWSTR, w};
 use crate::{app, ui, util};
 
 const WM_POPUP_DISMISS: u32 = WM_APP + 50;
-pub const MENU_URL: &str = "https://suppa.ui/menu.html";
+pub const MENU_URL: &str = "https://browsercraft.ui/menu.html";
 
 // ---- Menu items ---------------------------------------------------------------------
 
@@ -187,7 +187,7 @@ pub fn init(owner: HWND) {
         if let Ok(h) = CreateWindowExW(
             WS_EX_TOOLWINDOW,
             class,
-            w!("Suppa menu"),
+            w!("BrowserCraft menu"),
             WS_POPUP,
             0,
             0,

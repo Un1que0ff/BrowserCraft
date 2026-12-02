@@ -1,7 +1,7 @@
-// Suppa Browser - YouTube ad skipper. Runs on youtube.com when the ad blocker
+// BrowserCraft - YouTube ad skipper. Runs on youtube.com when the ad blocker
 // is on for it (a backstop for ads the filter lists miss):
 //  * a video ad is muted, jumped to its end and its "Skip" button clicked -
-//    with a real (trusted) mouse click from Suppa, because YouTube ignores
+//    with a real (trusted) mouse click from BrowserCraft, because YouTube ignores
 //    clicks made by scripts on that button;
 //  * ad slots in the feed, search, next to videos and over the player are hidden.
 // Edit, then press "Update" in the browser.
@@ -49,7 +49,7 @@
     if (!b) return;
     try { b.click(); } catch (e) {}
     const r = b.getBoundingClientRect();
-    // Suppa clicks the middle of the button like a real mouse (YouTube ignores script clicks).
+    // BrowserCraft clicks the middle of the button like a real mouse (YouTube ignores script clicks).
     try { window.chrome.webview.postMessage('suppa-yt-skip:' + JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 })); } catch (e) {}
   }
   let saved = null;   // the viewer's own sound and speed, put back after the ad

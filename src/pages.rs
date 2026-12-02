@@ -1,5 +1,5 @@
-// Suppa's own pages besides Settings: History (https://suppa.history/ =
-// scripts\history.html) and Downloads (https://suppa.downloads/ =
+// BrowserCraft's own pages besides Settings: History (https://browsercraft.history/ =
+// scripts\history.html) and Downloads (https://browsercraft.downloads/ =
 // scripts\downloads.html), plus messages from the start page (most-used
 // shortcuts). Served by the request interceptor in webview.rs like Settings.
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
@@ -7,18 +7,18 @@ use windows::core::HSTRING;
 
 use crate::{app, util};
 
-pub const HISTORY_URL: &str = "https://suppa.history/";
+pub const HISTORY_URL: &str = "https://browsercraft.history/";
 
 /// host -> page file in the scripts folder.
 pub fn file_for(host: &str) -> Option<&'static str> {
     match host {
-        "suppa.history" => Some("history.html"),
-        "suppa.downloads" => Some("downloads.html"),
+        "browsercraft.history" => Some("history.html"),
+        "browsercraft.downloads" => Some("downloads.html"),
         _ => None,
     }
 }
 
-/// Hosts whose pages may talk to Suppa.
+/// Hosts whose pages may talk to BrowserCraft.
 pub fn is_page(host: &str) -> bool {
     file_for(host).is_some() || host == crate::newtab::HOST
 }
@@ -36,8 +36,8 @@ pub fn on_message(wv: &ICoreWebView2, host: &str, json: &str) {
     match (host, s("cmd").as_str()) {
         // Theme and colours, the same message the Settings page gets.
         (_, "get") => crate::settings_page::send_state(wv),
-        ("suppa.history", "list") => reply(wv, &crate::history::list_json(&s("q"), n("offset") as usize, 200)),
-        ("suppa.history", "delete") => {
+        ("browsercraft.history", "list") => reply(wv, &crate::history::list_json(&s("q"), n("offset") as usize, 200)),
+        ("browsercraft.history", "delete") => {
             let list: Vec<(i64, String)> = v["items"]
                 .as_array()
                 .map(|a| a.iter().map(|x| (x["t"].as_i64().unwrap_or(0), x["url"].as_str().unwrap_or("").to_string())).collect())
@@ -45,19 +45,19 @@ pub fn on_message(wv: &ICoreWebView2, host: &str, json: &str) {
             crate::history::delete(&list);
             reply(wv, &serde_json::json!({ "type": "hist_changed" }));
         }
-        ("suppa.history", "clear") => {
+        ("browsercraft.history", "clear") => {
             let since = n("since");
             let wv = wv.clone();
             let what = if since > 0 { "the history of the last hour" } else { "all history" };
             app::later(move || {
-                crate::popup::confirm(&format!("Delete {what}?"), "Pages you visited are removed from Suppa's history and the start page shortcuts.", "Delete", "Cancel", move || {
+                crate::popup::confirm(&format!("Delete {what}?"), "Pages you visited are removed from BrowserCraft's history and the start page shortcuts.", "Delete", "Cancel", move || {
                     crate::history::clear(since);
                     reply(&wv, &serde_json::json!({ "type": "hist_changed" }));
                 });
             });
         }
-        ("suppa.downloads", "list") => reply(wv, &crate::downloads::list_json()),
-        ("suppa.downloads", "dl") => {
+        ("browsercraft.downloads", "list") => reply(wv, &crate::downloads::list_json()),
+        ("browsercraft.downloads", "dl") => {
             // Posted: opening files and dialogs never run inside the WebView event.
             let op = s("op");
             let id = n("id") as u64;

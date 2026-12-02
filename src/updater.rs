@@ -1,10 +1,10 @@
-// Updates from GitHub releases (github.com/Un1que0ff/suppa-browser).
+// Updates from GitHub releases (github.com/Un1que0ff/BrowserCraft).
 //   * once a day (Settings -> Update and files -> "Check for updates
-//     automatically") and from ≡ -> Check for updates, Suppa asks GitHub for
+//     automatically") and from ≡ -> Check for updates, BrowserCraft asks GitHub for
 //     the latest release. Only the version is compared; nothing about you is sent.
-//   * Suppa installed with SuppaSetup.exe: "Update now" downloads the new setup
-//     and runs it silently; it closes Suppa (tabs are saved), replaces the files
-//     and starts Suppa again.
+//   * BrowserCraft installed with BrowserCraftSetup.exe: "Update now" downloads the new setup
+//     and runs it silently; it closes BrowserCraft (tabs are saved), replaces the files
+//     and starts BrowserCraft again.
 //   * A portable copy (zip) or a development build: the download page opens.
 //   * After an update, "What's new" shows that version's release notes from GitHub.
 use std::sync::Mutex;
@@ -12,8 +12,8 @@ use std::sync::Mutex;
 use crate::app::{self, *};
 use crate::util;
 
-const REPO_API: &str = "https://api.github.com/repos/Un1que0ff/suppa-browser/releases";
-const RELEASES: &str = "https://github.com/Un1que0ff/suppa-browser/releases";
+const REPO_API: &str = "https://api.github.com/repos/Un1que0ff/BrowserCraft/releases";
+const RELEASES: &str = "https://github.com/Un1que0ff/BrowserCraft/releases";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const LAST_CHECK: &str = "update-check.txt";
 const LAST_VERSION: &str = "last-version.txt";
@@ -54,7 +54,7 @@ fn fetch(url: &str) -> Result<Release, String> {
     let tag = v["tag_name"].as_str().ok_or("GitHub sent no version")?;
     let setup_url = v["assets"]
         .as_array()
-        .and_then(|a| a.iter().find(|x| x["name"] == "SuppaSetup.exe"))
+        .and_then(|a| a.iter().find(|x| x["name"] == "BrowserCraftSetup.exe"))
         .and_then(|x| x["browser_download_url"].as_str())
         .unwrap_or("")
         .to_string();
@@ -68,7 +68,7 @@ fn fetch(url: &str) -> Result<Release, String> {
 
 // ---- startup ----------------------------------------------------------------------------
 
-/// Very early at startup (before settings are written): was Suppa updated
+/// Very early at startup (before settings are written): was BrowserCraft updated
 /// since the last run? Then "What's new" is shown once the window is ready.
 pub fn note_version() {
     let path = util::data_dir().join(LAST_VERSION);
@@ -145,7 +145,7 @@ fn reg_install_location() -> Option<String> {
         let mut size = (buf.len() * 2) as u32;
         RegGetValueW(
             HKEY_CURRENT_USER,
-            w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\SuppaBrowser"),
+            w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\BrowserCraft"),
             w!("InstallLocation"),
             RRF_RT_REG_SZ,
             None,
@@ -178,7 +178,7 @@ pub fn on_checked() {
     util::log(&format!("update check: latest is {}", rel.version));
     if parse(&rel.version) <= parse(VERSION) {
         if manual {
-            crate::popup::message(&format!("Suppa is up to date\n\nYou have the newest version, {VERSION}."));
+            crate::popup::message(&format!("BrowserCraft is up to date\n\nYou have the newest version, {VERSION}."));
         }
         return;
     }
@@ -187,8 +187,8 @@ pub fn on_checked() {
     FOUND.with(|f| *f.borrow_mut() = Some(rel.clone()));
     if installed_here() && !rel.setup_url.is_empty() {
         crate::popup::confirm(
-            &format!("Suppa {} is available", rel.version),
-            &format!("{summary}\n\nSuppa downloads it, closes, updates itself and opens again with your tabs."),
+            &format!("BrowserCraft {} is available", rel.version),
+            &format!("{summary}\n\nBrowserCraft downloads it, closes, updates itself and opens again with your tabs."),
             "Update now",
             "Later",
             install,
@@ -196,8 +196,8 @@ pub fn on_checked() {
     } else {
         let page = rel.page.clone();
         crate::popup::confirm(
-            &format!("Suppa {} is available", rel.version),
-            &format!("{summary}\n\nThis copy of Suppa was not installed with the setup, so it cannot update itself. Download the new version?"),
+            &format!("BrowserCraft {} is available", rel.version),
+            &format!("{summary}\n\nThis copy of BrowserCraft was not installed with the setup, so it cannot update itself. Download the new version?"),
             "Open download page",
             "Later",
             move || {
@@ -215,24 +215,24 @@ pub fn install() {
     };
     let hwnd = app::hwnd().0 as isize;
     let dir = crate::scripts::exe_dir();
-    crate::backup::show_notice("Downloading the update…", &format!("Suppa {} - Suppa restarts when it is ready.", rel.version));
+    crate::backup::show_notice("Downloading the update…", &format!("BrowserCraft {} - BrowserCraft restarts when it is ready.", rel.version));
     std::thread::spawn(move || {
         unsafe {
             let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
         }
-        let setup = util::data_dir().join("SuppaSetup-update.exe");
+        let setup = util::data_dir().join("BrowserCraftSetup-update.exe");
         let r = util::download(&rel.setup_url, &setup).and_then(|_| {
             // A real Windows program of a sensible size, not an error page.
             let b = std::fs::read(&setup).map_err(|e| e.to_string())?;
             if b.len() < 500_000 || !b.starts_with(b"MZ") {
-                return Err("the downloaded file is not the Suppa setup".into());
+                return Err("the downloaded file is not the BrowserCraft setup".into());
             }
             Ok(())
         });
         match r {
             Ok(()) => {
                 util::log(&format!("update: running the setup for {}", rel.version));
-                // The setup closes this Suppa (tabs are saved), updates and starts it again.
+                // The setup closes this BrowserCraft (tabs are saved), updates and starts it again.
                 let _ = std::process::Command::new(&setup).arg("/S").arg(format!("/D={}", dir.display())).spawn();
             }
             Err(e) => {
@@ -266,10 +266,10 @@ pub fn on_notes() {
         Ok(rel) => (summary(&rel.notes, 16), rel.page),
         Err(e) => {
             util::log(&format!("what's new: {e}"));
-            (vec![format!("Suppa was updated to {VERSION}.")], RELEASES.to_string())
+            (vec![format!("BrowserCraft was updated to {VERSION}.")], RELEASES.to_string())
         }
     };
-    let mut items = vec![Item::heading(format!("What's new in Suppa {VERSION}"))];
+    let mut items = vec![Item::heading(format!("What's new in BrowserCraft {VERSION}"))];
     for l in lines {
         items.push(Item::text(l));
     }
@@ -289,7 +289,7 @@ fn summary(md: &str, max: usize) -> Vec<String> {
     let mut out = Vec::new();
     for line in md.lines() {
         let l = line.trim();
-        if l.is_empty() || l.starts_with("![") || l.starts_with("**Suppa Browser") {
+        if l.is_empty() || l.starts_with("![") || l.starts_with("**BrowserCraft") {
             continue;
         }
         if l.starts_with('#') {

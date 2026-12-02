@@ -1,4 +1,4 @@
-// Tooltips of the bar (a tab's full name, button names) in Suppa's own colours
+// Tooltips of the bar (a tab's full name, button names) in BrowserCraft's own colours
 // and font instead of the desktop's: a small borderless window under the mouse.
 use std::cell::RefCell;
 

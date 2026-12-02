@@ -1,5 +1,5 @@
 // The icon the desktop shows for a file (from its icon theme, by file type),
-// as a data URL for Suppa's menus and the Downloads page. Cached per type.
+// as a data URL for BrowserCraft's menus and the Downloads page. Cached per type.
 use std::cell::RefCell;
 use std::collections::HashMap;
 

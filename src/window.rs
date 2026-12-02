@@ -21,7 +21,7 @@ thread_local! {
 pub fn run() {
     unsafe {
         let hinst = GetModuleHandleW(None).unwrap_or_default();
-        let class = w!("SuppaBrowserWindow");
+        let class = w!("BrowserCraftWindow");
 
         // Command line:
         //   --restart <pid>          started by the Update button (wait for the old copy)
@@ -94,6 +94,8 @@ pub fn run() {
             crate::passwords::apply_pending();
             // Updated since the last run? (for "What's new")
             crate::updater::note_version();
+            // Was Suppa Browser (the old name) the registered browser? Now BrowserCraft.
+            crate::default_browser::migrate_old_registration();
         }
         scripts::ensure_defaults();
         START_SIGNATURE.with(|s| s.set(scripts::signature()));
@@ -101,7 +103,7 @@ pub fn run() {
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE(0),
             class,
-            w!("Suppa"),
+            w!("BrowserCraft"),
             WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -326,8 +328,8 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                     restart();
                 } else {
                     crate::popup::confirm(
-                        "Building the new Suppa.exe failed",
-                        "Your Rust code has an error. Suppa keeps running the old version.",
+                        "Building the new BrowserCraft.exe failed",
+                        "Your Rust code has an error. BrowserCraft keeps running the old version.",
                         "Open build log",
                         "Close",
                         || util::open_in_explorer(&scripts::build_log()),
@@ -487,7 +489,7 @@ pub fn command(id: u16) {
     match id {
         CMD_UPDATE => do_update(),
         CMD_OPEN_LOG => {
-            let log = util::data_dir().join("suppa.log");
+            let log = util::data_dir().join("browsercraft.log");
             if !log.exists() {
                 util::log("log created");
             }
@@ -578,6 +580,7 @@ pub fn command(id: u16) {
         CMD_MEDIA_SAVED => crate::savemedia::on_done(),
         CMD_TRANSLATE_PAGE => crate::translate::page(),
         CMD_TRANSLATE_DONE => crate::translate::on_done(),
+        CMD_UNLOCK_DONE => crate::unlock::on_done(),
         CMD_FEATURE => feedback(false),
         CMD_BUG => feedback(true),
         CMD_DONATE => {
@@ -747,7 +750,7 @@ fn clear_passwords_now() {
 fn about() {
     let r = app::with(|s| (s.hwnd, s.browser_version.clone(), s.tabs.len()));
     let Some((hwnd, ver, n)) = r else { return };
-    // Display scale and whether Windows lets Suppa draw sharp at it.
+    // Display scale and whether Windows lets BrowserCraft draw sharp at it.
     let display = unsafe {
         use windows::Win32::UI::HiDpi::*;
         let dpi = GetDpiForWindow(hwnd).max(96);
@@ -762,7 +765,7 @@ fn about() {
     util::info(
         hwnd,
         &format!(
-            "About Suppa Browser\n\nVersion: {}\nPlatform: Windows (64-bit)\nEngine: Microsoft Edge WebView2 {}\nDisplay scale: {}\nAd blocker: {}\nOpen tabs: {}\nData folder: {}\n\nMade by Un1que0ff\nhttps://github.com/Un1que0ff/suppa-browser",
+            "About BrowserCraft\n\nVersion: {}\nPlatform: Windows (64-bit)\nEngine: Microsoft Edge WebView2 {}\nDisplay scale: {}\nAd blocker: {}\nOpen tabs: {}\nData folder: {}\n\nMade by Un1que0ff\nhttps://github.com/Un1que0ff/BrowserCraft",
             env!("CARGO_PKG_VERSION"),
             if ver.is_empty() { "(starting)" } else { &ver },
             display,
@@ -774,9 +777,9 @@ fn about() {
 }
 
 /// Update button: save tabs, close, and start again so every file in the
-/// scripts folder (and a rebuilt Suppa.exe) is loaded fresh.
+/// scripts folder (and a rebuilt BrowserCraft.exe) is loaded fresh.
 /// If the Rust code (src\, Cargo.toml, assets\...) changed, it is rebuilt
-/// first (in the background, Suppa keeps working); then Suppa restarts.
+/// first (in the background, BrowserCraft keeps working); then BrowserCraft restarts.
 fn do_update() {
     let hwnd = app::hwnd();
     if app::with(|s| s.building).unwrap_or(false) {
@@ -786,14 +789,14 @@ fn do_update() {
     let rust = scripts::rust_changed();
     let (title, text, yes) = if rust {
         (
-            "Build the new version of Suppa?",
-            "The Rust code has changed. You can keep browsing while it builds; then Suppa restarts and reopens your tabs.",
+            "Build the new version of BrowserCraft?",
+            "The Rust code has changed. You can keep browsing while it builds; then BrowserCraft restarts and reopens your tabs.",
             "Build and restart",
         )
     } else if changed {
-        ("Load the changes?", "Files in the scripts folder have changed. Suppa restarts and reopens your tabs.", "Restart")
+        ("Load the changes?", "Files in the scripts folder have changed. BrowserCraft restarts and reopens your tabs.", "Restart")
     } else {
-        ("Restart Suppa?", "Everything is reloaded from the scripts folder. Your tabs are reopened.", "Restart")
+        ("Restart BrowserCraft?", "Everything is reloaded from the scripts folder. Your tabs are reopened.", "Restart")
     };
     crate::popup::confirm(title, text, yes, "Cancel", move || {
         if rust {
@@ -835,7 +838,7 @@ fn feedback(bug: bool) {
             "Bug: ",
             "bug",
             format!(
-                "**What happened**\n\n\n**What I expected**\n\n\n**Steps to see it**\n1. \n2. \n\n**Screenshot** (if it helps)\n\n---\nSuppa {ver} · WebView2 {engine} · Windows {}",
+                "**What happened**\n\n\n**What I expected**\n\n\n**Steps to see it**\n1. \n2. \n\n**Screenshot** (if it helps)\n\n---\nBrowserCraft {ver} · WebView2 {engine} · Windows {}",
                 windows_version()
             ),
         )
@@ -843,7 +846,7 @@ fn feedback(bug: bool) {
         ("Feature: ", "enhancement", "**What I would like**\n\n\n**Why it would help**\n\n".to_string())
     };
     let url = format!(
-        "https://github.com/Un1que0ff/suppa-browser/issues/new?labels={labels}&title={}&body={}",
+        "https://github.com/Un1que0ff/BrowserCraft/issues/new?labels={labels}&title={}&body={}",
         util::url_encode(title),
         util::url_encode(&body)
     );

@@ -2,7 +2,7 @@
 //  * Chrome, Edge, Brave, Vivaldi, Opera: their "Bookmarks" file (JSON).
 //  * Firefox: its automatic bookmark backups (bookmarkbackups\*.jsonlz4).
 //  * Any browser: an exported bookmarks .html file.
-// Their bookmarks bar becomes Suppa's saved-tabs bar (folders stay folders;
+// Their bookmarks bar becomes BrowserCraft's saved-tabs bar (folders stay folders;
 // folders inside folders are flattened, the saved bar has one folder level).
 // Everything else goes into one folder "<Browser> - other bookmarks".
 // The other browsers' files are only read, never changed.

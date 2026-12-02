@@ -1,33 +1,35 @@
-# Suppa Browser
+# BrowserCraft
 
 <a href="https://www.buymeacoffee.com/Un1que0ff"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="Buy me a coffee" height="50"></a>
 
 [English](README.md) · [Русский](README.ru.md) · **Deutsch** · [Español](README.es.md) · [中文](README.zh.md)
 
+*Hieß früher **Suppa Browser**: in Version 0.15 in BrowserCraft umbenannt. Beim Update bleibt alles erhalten – Einstellungen, Tabs, Passwörter, gespeicherte Tabs und Erweiterungen ziehen von selbst mit um.*
+
 **Ein kleiner, schneller, privater Webbrowser für Windows (und jetzt auch Linux) – eine einzige `.exe` mit 3 MB, mit eingebautem Werbeblocker, Chrome-Erweiterungen, Tab-Gruppen und einer frei anpassbaren Oberfläche.**
 
-Geschrieben in Rust auf Basis von Microsoft **WebView2**, der Chromium-Engine, die schon in Windows 10/11 steckt – Seiten sehen also genau aus wie in Chrome/Edge, während Suppa selbst sehr klein bleibt.
+Geschrieben in Rust auf Basis von Microsoft **WebView2**, der Chromium-Engine, die schon in Windows 10/11 steckt – Seiten sehen also genau aus wie in Chrome/Edge, während BrowserCraft selbst sehr klein bleibt.
 
-![Suppa Browser – dunkles Design](docs/screenshots/main-dark.png)
+![BrowserCraft – dunkles Design](docs/screenshots/main-dark.png)
 
 ---
 
 ## Das Wichtigste
 
-- **Winzig** – eine `Suppa.exe` mit etwa **3 MB**. Keine DLLs, keine Hintergrunddienste. Das kleine optionale Setup nutzen oder einfach die exe starten.
+- **Winzig** – eine `BrowserCraft.exe` mit etwa **3 MB**. Keine DLLs, keine Hintergrunddienste. Das kleine optionale Setup nutzen oder einfach die exe starten.
 - **Schnell** – Fenster und Symbolleiste sind nach etwa **0,2 s** bereit, der Werbeblocker nach **25 ms**.
 - **Sparsam mit CPU und RAM** – Hintergrund-Tabs schlafen ein und werden automatisch entladen; im Leerlauf etwa **0,1 % eines CPU-Kerns**.
-- **Privat** – kein Konto, keine Telemetrie, keine Analyse. Suppa selbst sendet nie etwas über dich irgendwohin (Details unten).
+- **Privat** – kein Konto, keine Telemetrie, keine Analyse. BrowserCraft selbst sendet nie etwas über dich irgendwohin (Details unten).
 - **Werbe- und Trackerblocker eingebaut** – Braves Ad-Block-Engine mit EasyList, EasyPrivacy, uBlock-Filtern und Schnellkorrekturen, Cookie-Banner-Listen und deinen eigenen Regeln.
 - **YouTube-Werbung übersprungen** – Werbung, die durchkommt, wird stummgeschaltet, ans Ende gespult und ihre **Überspringen**-Schaltfläche für dich gedrückt (mit einem echten Klick, den YouTube akzeptiert); Werbeplätze im Feed und neben Videos werden ausgeblendet.
 - **Cookie-Hinweise erledigt** – standardmäßig **nur notwendige Cookies** („Alle ablehnen“) oder „Alle akzeptieren“, wenn du willst (Einstellungen → Datenschutz; abschaltbar).
 - **Adressen, Karten und PayPal** – speichere mehrere Adressen, Zahlungskarten und PayPal-Konten (in den Einstellungen oder aus einem abgesendeten Formular) und fülle sie mit einem Klick aus; Karten erst nach Windows Hello, Sicherheitscodes werden nie gespeichert.
-- **Sichere Passwörter** – Registrierungsformulare bekommen ein erzeugtes Passwort wie `A%$3G&8^ga12Kq`, das Suppa ausfüllt und für die Seite speichert.
+- **Sichere Passwörter** – Registrierungsformulare bekommen ein erzeugtes Passwort wie `A%$3G&8^ga12Kq`, das BrowserCraft ausfüllt und für die Seite speichert.
 - **Mit Dropbox synchronisieren und teilen** (optional) – Passwörter, Adressen und Karten in einer Datei, verschlüsselt mit deiner Passphrase, über die Dropbox-App; jeder PC oder Mensch mit demselben Ordner und derselben Passphrase bekommt sie.
 - **Player und Lautstärke pro Tab** – eine Player-Schaltfläche neben den Downloads zeigt, was läuft (Albumcover von Spotify / Tidal, kleine Videovorschau von YouTube), mit Wiedergabe / Pause, Weiter und einem Lautstärkeregler für jeden Tab, unabhängig von der Windows-Lautstärke. Tabs zeigen einen Lautsprecher, ein Klick schaltet stumm.
 - **Video / MP3 speichern** – Rechtsklick auf ein Video (oder eine YouTube-Seite) und speichern, oder nur den Ton als MP3.
 - **Tab wach halten** – ausgewählte Tabs schlafen im Hintergrund nie ein.
-- **Chrome-Erweiterungen** – Installation aus dem Chrome Web Store mit **Add to Suppa**, mit Schaltflächen und Popups neben der Adressleiste.
+- **Chrome-Erweiterungen** – Installation aus dem Chrome Web Store mit **Add to BrowserCraft**, mit Schaltflächen und Popups neben der Adressleiste.
 - **Tab-Gruppen** – einen Tab auf einen anderen ziehen und halten: sie bilden eine farbige, einklappbare Gruppe.
 - **Leiste mit gespeicherten Tabs** mit Ordnern und Drag & Drop, ein ☆ speichert eine Seite mit einem Klick.
 - **Deine Anordnung** – Tabs, Adressleiste und gespeicherte Tabs jeweils, wo du willst: oben, unten oder als Spalte links/rechts (z. B. Adressleiste oben, Tabs und gespeicherte Tabs links).
@@ -39,7 +41,7 @@ Geschrieben in Rust auf Basis von Microsoft **WebView2**, der Chromium-Engine, d
 - **Seitensymbole passend zum Design** – in Tabs, gespeicherten Tabs, im Verlauf und auf der Startseite; weiße Symbole werden im hellen Design dunkel, schwarze im dunklen hell.
 - **Aktualisiert sich selbst** – prüft einmal am Tag GitHub; mit dem Setup installiert, aktualisiert es sich mit einem Klick und zeigt, was neu ist.
 - **Übersetzen** – Rechtsklick auf markierten Text → *Übersetzen*, oder ≡ → **Seite übersetzen**: Die Wörter ändern sich direkt auf der Seite, nichts wird neu geladen und die Seite behält ihr Aussehen (auch GitHub und YouTube); nochmal drücken zeigt das Original.
-- **Sicherer und aufgeräumter** – eine Warnung vor Seiten ohne HTTPS (Suppa versucht zuerst die sichere Adresse), Benachrichtigungen von Websites und für fertige Downloads, eigene Schriftart und Textgröße der Oberfläche.
+- **Sicherer und aufgeräumter** – eine Warnung vor Seiten ohne HTTPS (BrowserCraft versucht zuerst die sichere Adresse), Benachrichtigungen von Websites und für fertige Downloads, eigene Schriftart und Textgröße der Oberfläche.
 - **Auch für Linux** – derselbe Browser auf GTK + WebKitGTK mit Verlauf, Downloads, Player, Video speichern, Übersetzen und Selbst-Update ([Linux](#linux)).
 - **Anpassbar** – die ganze Oberfläche ist einfaches HTML/CSS/JS in einem Ordner neben der exe; bearbeiten und **Update** drücken.
 
@@ -56,7 +58,7 @@ Geschrieben in Rust auf Basis von Microsoft **WebView2**, der Chromium-Engine, d
 | ![Downloads](docs/screenshots/downloads.png) | ![Einstellungen](docs/screenshots/settings.png) |
 | **Downloads** (grüner Akzent) – das Popup mit Stopp-Schaltfläche für einen laufenden Download und die Downloads-Seite | **Einstellungen** (gelber Akzent) – Symbole für jede Seite; Aussehen mit Schriftart und Textgröße |
 | ![Warnung: unsichere Seite](docs/screenshots/https-warning.png) | ![Seitenleiste](docs/screenshots/side-tabs.png) |
-| **Seiten ohne HTTPS** (roter Akzent) – Suppa versucht zuerst die sichere Adresse und fragt, bevor eine unsichere Seite geöffnet wird | **Leiste links** (Limetten-Akzent) – senkrechte Tabs, Adresse und gespeicherte Tabs in einer Spalte |
+| **Seiten ohne HTTPS** (roter Akzent) – BrowserCraft versucht zuerst die sichere Adresse und fragt, bevor eine unsichere Seite geöffnet wird | **Leiste links** (Limetten-Akzent) – senkrechte Tabs, Adresse und gespeicherte Tabs in einer Spalte |
 | ![Ordner gespeicherter Tabs](docs/screenshots/saved-folder.png) | ![Passwortmanager](docs/screenshots/passwords.png) |
 | **Gespeicherte Tabs** (pinker Akzent) – Ordner öffnen sich als Menü; per Ziehen sortieren | **Passwortmanager** (roter Akzent, Demo-Einträge) – suchen, anzeigen, kopieren, löschen; `.csv` importieren und exportieren |
 | ![Verlauf](docs/screenshots/history.png) | ![Startseite und Downloads](docs/screenshots/downloads-start.png) |
@@ -64,21 +66,21 @@ Geschrieben in Rust auf Basis von Microsoft **WebView2**, der Chromium-Engine, d
 | ![Tabs links, rote Tönung](docs/screenshots/layout-tint.png) | ![Eigene Farben](docs/screenshots/settings-colors.png) |
 | **Deine Anordnung und dein Aussehen** (Rosé-Akzent) – Tabs links, Adressleiste oben, dunkles Design mit 20 % roter Tönung | **Eigene Farben** (Cyan-Akzent) – jede Farbe der Oberfläche ändern, getrennt für helles und dunkles Design |
 
-*Die Bilder von Menü, Player, Downloads, Einstellungen und HTTPS-Warnung stammen aus Suppa 0.14 (die Linux-Version zeigt dieselbe Oberfläche), mit lokalen Demo-Seiten.*
+*Die Bilder von Menü, Player, Downloads, Einstellungen und HTTPS-Warnung stammen aus BrowserCraft 0.14 (die Linux-Version zeigt dieselbe Oberfläche), mit lokalen Demo-Seiten.*
 
 ---
 
 ## Geschwindigkeit und Speicher
 
-Gemessen unter Windows 10 (WebView2 157), Suppa 0.4, eine Webseite offen, 60 s nach dem Start:
+Gemessen unter Windows 10 (WebView2 157), BrowserCraft 0.4, eine Webseite offen, 60 s nach dem Start:
 
 | | |
 |---|---|
-| Programmgröße | **3,0 MB** (`Suppa.exe`, alles enthalten) |
+| Programmgröße | **3,0 MB** (`BrowserCraft.exe`, alles enthalten) |
 | Fenster + Symbolleiste bereit | **~0,19 s** nach dem Start |
 | Werbeblocker bereit | **25 ms** nach dem Start (zwischengespeicherte Filter-Engine, 1–2 ms im UI-Thread) |
-| CPU im Leerlauf | **63 ms CPU-Zeit pro Minute** für alle Suppa-Prozesse zusammen (≈ **0,1 %** eines Kerns) |
-| Speicher von `Suppa.exe` selbst | **13 MB** |
+| CPU im Leerlauf | **63 ms CPU-Zeit pro Minute** für alle BrowserCraft-Prozesse zusammen (≈ **0,1 %** eines Kerns) |
+| Speicher von `BrowserCraft.exe` selbst | **13 MB** |
 | Ganzer Browser (alle Engine-Prozesse, 1 Seite) | **~270 MB** privater Speicher, 8 Prozesse |
 
 Warum er leicht bleibt:
@@ -89,30 +91,31 @@ Warum er leicht bleibt:
 - **Nichts läuft im Hintergrund** – Dateiänderungen werden über Windows-Benachrichtigungen statt durch Abfragen erkannt; ein minimiertes Fenster zeichnet nichts.
 - **Schnelles Zeichnen** – Seiten werden von 4 Raster-Threads und auf der Grafikkarte gezeichnet; große Downloads nutzen mehrere Verbindungen.
 
-Der meiste Speicher gehört der Chromium-Engine selbst (Seitendarstellung, GPU-Prozess, Netzwerk). Suppa kommt mit etwa 13 MB dazu.
+Der meiste Speicher gehört der Chromium-Engine selbst (Seitendarstellung, GPU-Prozess, Netzwerk). BrowserCraft kommt mit etwa 13 MB dazu.
 
 ---
 
 ## Datenschutz
 
-**Suppa sammelt keine Daten.** Im Code von Suppa gibt es kein Konto, keine Telemetrie, keine Analyse, keine Absturzberichte und kein „Nach-Hause-Telefonieren“. Alles bleibt auf deinem PC in `%LOCALAPPDATA%\SuppaBrowser`.
+**BrowserCraft sammelt keine Daten.** Im Code von BrowserCraft gibt es kein Konto, keine Telemetrie, keine Analyse, keine Absturzberichte und kein „Nach-Hause-Telefonieren“. Alles bleibt auf deinem PC in `%LOCALAPPDATA%\BrowserCraft`.
 
-Die einzigen Verbindungen, die Suppa selbst aufbaut:
+Die einzigen Verbindungen, die BrowserCraft selbst aufbaut:
 
 | Wann | Wohin | Wozu |
 |---|---|---|
 | Beim ersten Start, dann alle 4 Tage | easylist.to, ublockorigin.github.io, secure.fanboy.co.nz, raw.githubusercontent.com | die Werbefilterlisten herunterladen |
-| Nur wenn du **Add to Suppa** klickst | clients2.google.com | diese Erweiterung aus dem Chrome Web Store herunterladen |
+| Nur wenn du **Add to BrowserCraft** klickst | clients2.google.com | diese Erweiterung aus dem Chrome Web Store herunterladen |
 | Einmal am Tag (abschaltbar unter Einstellungen → Updates und Dateien) und wenn du **Nach Updates suchen** klickst | api.github.com, github.com | die neueste Versionsnummer und ihre Versionshinweise lesen; das Update herunterladen, wenn du **Jetzt aktualisieren** klickst |
 | Was du in die Adressleiste tippst | die gewählte Suchmaschine (Google, DuckDuckGo, Bing, Brave) | deine Suche |
 | Nur wenn du **Übersetzen** oder **Seite übersetzen** verwendest | translate.googleapis.com, translate.google.com | der markierte Text oder der Text der Seite wird zum Übersetzen an Google Übersetzer gesendet |
-| Nur beim ersten Mal **Video / MP3 speichern** (du wirst vorher gefragt), danach höchstens einmal pro Woche beim Speichern eine Update-Prüfung von yt-dlp | github.com | yt-dlp und FFmpeg in Suppas Datenordner (`tools\`) herunterladen |
+| Nur mit eingeschaltetem **Google-Suchergebnisse entsperren**, auf einer Google-Ergebnisseite, die entfernte Ergebnisse meldet | lumendatabase.org | die öffentlichen Urheberrechtsmitteilungen lesen, auf die Google verweist, um die entfernten Seiten anzuzeigen |
+| Nur beim ersten Mal **Video / MP3 speichern** (du wirst vorher gefragt), danach höchstens einmal pro Woche beim Speichern eine Update-Prüfung von yt-dlp | github.com | yt-dlp und FFmpeg in BrowserCrafts Datenordner (`tools\`) herunterladen |
 
-**Dropbox-Synchronisation** (aus, bis du sie einschaltest) baut selbst keine Verbindung auf: Suppa schreibt eine Datei in deinen Dropbox-Ordner, und die Dropbox-App synchronisiert sie. Die Datei ist mit deiner Passphrase verschlüsselt (PBKDF2-SHA256 + AES-256-GCM), Dropbox kann sie also nicht lesen.
+**Dropbox-Synchronisation** (aus, bis du sie einschaltest) baut selbst keine Verbindung auf: BrowserCraft schreibt eine Datei in deinen Dropbox-Ordner, und die Dropbox-App synchronisiert sie. Die Datei ist mit deiner Passphrase verschlüsselt (PBKDF2-SHA256 + AES-256-GCM), Dropbox kann sie also nicht lesen.
 
 Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfragen über `<a ping>` sind abgeschaltet, Edge-Extras (Shopping, Übersetzer, SmartScreen) sind deaktiviert, Inkognito-Tabs behalten nach dem Schließen nichts.
 
-*Webseiten werden von Microsofts WebView2-Laufzeit (Teil von Windows) angezeigt. Wie jede Windows-Komponente folgt sie den Diagnosedaten-Einstellungen von Windows selbst (Einstellungen → Datenschutz → Diagnose und Feedback) – das ist eine Sache zwischen Windows und Microsoft, nicht Suppa.*
+*Webseiten werden von Microsofts WebView2-Laufzeit (Teil von Windows) angezeigt. Wie jede Windows-Komponente folgt sie den Diagnosedaten-Einstellungen von Windows selbst (Einstellungen → Datenschutz → Diagnose und Feedback) – das ist eine Sache zwischen Windows und Microsoft, nicht BrowserCraft.*
 
 ---
 
@@ -139,25 +142,25 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 - YouTube: Videowerbung wird stummgeschaltet, ans Ende gespult und die **Überspringen**-Schaltfläche mit einem echten (vertrauenswürdigen) Mausklick gedrückt, du musst sie also nie selbst drücken.
 
 ### Adressen, Zahlungen und Passwörter
-- **Einstellungen → Adressen und Zahlungen**: beliebig viele Adressen (Zuhause, Arbeit, ...), Zahlungskarten und PayPal-Konten hinzufügen oder Suppa beim Absenden eines Formulars das Speichern anbieten lassen. Alles ist für dein Windows-Konto verschlüsselt (`vault.dat`).
-- In Webformularen erscheint in Adress-, Karten-, PayPal- und Passwortfeldern eine kleine **Schlüssel-Schaltfläche**. Sie öffnet Suppas eigenes Menü – die Seite sieht nie, was du gespeichert hast – und füllt nur das aus, was du wählst. Karten werden nach Windows Hello ausgefüllt; der Sicherheitscode (CVC) wird nie gespeichert. Bietet ein Shop auch PayPal an, hat das Menü **Stattdessen mit PayPal zahlen**; auf der Anmeldeseite von PayPal wird deine PayPal-E-Mail ausgefüllt.
-- **Sichere Passwörter**: in einem Registrierungsformular bietet die Schlüssel-Schaltfläche ein erzeugtes Passwort an (Groß- und Kleinbuchstaben, Ziffern, Sonderzeichen). Suppa füllt es in beide Passwortfelder ein, speichert es für die Seite und legt es beim nächsten Start in den eigenen Passwortspeicher des Browsers. Einstellungen → Passwörter hat auch einen Generator (`Strg+Umschalt+G` kopiert eines).
-- **Mit Dropbox synchronisieren und teilen** (Einstellungen → Passwörter, standardmäßig aus): eine Datei in `Dropbox\Apps\Suppa`, verschlüsselt mit deiner Passphrase. Jeder PC mit derselben Passphrase – und jeder, mit dem du diesen Dropbox-Ordner teilst – bekommt dieselben Passwörter, Adressen und Karten; Änderungen werden pro Eintrag zusammengeführt, Löschungen weitergegeben. Stattdessen kann auch jeder andere synchronisierte Ordner gewählt werden (OneDrive, ein USB-Stick).
+- **Einstellungen → Adressen und Zahlungen**: beliebig viele Adressen (Zuhause, Arbeit, ...), Zahlungskarten und PayPal-Konten hinzufügen oder BrowserCraft beim Absenden eines Formulars das Speichern anbieten lassen. Alles ist für dein Windows-Konto verschlüsselt (`vault.dat`).
+- In Webformularen erscheint in Adress-, Karten-, PayPal- und Passwortfeldern eine kleine **Schlüssel-Schaltfläche**. Sie öffnet BrowserCrafts eigenes Menü – die Seite sieht nie, was du gespeichert hast – und füllt nur das aus, was du wählst. Karten werden nach Windows Hello ausgefüllt; der Sicherheitscode (CVC) wird nie gespeichert. Bietet ein Shop auch PayPal an, hat das Menü **Stattdessen mit PayPal zahlen**; auf der Anmeldeseite von PayPal wird deine PayPal-E-Mail ausgefüllt.
+- **Sichere Passwörter**: in einem Registrierungsformular bietet die Schlüssel-Schaltfläche ein erzeugtes Passwort an (Groß- und Kleinbuchstaben, Ziffern, Sonderzeichen). BrowserCraft füllt es in beide Passwortfelder ein, speichert es für die Seite und legt es beim nächsten Start in den eigenen Passwortspeicher des Browsers. Einstellungen → Passwörter hat auch einen Generator (`Strg+Umschalt+G` kopiert eines).
+- **Mit Dropbox synchronisieren und teilen** (Einstellungen → Passwörter, standardmäßig aus): eine Datei in `Dropbox\Apps\BrowserCraft`, verschlüsselt mit deiner Passphrase. Jeder PC mit derselben Passphrase – und jeder, mit dem du diesen Dropbox-Ordner teilst – bekommt dieselben Passwörter, Adressen und Karten; Änderungen werden pro Eintrag zusammengeführt, Löschungen weitergegeben. Stattdessen kann auch jeder andere synchronisierte Ordner gewählt werden (OneDrive, ein USB-Stick).
 
 ### Medien
 - **Player-Schaltfläche** neben der Download-Schaltfläche (≡ → Aussehen und Symbolleiste → Player-Schaltfläche anzeigen), solange ein Tab spielt: Albumcover (Spotify, Tidal, SoundCloud, YouTube Music...) oder eine kleine Live-Vorschau des Videos (YouTube und die meisten Videoseiten), Wiedergabe / Pause, Zurück / Weiter, Stumm und ein **Lautstärkeregler nur für diesen Tab** – die Windows-Lautstärke bleibt, wie sie ist. Ein Klick auf den Titel wechselt zum Tab. `Strg+Umschalt+M` öffnet ihn.
 - Spielende Tabs zeigen **animierte Balken** (im Hintergrund in der Akzentfarbe; ein durchgestrichener Lautsprecher, wenn stumm). Ein Klick darauf oder ein Rechtsklick auf den Tab zeigt **Stumm und einen Lautstärkeregler** für diesen Tab direkt im Popup; `Strg+M` schaltet stumm. Ein spielender Tab schläft nie ein, auch 3 Minuten nach seinem letzten Ton nicht (Pause zwischen Liedern).
-- **Video / MP3 speichern**: Rechtsklick auf ein Video oder Audio (oder irgendwo auf einer Seite von YouTube, Vimeo, SoundCloud...), das Player-Popup oder ≡ → Diese Seite. Einfache Videodateien werden direkt heruntergeladen; Streaming-Seiten und MP3s nutzen die kostenlosen Programme yt-dlp und FFmpeg, die Suppa einmal nach Rückfrage herunterlädt. Die Dateien landen in deinem Download-Ordner. (Speichere nur, was du darfst.)
+- **Video / MP3 speichern**: Rechtsklick auf ein Video oder Audio (oder irgendwo auf einer Seite von YouTube, Vimeo, SoundCloud...), das Player-Popup oder ≡ → Diese Seite. Einfache Videodateien werden direkt heruntergeladen; Streaming-Seiten und MP3s nutzen die kostenlosen Programme yt-dlp und FFmpeg, die BrowserCraft einmal nach Rückfrage herunterlädt. Die Dateien landen in deinem Download-Ordner. (Speichere nur, was du darfst.)
 - **Wach halten**: Rechtsklick auf einen Tab → *Wach halten* (oder ≡ → Diese Seite): er wird im Hintergrund nie eingefroren oder entladen (auf dem Tab ist eine kleine Sonne zu sehen).
 - **Livestreams** zeigen ein *LIVE*-Zeichen statt der Suchleiste und lassen sich nicht speichern; die Videovorschau läuft mit der Bildrate des Videos (bis 30 fps).
 
 ### Erweiterungen
-- Eine Erweiterung im Chrome Web Store öffnen und **Add to Suppa** klicken (Suppa lädt und installiert sie selbst).
+- Eine Erweiterung im Chrome Web Store öffnen und **Add to BrowserCraft** klicken (BrowserCraft lädt und installiert sie selbst).
 - Erweiterungs-Schaltflächen erscheinen rechts der Adressleiste: Klick = Popup der Erweiterung unter der Schaltfläche, Rechtsklick = Optionen / ausblenden / entfernen.
 - ≡ → *Erweiterungen* listet alle auf (aktivieren/deaktivieren, Optionen, in der Symbolleiste zeigen, entfernen) und kann einen entpackten Ordner laden.
 
 ### Aussehen und Anordnung (Einstellungen)
-- **Sprache**: English, Русский, Deutsch, Español oder 中文 – Menüs, Einstellungen, die Leiste und Suppas Seiten. *Automatisch* (Standard) nimmt die Anzeigesprache von Windows oder Englisch, wenn Suppa sie nicht hat. Die Übersetzungen stehen in `scripts\lang.json`.
+- **Sprache**: English, Русский, Deutsch, Español oder 中文 – Menüs, Einstellungen, die Leiste und BrowserCrafts Seiten. *Automatisch* (Standard) nimmt die Anzeigesprache von Windows oder Englisch, wenn BrowserCraft sie nicht hat. Die Übersetzungen stehen in `scripts\lang.json`.
 - **Design**: **System** (hell oder dunkel wie Windows – Standard), dunkler (schwarz), dunkel, hell, heller (weiß); **Tönung**: jede Farbe über der ganzen Oberfläche, 0–60 % (z. B. dunkel mit 20 % Rot). Akzentfarbe: Regenbogen pro Tab, 8 Vorgaben, jede Farbe oder **die Windows-Akzentfarbe** (Standard); Text auf Akzent: auto / schwarz / weiß.
 - **Oberflächengröße** 75–150 % (Seiten behalten ihren eigenen Zoom), **Eckenrundung** 0–20 px, **Eckenstil** rund oder **Squircle** (weiche Superellipsen-Ecken überall, auch in Menüs).
 - **Tab-Ecken**: welche der vier Ecken eines Tabs rund sind (oder Auto).
@@ -169,43 +172,44 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 
 ### Passwörter, Sicherung und Import
 - Passwörter und Formulardaten werden gespeichert und ausgefüllt (abschaltbar).
-- **Passwortmanager**: Einstellungen → Passwörter listet jedes gespeicherte Passwort mit Suche, Anzeigen, Kopieren, Öffnen und Löschen (Löschen wirkt beim Neustart von Suppa; die Engine sperrt ihren Speicher, solange sie läuft). **Export** schreibt alle in eine `.csv`-Datei, die andere Browser importieren können. Anzeigen, Kopieren und Export fragen Windows zuerst, wer du bist (**Windows Hello** – PIN, Fingerabdruck oder Gesicht – oder dein Windows-Passwort); eine Prüfung gilt eine Minute.
+- **Passwortmanager**: Einstellungen → Passwörter listet jedes gespeicherte Passwort mit Suche, Anzeigen, Kopieren, Öffnen und Löschen (Löschen wirkt beim Neustart von BrowserCraft; die Engine sperrt ihren Speicher, solange sie läuft). **Export** schreibt alle in eine `.csv`-Datei, die andere Browser importieren können. Anzeigen, Kopieren und Export fragen Windows zuerst, wer du bist (**Windows Hello** – PIN, Fingerabdruck oder Gesicht – oder dein Windows-Passwort); eine Prüfung gilt eine Minute.
 - **Sicherung**: eine `.zip` mit Einstellungen, Leistengrößen, gespeicherten und offenen Tabs, Skripten, Erweiterungen, gespeicherten Passwörtern, Formulardaten und Website-Anmeldungen. **Wiederherstellen** wendet sie beim nächsten Start an. (Passwörter sind von Windows für dein Konto verschlüsselt, sie lassen sich also auf demselben Windows-Konto wiederherstellen.)
 - **Lesezeichen importieren** aus Chrome, Edge, Brave, Vivaldi, Opera oder Firefox (werden automatisch gefunden) oder aus einer exportierten Lesezeichen-`.html`-Datei.
-- **Passwörter importieren** aus einem Passwort-Export von Firefox, Chrome, Edge oder Brave (`.csv`): Einstellungen → Passwörter → Importieren oder ≡ → Sicherung und Import → Passwörter aus einer Datei importieren. In Brave: brave://password-manager/settings → Export passwords. In Firefox: about:logins → ⋯ → Zugangsdaten exportieren. Die Passwörter werden sofort für dein Windows-Konto verschlüsselt und kommen beim Neustart in Suppas Passwortspeicher; danach bietet Suppa an, die Exportdatei zu löschen (sie enthält die Passwörter im Klartext).
+- **Passwörter importieren** aus einem Passwort-Export von Firefox, Chrome, Edge oder Brave (`.csv`): Einstellungen → Passwörter → Importieren oder ≡ → Sicherung und Import → Passwörter aus einer Datei importieren. In Brave: brave://password-manager/settings → Export passwords. In Firefox: about:logins → ⋯ → Zugangsdaten exportieren. Die Passwörter werden sofort für dein Windows-Konto verschlüsselt und kommen beim Neustart in BrowserCrafts Passwortspeicher; danach bietet BrowserCraft an, die Exportdatei zu löschen (sie enthält die Passwörter im Klartext).
 
 ### Übersetzen, Sicherheit und Benachrichtigungen
-- **Seite übersetzen** (≡): Suppa sammelt den Text der Seite, holt die Übersetzung selbst bei Google Übersetzer und setzt sie an die Stelle der Wörter – nichts wird neu geladen, Layout, Links und deine Anmeldung bleiben, und es funktioniert auch auf Seiten, die fremde Skripte sperren (GitHub, YouTube). Später erscheinender Text wird ebenfalls übersetzt; nochmal **Seite übersetzen** schaltet zurück. In die Sprache der Oberfläche.
+- **Seite übersetzen** (≡): BrowserCraft sammelt den Text der Seite, holt die Übersetzung selbst bei Google Übersetzer und setzt sie an die Stelle der Wörter – nichts wird neu geladen, Layout, Links und deine Anmeldung bleiben, und es funktioniert auch auf Seiten, die fremde Skripte sperren (GitHub, YouTube). Später erscheinender Text wird ebenfalls übersetzt; nochmal **Seite übersetzen** schaltet zurück. In die Sprache der Oberfläche.
 - **Markierten Text übersetzen**: Rechtsklick auf markierten Text → *Übersetzen* öffnet ihn in Google Übersetzer.
-- **Seiten ohne HTTPS**: Eine `http://`-Adresse wird zuerst als `https://` versucht; hat die Seite keine sichere Version, fragt Suppa vor dem Öffnen (*Weiter* / *Schließen*). Adressen im eigenen Netzwerk (Router, NAS) werden nicht gemeldet. Einstellungen → Datenschutz.
-- **Benachrichtigungen**: Websites können anfragen, Benachrichtigungen zu zeigen (als Windows- bzw. Desktop-Benachrichtigungen), und Suppa meldet fertige Downloads, wenn es im Hintergrund ist. Abschalten unter Einstellungen → Datenschutz.
-- **Schriftart und Textgröße** von Leiste, Menüs, Einstellungen und Suppas Seiten: Einstellungen → Aussehen → Text (jede auf dem PC installierte Schrift).
+- **Seiten ohne HTTPS**: Eine `http://`-Adresse wird zuerst als `https://` versucht; hat die Seite keine sichere Version, fragt BrowserCraft vor dem Öffnen (*Weiter* / *Schließen*). Adressen im eigenen Netzwerk (Router, NAS) werden nicht gemeldet. Einstellungen → Datenschutz.
+- **Benachrichtigungen**: Websites können anfragen, Benachrichtigungen zu zeigen (als Windows- bzw. Desktop-Benachrichtigungen), und BrowserCraft meldet fertige Downloads, wenn es im Hintergrund ist. Abschalten unter Einstellungen → Datenschutz.
+- **Schriftart und Textgröße** von Leiste, Menüs, Einstellungen und BrowserCrafts Seiten: Einstellungen → Aussehen → Text (jede auf dem PC installierte Schrift).
+- **Google-Suchergebnisse entsperren** (Einstellungen → Start und Suche, standardmäßig aus): auf Googles Ergebnisseiten keine ausgeblendeten „ähnlichen Ergebnisse“, keine personalisierten Ergebnisse und keine stillen Suchänderungen, eine **Web only**-Schaltfläche (ohne AI Overview), und unten die Seiten, die Google nach Urheberrechtsbeschwerden (DMCA) entfernt hat, mit Links zu Wayback Machine und archive.ph. Die Idee stammt von [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/); BrowserCraft hat dafür eigenen Code.
 
 ### Verlauf und Downloads
 - **Verlauf** (`Strg+H`, ≡ → Verlauf): jede in einem normalen Tab geöffnete Seite, nach Tagen gruppiert, mit Suche; einzelne Seiten, die letzte Stunde oder alles löschen. Beim ersten Start wird der Verlauf übernommen, den die Engine schon hatte. Inkognito-Tabs werden nie aufgezeichnet.
-- **Verknüpfungen auf der Startseite**: die Suppa-Startseite zeigt deine 8 meistbesuchten Seiten der letzten 90 Tage mit den Symbolen ihrer Tabs (ein farbiger Buchstabe für eine Seite ohne Symbol); × entfernt eine. Die Startseite nutzt dein Design und deine Akzentfarbe und zeigt die Suppa-Version. Gespeicherte Tabs und der Verlauf zeigen dieselben Symbole, importierte Lesezeichen bekommen ihres also, sobald du die Seite besuchst.
+- **Verknüpfungen auf der Startseite**: die BrowserCraft-Startseite zeigt deine 8 meistbesuchten Seiten der letzten 90 Tage mit den Symbolen ihrer Tabs (ein farbiger Buchstabe für eine Seite ohne Symbol); × entfernt eine. Die Startseite nutzt dein Design und deine Akzentfarbe und zeigt die BrowserCraft-Version. Gespeicherte Tabs und der Verlauf zeigen dieselben Symbole, importierte Lesezeichen bekommen ihres also, sobald du die Seite besuchst.
 - **Downloads**: kein Download-Fenster von Edge mehr. Beginnt ein Download, öffnet sich ein Popup mit dem Fortschritt, und die Download-Schaltfläche neben der Adressleiste füllt sich im Uhrzeigersinn mit der Akzentfarbe (abschaltbar unter ≡ → Download-Schaltfläche anzeigen). Klick = öffnen / pausieren / fortsetzen, Rechtsklick = Im Ordner zeigen, Abbrechen, Erneut herunterladen, Entfernen. Die **Download-Seite** (`Strg+J`) listet jeden Download mit Suche, Öffnen, Im Ordner zeigen, Pause / Fortsetzen und Abbrechen.
 - Das Download-Popup hat für jeden laufenden Download **Pause / Fortsetzen und Stopp** (Linux: Stopp).
 
 ### Updates
-- Einmal am Tag fragt Suppa GitHub nach der neuesten Version (nur die Versionsnummer; abschaltbar unter Einstellungen → Updates und Dateien). ≡ → **Nach Updates suchen** fragt sofort.
-- Mit dem Setup installiert: **Jetzt aktualisieren** lädt die neue `SuppaSetup.exe` herunter und führt sie still aus; Suppa schließt sich, aktualisiert sich und öffnet sich wieder mit deinen Tabs. Eine portable Kopie öffnet stattdessen die Download-Seite.
+- Einmal am Tag fragt BrowserCraft GitHub nach der neuesten Version (nur die Versionsnummer; abschaltbar unter Einstellungen → Updates und Dateien). ≡ → **Nach Updates suchen** fragt sofort.
+- Mit dem Setup installiert: **Jetzt aktualisieren** lädt die neue `BrowserCraftSetup.exe` herunter und führt sie still aus; BrowserCraft schließt sich, aktualisiert sich und öffnet sich wieder mit deinen Tabs. Eine portable Kopie öffnet stattdessen die Download-Seite.
 - Nach einem Update zeigt **Neuigkeiten** die Versionshinweise dieser Version von GitHub (auch unter Einstellungen → Updates und Dateien).
-- **Linux**: Suppa fragt GitHub genauso und aktualisiert sich mit einem Klick (das Programm und sein Ordner `scripts`; eigene Filterregeln und Benutzerskripte bleiben).
+- **Linux**: BrowserCraft fragt GitHub genauso und aktualisiert sich mit einem Klick (das Programm und sein Ordner `scripts`; eigene Filterregeln und Benutzerskripte bleiben).
 
 ### Alles andere
 - Menüs im Browser-Design überall (≡, Tabs, gespeicherte Tabs, Rechtsklick auf Seiten) und passende Dialoge. Rechtsklick auf eine Seite → **Element untersuchen** öffnet die Entwicklertools an diesem Element.
-- Suppa zum **Standardbrowser** machen (Einstellungen oder die Frage beim ersten Start).
+- BrowserCraft zum **Standardbrowser** machen (Einstellungen oder die Frage beim ersten Start).
 - Merkt sich Fenstergröße und -position, Vollbild (`F11`), Drucken, Entwicklertools, Task-Manager.
 - Eigene Benutzerskripte: `scripts\userscripts\*.js` (mit `// @match`-Mustern).
-- **Hilfe und Feedback** (≡): Tastenkürzel, Neuigkeiten, **Neue Funktion gewünscht? Schreib mir** und **Fehler melden** (öffnen ein fertiges GitHub-Formular), Über Suppa. **Buy me a coffee** am Ende des ≡-Menüs (ausblendbar unter Einstellungen → Aussehen → Menü).
-- Tooltips (voller Name eines Tabs, Namen der Schaltflächen) in Suppas eigenen Farben und Schrift.
+- **Hilfe und Feedback** (≡): Tastenkürzel, Neuigkeiten, **Neue Funktion gewünscht? Schreib mir** und **Fehler melden** (öffnen ein fertiges GitHub-Formular), Über BrowserCraft. **Buy me a coffee** am Ende des ≡-Menüs (ausblendbar unter Einstellungen → Aussehen → Menü).
+- Tooltips (voller Name eines Tabs, Namen der Schaltflächen) in BrowserCrafts eigenen Farben und Schrift.
 
 ---
 
 ## Tastenkürzel
 
-Dieselben Tasten wie in Chrome, Edge und Firefox. `F1` (≡ → Hilfe und Feedback → Tastenkürzel) zeigt alle in Suppa.
+Dieselben Tasten wie in Chrome, Edge und Firefox. `F1` (≡ → Hilfe und Feedback → Tastenkürzel) zeigt alle in BrowserCraft.
 
 | Tasten | Aktion |
 |---|---|
@@ -240,43 +244,43 @@ Dieselben Tasten wie in Chrome, Edge und Firefox. `F1` (≡ → Hilfe und Feedba
 
 **Voraussetzungen:** Windows 10 oder 11 (64 Bit) mit der Microsoft Edge WebView2 Runtime (in aktuellem Windows 10/11 schon enthalten).
 
-**Setup (empfohlen):** lade **`SuppaSetup.exe`** von der Seite [Releases](../../releases) herunter und starte es.
-- Installiert nur für dein Windows-Konto, ohne Administratorrechte, nach `%LOCALAPPDATA%\Programs\Suppa`.
+**Setup (empfohlen):** lade **`BrowserCraftSetup.exe`** von der Seite [Releases](../../releases) herunter und starte es.
+- Installiert nur für dein Windows-Konto, ohne Administratorrechte, nach `%LOCALAPPDATA%\Programs\BrowserCraft`.
 - Legt Verknüpfungen im Startmenü und auf dem Desktop an und einen Eintrag in **Windows-Einstellungen → Apps**, wo du es deinstallieren kannst.
 - Fehlt die WebView2 Runtime, bietet es an, sie von Microsoft herunterzuladen und zu installieren.
-- Suppa aktualisiert sich selbst (Einstellungen → Updates und Dateien), oder starte eine neuere `SuppaSetup.exe`: deine Tabs, Einstellungen, eigenen Filterregeln und Benutzerskripte bleiben erhalten.
-- Das Setup-Fenster folgt deinem Suppa-Design, deiner Akzentfarbe und Eckenrundung.
-- Still: `SuppaSetup.exe /S` installiert, `SuppaSetup.exe --uninstall /S` entfernt (deine Daten bleiben).
+- BrowserCraft aktualisiert sich selbst (Einstellungen → Updates und Dateien), oder starte eine neuere `BrowserCraftSetup.exe`: deine Tabs, Einstellungen, eigenen Filterregeln und Benutzerskripte bleiben erhalten.
+- Das Setup-Fenster folgt deinem BrowserCraft-Design, deiner Akzentfarbe und Eckenrundung.
+- Still: `BrowserCraftSetup.exe /S` installiert, `BrowserCraftSetup.exe --uninstall /S` entfernt (deine Daten bleiben).
 
-**Portabel:** hol dir die `.zip` von der Seite [Releases](../../releases), entpacke sie irgendwohin und starte `Suppa.exe`.
+**Portabel:** hol dir die `.zip` von der Seite [Releases](../../releases), entpacke sie irgendwohin und starte `BrowserCraft.exe`.
 
-**Selbst bauen:** doppelklicke **`build.bat`**. Es installiert alles Fehlende (Rust, die Microsoft C++ Build Tools, die WebView2-Laufzeit) und baut dann `dist\Suppa.exe` (mit dem Ordner `scripts` daneben) und `dist\SuppaSetup.exe`.
+**Selbst bauen:** doppelklicke **`build.bat`**. Es installiert alles Fehlende (Rust, die Microsoft C++ Build Tools, die WebView2-Laufzeit) und baut dann `dist\BrowserCraft.exe` (mit dem Ordner `scripts` daneben) und `dist\BrowserCraftSetup.exe`.
 
-**Codesignatur (optional):** mit einem Codesignatur-Zertifikat signiert `build.bat` `Suppa.exe` und `SuppaSetup.exe`, damit Windows SmartScreen ihnen vertraut. Setze vor dem Start eine dieser Variablen in deiner Umgebung (nie in einer Datei im Projekt): `SUPPA_SIGN_THUMBPRINT` (ein Zertifikat im Windows-Zertifikatspeicher), `SUPPA_SIGN_PFX` + `SUPPA_SIGN_PASSWORD` (eine `.pfx`-Datei) oder `SUPPA_SIGN_ARGS` (eigene `signtool`-Argumente, z. B. für Azure Trusted Signing). Dafür wird `signtool.exe` aus dem Windows SDK gebraucht. Ohne sie bleibt der Build wie bisher unsigniert.
+**Codesignatur (optional):** mit einem Codesignatur-Zertifikat signiert `build.bat` `BrowserCraft.exe` und `BrowserCraftSetup.exe`, damit Windows SmartScreen ihnen vertraut. Setze vor dem Start eine dieser Variablen in deiner Umgebung (nie in einer Datei im Projekt): `BROWSERCRAFT_SIGN_THUMBPRINT` (ein Zertifikat im Windows-Zertifikatspeicher), `BROWSERCRAFT_SIGN_PFX` + `BROWSERCRAFT_SIGN_PASSWORD` (eine `.pfx`-Datei) oder `BROWSERCRAFT_SIGN_ARGS` (eigene `signtool`-Argumente, z. B. für Azure Trusted Signing). Dafür wird `signtool.exe` aus dem Windows SDK gebraucht. Ohne sie bleibt der Build wie bisher unsigniert.
 
 ### Linux
 
-Suppa für Linux ist derselbe Browser auf **GTK + WebKitGTK** (die Engine von GNOME Web) statt WebView2. Er nutzt denselben Ordner `scripts`, daher funktionieren Leiste, Menüs, Einstellungen, Designs, Anordnungen, gespeicherte Tabs, Tab-Gruppen, Werbeblocker, Cookie-Hinweise, Inkognito-Tabs, Wiederherstellung nach Absturz und die Update-Schaltfläche genauso.
+BrowserCraft für Linux ist derselbe Browser auf **GTK + WebKitGTK** (die Engine von GNOME Web) statt WebView2. Er nutzt denselben Ordner `scripts`, daher funktionieren Leiste, Menüs, Einstellungen, Designs, Anordnungen, gespeicherte Tabs, Tab-Gruppen, Werbeblocker, Cookie-Hinweise, Inkognito-Tabs, Wiederherstellung nach Absturz und die Update-Schaltfläche genauso.
 
 **Voraussetzungen:** ein 64-Bit-Linux-Desktop mit WebKitGTK 4.1 (auf den meisten GNOME-Desktops vorinstalliert; sonst `sudo apt install libwebkit2gtk-4.1-0`, `sudo dnf install webkit2gtk4.1` oder `sudo pacman -S webkit2gtk-4.1`).
 
-**Download:** hol dir `Suppa-<version>-linux-x64.tar.gz` von der Seite [Releases](../../releases), entpacke es und führe aus:
+**Download:** hol dir `BrowserCraft-<version>-linux-x64.tar.gz` von der Seite [Releases](../../releases), entpacke es und führe aus:
 
 ```sh
 sh install.sh
 ```
 
-Es installiert nur für deinen Benutzer (ohne root): das Programm nach `~/.local/share/suppa-browser`, einen Befehl `suppa` nach `~/.local/bin` und einen Menüeintrag mit Symbol. `sh install.sh --uninstall` entfernt es; deine Einstellungen und Tabs bleiben in `~/.local/share/SuppaBrowser`.
+Es installiert nur für deinen Benutzer (ohne root): das Programm nach `~/.local/share/suppa-browser`, einen Befehl `suppa` nach `~/.local/bin` und einen Menüeintrag mit Symbol. `sh install.sh --uninstall` entfernt es; deine Einstellungen und Tabs bleiben in `~/.local/share/BrowserCraft`.
 
 **Selbst bauen:** `sh linux/build.sh` installiert, was fehlt (Rust, die WebKitGTK-Entwicklungsdateien), und baut dann `dist/linux/` mit `suppa`, `scripts/` und `install.sh`.
 
-(Noch) nicht in der Linux-Version: Chrome-Erweiterungen (WebKitGTK unterstützt keine Erweiterungen), gespeicherte Passwörter und Formularausfüllen (Adressen und Zahlungen), Sicherung und Lesezeichenimport, das Setup-Programm (`install.sh` installiert es, danach aktualisiert sich Suppa selbst), das Einfrieren von Hintergrund-Tabs (sie werden stattdessen nach der eingestellten Zeit entladen) und die Tönung der Oberfläche. Seit 0.14 hat sie Verlauf, Downloads mit Fortschritt und Stopp-Schaltfläche, den Player mit eigener Lautstärke je Tab, Video / MP3 speichern, Übersetzen, die HTTPS-Warnung, Benachrichtigungen, alle fünf Sprachen, Schriftart und Textgröße sowie Updates von GitHub. Auf Wayland-Desktops läuft Suppa über XWayland, damit seine Menüs genau platziert werden können.
+(Noch) nicht in der Linux-Version: Chrome-Erweiterungen (WebKitGTK unterstützt keine Erweiterungen), gespeicherte Passwörter und Formularausfüllen (Adressen und Zahlungen), Sicherung und Lesezeichenimport, das Setup-Programm (`install.sh` installiert es, danach aktualisiert sich BrowserCraft selbst), das Einfrieren von Hintergrund-Tabs (sie werden stattdessen nach der eingestellten Zeit entladen) und die Tönung der Oberfläche. Seit 0.14 hat sie Verlauf, Downloads mit Fortschritt und Stopp-Schaltfläche, den Player mit eigener Lautstärke je Tab, Video / MP3 speichern, Übersetzen, die HTTPS-Warnung, Benachrichtigungen, alle fünf Sprachen, Schriftart und Textgröße sowie Updates von GitHub. Auf Wayland-Desktops läuft BrowserCraft über XWayland, damit seine Menüs genau platziert werden können.
 
 ---
 
 ## Anpassen ohne Neukompilieren
 
-Alles in `scripts\` neben `Suppa.exe` lässt sich bearbeiten:
+Alles in `scripts\` neben `BrowserCraft.exe` lässt sich bearbeiten:
 
 | Datei | Was sie steuert |
 |---|---|
@@ -289,13 +293,13 @@ Alles in `scripts\` neben `Suppa.exe` lässt sich bearbeiten:
 | `forms.js` | die Schlüssel-Schaltfläche in Formularen: Adressen, Karten, PayPal, Passwörter |
 | `media.js` | Daten für den Player und die Lautstärke pro Tab |
 | `text.js` | Schriftart und Textgröße der Oberfläche |
-| `webstore.js` | den „Add to Suppa“-Helfer im Chrome Web Store |
-| `newtab.html` | die optionale Suppa-Startseite (Suche und meistbesuchte Seiten) |
+| `webstore.js` | den „Add to BrowserCraft“-Helfer im Chrome Web Store |
+| `newtab.html` | die optionale BrowserCraft-Startseite (Suche und meistbesuchte Seiten) |
 | `history.html`, `downloads.html` | die Verlaufs- und Download-Seiten |
 | `userscripts\*.js` | deine eigenen Skripte für Webseiten |
 | `filters\*.txt` | deine eigenen Werbeblocker-Regeln |
 
-Ändert sich eine Datei, wird die Schaltfläche **≡** zu **Update ≡** – Update klicken, und Suppa startet mit deinen Änderungen neu (die Tabs kommen zurück). Änderst du den Rust-Code im Projektordner, baut Update zuerst `Suppa.exe` neu.
+Ändert sich eine Datei, wird die Schaltfläche **≡** zu **Update ≡** – Update klicken, und BrowserCraft startet mit deinen Änderungen neu (die Tabs kommen zurück). Änderst du den Rust-Code im Projektordner, baut Update zuerst `BrowserCraft.exe` neu.
 
 ---
 
@@ -326,10 +330,10 @@ Alles in `scripts\` neben `Suppa.exe` lässt sich bearbeiten:
 | `src/media.rs` / `src/savemedia.rs` | Player-Schaltfläche und -Popup, Lautstärke pro Tab (`scripts/media.js`) / Video und MP3 speichern |
 | `src/scripts.rs` | Der Ordner scripts, Erkennen von Änderungen, Neubau |
 | `src/default_browser.rs`, `src/shortcuts.rs`, `src/menu.rs`, `src/util.rs` | Standardbrowser, Tastenkürzel, ≡-Menü, Hilfsfunktionen |
-| `build.rs` | Bettet das Manifest ein und zeichnet das Symbol aus `assets/icon.svg`: weiß auf durchsichtigem Hintergrund für ein dunkles Windows-Design, schwarz für ein helles (Suppa wechselt mit Windows) |
-| `installer/` | `SuppaSetup.exe`: installieren, aktualisieren und deinstallieren, in einem Fenster im Suppa-Stil |
-| `linux/` | Suppa für Linux (GTK + WebKitGTK): dieselben Skripte, derselbe Einstellungscode (`src/settings.rs`), eigenes Fenster, Tabs, Menüs und Werbeblocker-Code; `linux/build.sh`, `linux/install.sh` |
-| `.github/workflows/release.yml` | Baut `SuppaSetup.exe`, zip und tar.gz auf GitHub und veröffentlicht das Release |
+| `build.rs` | Bettet das Manifest ein und zeichnet das Symbol aus `assets/icon.svg`: weiß auf durchsichtigem Hintergrund für ein dunkles Windows-Design, schwarz für ein helles (BrowserCraft wechselt mit Windows) |
+| `installer/` | `BrowserCraftSetup.exe`: installieren, aktualisieren und deinstallieren, in einem Fenster im BrowserCraft-Stil |
+| `linux/` | BrowserCraft für Linux (GTK + WebKitGTK): dieselben Skripte, derselbe Einstellungscode (`src/settings.rs`), eigenes Fenster, Tabs, Menüs und Werbeblocker-Code; `linux/build.sh`, `linux/install.sh` |
+| `.github/workflows/release.yml` | Baut `BrowserCraftSetup.exe`, zip und tar.gz auf GitHub und veröffentlicht das Release |
 
 ---
 
@@ -338,6 +342,19 @@ Alles in `scripts\` neben `Suppa.exe` lässt sich bearbeiten:
 - Die Linux-Version hat weniger Funktionen als die Windows-Version (siehe [Linux](#linux)).
 - Die meisten Chrome-Erweiterungen funktionieren; einige, die nur in Chrome vorhandene Schnittstellen brauchen, laden eventuell nicht.
 - Passwörter werden aus dem `.csv`-Export des anderen Browsers importiert, nicht direkt aus seinen Dateien gelesen (Chrome und Edge sperren sie für sich).
+
+## Danksagungen
+
+BrowserCraft stammt von [Un1que0ff](https://github.com/Un1que0ff). Es baut auf diesen Projekten auf, nutzt sie oder hat Ideen von ihnen – danke an ihre Autoren:
+
+- [adblock-rust](https://github.com/brave/adblock-rust) – die Werbeblocker-Engine – [Brave](https://github.com/brave) (MPL-2.0)
+- [EasyList, EasyPrivacy](https://easylist.to/) ([easylist](https://github.com/easylist/easylist)), [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) ([Raymond Hill](https://github.com/gorhill) und Mitwirkende), [Fanboy's lists](https://www.fanboy.co.nz/) – die Filterlisten
+- [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (die Engine unter Windows), [webview2-com](https://github.com/wravery/webview2-rs) – [Bill Avery](https://github.com/wravery), [windows-rs](https://github.com/microsoft/windows-rs) – [Microsoft](https://github.com/microsoft)
+- [WebKitGTK](https://webkitgtk.org/) (die Engine unter Linux), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
+- [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) – [yt-dlp](https://github.com/yt-dlp), [FFmpeg](https://ffmpeg.org/) ([FFmpeg-Builds](https://github.com/yt-dlp/FFmpeg-Builds)) – Video / MP3 speichern (beim ersten Mal heruntergeladen)
+- [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – die Idee hinter *Google-Suchergebnisse entsperren* (BrowserCraft hat dafür eigenen Code)
+- [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – Dienste, die Übersetzen und das Entsperren der Google-Ergebnisse nutzen
 
 ## Lizenz
 
