@@ -384,7 +384,7 @@ fn show_ex(key: &str, items: Vec<Item>, anchor: POINT, right: bool, on_pick: Pic
         "radius": app::with(|s| s.settings.radius).unwrap_or(10),
         "squircle": squircle(),
         "colors": app::with(|s| ui::colors_json(&s.settings)).unwrap_or_default(),
-        "on_accent": app::with(|s| s.settings.on_accent.clone()).unwrap_or_default(),
+        "on_accent": app::with(|s| crate::settings::ink_for(&accent, &s.settings.on_accent)).unwrap_or("#ffffff"),
         "lang": crate::i18n::lang(),
         "font": app::with(|s| s.settings.ui_font.clone()).unwrap_or_default(),
         "text_size": app::with(|s| s.settings.text_size).unwrap_or(100),

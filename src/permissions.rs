@@ -149,14 +149,36 @@ pub fn list_json() -> serde_json::Value {
     serde_json::json!({ "type": "perms", "kinds": KINDS, "sites": sites })
 }
 
-/// A message from the Settings page: {cmd:"perm", op:"list"|"set"|"remove"|"clear", site, kind, value:"ask"|"allow"|"block"}.
-/// Returns the new list to send back.
+/// A site name typed in Settings ("https://www.Meet.google.com/abc" ->
+/// "meet.google.com"), or None when it is not one.
+pub fn clean_site(text: &str) -> Option<String> {
+    let t = text.trim().to_ascii_lowercase();
+    let t = t.split_once("://").map(|x| x.1).unwrap_or(&t);
+    let host = t.split(['/', '?', '#', ':']).next().unwrap_or("");
+    let host = host.rsplit('@').next().unwrap_or(host);
+    let host = host.strip_prefix("www.").unwrap_or(host);
+    let ok = !host.is_empty()
+        && host.len() <= 253
+        && host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+        && !host.starts_with(['.', '-'])
+        && !host.ends_with(['.', '-'])
+        && (host.contains('.') || host == "localhost");
+    ok.then(|| host.to_string())
+}
+
+/// A message from the Settings page: {cmd:"perm", op:"list"|"set"|"remove"|"clear", site, kind, value:"ask"|"allow"|"block"},
+/// or op "check" with a typed site name. Returns the answer to send back.
 pub fn on_settings(v: &serde_json::Value) -> serde_json::Value {
     let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
     match s("op").as_str() {
+        "check" => {
+            return match clean_site(&s("site")) {
+                Some(site) => serde_json::json!({ "type": "perm_site", "site": site }),
+                None => serde_json::json!({ "type": "perm_site", "error": crate::i18n::tr("Type a site name, like example.com") }),
+            };
+        }
         "set" => {
-            let site = s("site").trim().to_ascii_lowercase();
-            let site = site.strip_prefix("www.").unwrap_or(&site).to_string();
+            let Some(site) = clean_site(&s("site")) else { return list_json() };
             let answer = match s("value").as_str() {
                 "allow" => Some(true),
                 "block" => Some(false),
@@ -225,6 +247,16 @@ mod tests {
         assert!(!m["meet.google.com"].contains_key("bogus"));
         let back = parse(&to_json(&m).to_string());
         assert_eq!(back, m);
+    }
+
+    #[test]
+    fn typed_sites() {
+        assert_eq!(clean_site("https://www.Discord.com/channels/1").as_deref(), Some("discord.com"));
+        assert_eq!(clean_site(" meet.google.com:443 ").as_deref(), Some("meet.google.com"));
+        assert_eq!(clean_site("localhost").as_deref(), Some("localhost"));
+        assert_eq!(clean_site("hello world"), None);
+        assert_eq!(clean_site("nodot"), None);
+        assert_eq!(clean_site(".example.com"), None);
     }
 
     #[test]

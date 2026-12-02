@@ -244,10 +244,6 @@ fn on_message(json: &str) {
             });
             layout();
         }
-        "accent" => {
-            let c = s_str("color");
-            app::with(|s| s.accent = c);
-        }
         "tab_menu" => crate::menu::show_tab(num("index") as usize, bar_to_screen(num("x"), num("y"))),
         "tab_mute" => {
             if let Some(id) = app::with(|s| s.tabs.get(num("index") as usize).map(|t| t.id)).flatten() {
@@ -280,6 +276,7 @@ fn on_message(json: &str) {
                 }
             });
             crate::window::apply_theme(dark, &s_str("bg"));
+            request_sync(); // the accent of the new theme
         }
         "focus_page" => focus_webview(),
         _ => {}
@@ -438,8 +435,13 @@ pub fn sync_now() {
             _ => "BrowserCraft".to_string(),
         };
         s.window.set_title(&title);
-        json!({
+        // The selected tab's accent and the text on it (the bar and menus use it).
+        let accent = settings::shown_accent(&accent_for_bar(&s.settings), s.active, s.settings.dark);
+        let on_accent = settings::ink_for(&accent, &s.settings.on_accent);
+        let j = json!({
             "type": "sync",
+            "accent": accent,
+            "on_accent": on_accent,
             "tabs": list,
             "active": s.active,
             "url": url,
@@ -451,8 +453,9 @@ pub fn sync_now() {
             "inc": t.map(|t| t.incognito).unwrap_or(false),
             "groups": crate::groups::json(s),
             "star": !url.is_empty() && crate::saved::contains(&url),
-        })
-        .to_string()
+        });
+        s.accent = accent;
+        j.to_string()
     });
     if let Some(json) = json {
         post(json);

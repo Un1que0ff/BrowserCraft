@@ -272,7 +272,7 @@ pub fn json(s: &State) -> serde_json::Value {
     serde_json::Value::Array(
         s.groups
             .iter()
-            .map(|g| json!({ "id": g.id, "name": g.name, "color": g.color, "collapsed": g.collapsed }))
+            .map(|g| json!({ "id": g.id, "name": g.name, "color": g.color, "collapsed": g.collapsed, "fg": crate::settings::ink_for(&g.color, &s.settings.on_accent) }))
             .collect(),
     )
 }

@@ -287,6 +287,46 @@ impl Settings {
     }
 }
 
+/// Accent "cycle": the selected tab's colour changes with its place, like the
+/// tabs in Aviatema Tools. (dark theme, light theme)
+pub const CYCLE_ACCENTS: [(&str, &str); 7] = [
+    ("#b07cff", "#7048e8"), // violet
+    ("#4cd37b", "#2f9e44"), // green
+    ("#3cd6e0", "#0c8599"), // cyan
+    ("#ffd43b", "#f08c00"), // yellow
+    ("#ff8a8a", "#ec6a6a"), // red
+    ("#5b9dff", "#2f6fed"), // blue
+    ("#ff9a3c", "#e8590c"), // orange
+];
+
+/// The accent the bar shows: `chosen` is the accent setting already resolved
+/// ("cycle" or a colour); with "cycle" it depends on the active tab's place.
+pub fn shown_accent(chosen: &str, active: usize, dark: bool) -> String {
+    if chosen == "cycle" {
+        let (d, l) = CYCLE_ACCENTS[active % CYCLE_ACCENTS.len()];
+        return (if dark { d } else { l }).to_string();
+    }
+    chosen.to_string()
+}
+
+/// The accent of BrowserCraft's pages and menus ("cycle" shows its first colour there).
+pub fn page_accent(chosen: &str) -> String {
+    if chosen == "cycle" { CYCLE_ACCENTS[0].0.to_string() } else { chosen.to_string() }
+}
+
+/// Text that reads on the colour `hex` (Settings -> Text on accent: "auto",
+/// "black" or "white"). "auto" picks by the colour's brightness.
+pub fn ink_for(hex: &str, mode: &str) -> &'static str {
+    match mode {
+        "black" => return "#1c1c1c",
+        "white" => return "#ffffff",
+        _ => {}
+    }
+    let n = u32::from_str_radix(hex.trim_start_matches('#').get(..6).unwrap_or(""), 16).unwrap_or(0xb07cff);
+    let (r, g, b) = ((n >> 16) as f64, ((n >> 8) & 255) as f64, (n & 255) as f64);
+    if 0.299 * r + 0.587 * g + 0.114 * b > 160.0 { "#1c1c1c" } else { "#ffffff" }
+}
+
 pub fn clamp_row(v: i32, r: (i32, i32, i32)) -> i32 {
     v.clamp(r.0, r.2)
 }
@@ -629,5 +669,22 @@ mod legacy_tests {
         assert_eq!(legacy_url("suppa://settings"), "browsercraft://settings/");
         assert_eq!(legacy_url("https://suppa.example.com/"), "https://suppa.example.com/");
         assert_eq!(legacy_url("https://github.com/"), "https://github.com/");
+    }
+}
+
+#[cfg(test)]
+mod accent_tests {
+    use super::*;
+
+    #[test]
+    fn accent_colors() {
+        assert_eq!(ink_for("#ffd43b", "auto"), "#1c1c1c");
+        assert_eq!(ink_for("#2f6fed", "auto"), "#ffffff");
+        assert_eq!(ink_for("#ffd43b", "white"), "#ffffff");
+        assert_eq!(ink_for("bogus", "auto"), "#ffffff");
+        assert_eq!(shown_accent("cycle", 1, true), "#4cd37b");
+        assert_eq!(shown_accent("cycle", 8, false), "#2f9e44");
+        assert_eq!(shown_accent("#123456", 3, true), "#123456");
+        assert_eq!(page_accent("cycle"), "#b07cff");
     }
 }

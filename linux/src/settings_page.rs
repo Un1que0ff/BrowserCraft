@@ -122,6 +122,9 @@ pub fn send_state(view: &WebView) {
             "radius": st.radius,
             "ui_scale": st.ui_scale,
             "on_accent": st.on_accent,
+            // The colours to paint with (the choices above are for the buttons).
+            "accent_color": settings::page_accent(&crate::ui::accent_for_bar(st)),
+            "on_accent_color": settings::ink_for(&settings::page_accent(&crate::ui::accent_for_bar(st)), &st.on_accent),
             "bar_pos": st.bar_pos,
             // One bar panel on Linux: every row is where the bar is.
             "tabs_pos": st.bar_pos,

@@ -963,11 +963,6 @@ function cpEmit(skip) {
 const COLORS = ['#b07cff', '#4cd37b', '#3cd6e0', '#ffd43b', '#ff8a8a', '#5b9dff', '#ff9a3c', '#ff6fb5'];
 let S = null;
 
-function onColor(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 160 ? '#1c1c1c' : '#ffffff';
-}
-
 function renderSwatches() {
   const box = $('swatches');
   box.textContent = '';
@@ -1030,9 +1025,9 @@ function render() {
   document.querySelectorAll('[data-win]').forEach((e) => { e.style.display = S.platform === 'linux' ? 'none' : ''; });
   document.querySelectorAll('[data-linux]').forEach((e) => { e.style.display = S.platform === 'linux' ? '' : 'none'; });
   applyColors(S.palette || S.colors);
-  const acc = S.accent === 'cycle' ? '#b07cff' : S.accent === 'windows' ? S.windows_accent : S.accent;
-  document.body.style.setProperty('--accent', acc);
-  document.body.style.setProperty('--on-accent', S.on_accent === 'black' ? '#1c1c1c' : S.on_accent === 'white' ? '#ffffff' : onColor(acc));
+  // The accent and the text on it, worked out by BrowserCraft.
+  document.body.style.setProperty('--accent', S.accent_color || '#b07cff');
+  document.body.style.setProperty('--on-accent', S.on_accent_color || '#ffffff');
   document.querySelectorAll('#on-accent button').forEach((b) => b.classList.toggle('primary', b.dataset.v === (S.on_accent || 'auto')));
   for (const k of SWITCHES) $(k).checked = !!S[k];
   $('cookie_mode').querySelectorAll('button').forEach((b) => b.classList.toggle('primary', b.dataset.v === (S.cookie_mode || 'necessary')));
@@ -1452,11 +1447,11 @@ function renderPerm() {
   }
 }
 $('perm-search').addEventListener('input', renderPerm);
-function permAdd() {
-  let v = $('perm-add').value.trim().toLowerCase();
-  v = v.replace(/^[a-z]+:\/\//, '').split(/[\/?#:]/)[0].replace(/^www\./, '');
-  if (!/^[a-z0-9.-]+$/.test(v) || !v.includes('.') && v !== 'localhost') { toast('Type a site name, like example.com'); return; }
-  if (!permExtra.includes(v)) permExtra.push(v);
+// BrowserCraft checks the typed name and answers with perm_site (permissions.rs).
+function permAdd() { if ($('perm-add').value.trim()) permPost('check', { site: $('perm-add').value }); }
+function permAdded(m) {
+  if (m.error) { toast(m.error); return; }
+  if (!permExtra.includes(m.site)) permExtra.push(m.site);
   $('perm-add').value = '';
   $('perm-search').value = '';
   renderPerm();
@@ -1471,6 +1466,7 @@ window.chrome.webview.addEventListener('message', (e) => {
   if (m.type === 'settings') { S = m; render(); if (S.platform === 'linux') showPage(page); }
   else if (m.type === 'pw_list') { PW = m; renderPw(); }
   else if (m.type === 'perms') { PERM = m; renderPerm(); }
+  else if (m.type === 'perm_site') permAdded(m);
   else if (m.type === 'pw_reveal') {
     if (m.password != null) pwShown[m.realm + '\n' + m.user] = m.password;
     else toast('Could not read the password');

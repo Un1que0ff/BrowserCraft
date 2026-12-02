@@ -161,10 +161,6 @@ let sel = new Set();
 const key = (it) => it.t + ' ' + it.url;
 
 // ---- theme (same values as Settings) ----
-function onColor(hex) {
-  const n = parseInt((hex || '#b07cff').slice(1), 16);
-  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 160 ? '#1c1c1c' : '#ffffff';
-}
 function theme(S) {
   if (window.SuppaText) SuppaText.apply(S.ui_font || '', S.text_size || 100);
   const was = document.body.classList.contains('light');
@@ -177,9 +173,9 @@ function theme(S) {
   for (const n of ['bg', 'panel', 'field', 'btn', 'btn-hover', 'fg', 'muted', 'border']) {
     if (c[n]) document.body.style.setProperty('--' + n, c[n]); else document.body.style.removeProperty('--' + n);
   }
-  const acc = S.accent === 'cycle' ? '#b07cff' : S.accent === 'windows' ? S.windows_accent : S.accent;
-  document.body.style.setProperty('--accent', acc);
-  document.body.style.setProperty('--on-accent', S.on_accent === 'black' ? '#1c1c1c' : S.on_accent === 'white' ? '#ffffff' : onColor(acc));
+  // The accent and the text on it, worked out by BrowserCraft.
+  document.body.style.setProperty('--accent', S.accent_color || '#b07cff');
+  document.body.style.setProperty('--on-accent', S.on_accent_color || '#ffffff');
   document.documentElement.style.setProperty('--radius', Math.round((S.radius || 10) * (S.corner_shape === 'squircle' ? 1.6 : 1)) + 'px');
 }
 
@@ -190,7 +186,6 @@ function dayName(t) {
   const long = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return diff === 0 ? 'Today - ' + long : diff === 1 ? 'Yesterday - ' + long : long;
 }
-function host(url) { try { return new URL(url).host.replace(/^www\./, ''); } catch (e) { return url; } }
 
 function render() {
   const box = $('list');
@@ -237,7 +232,7 @@ function render() {
     a.textContent = it.title || it.url;
     a.title = it.url;
     const s = document.createElement('small');
-    s.textContent = host(it.url);
+    s.textContent = it.host || it.url;   // the site, from BrowserCraft
     what.append(a, s);
     const x = document.createElement('button');
     x.className = 'x';

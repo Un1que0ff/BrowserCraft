@@ -209,8 +209,12 @@ async function test(name, fn) {
     await sel.selectOption('allow');
     let posted = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'perm' && m.op === 'set');
     assert.deepEqual(posted[0], { cmd: 'perm', op: 'set', site: 'spam.example', kind: 'popups', value: 'allow' });
+    // The typed name goes to BrowserCraft, which answers with the clean site name.
     await p.fill('#perm-add', 'https://www.Discord.com/channels/1');
     await p.click('#perm-add-btn');
+    posted = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'perm' && m.op === 'check');
+    assert.equal(posted[0].site, 'https://www.Discord.com/channels/1');
+    await p.evaluate(() => __send({ type: 'perm_site', site: 'discord.com' }));
     assert.equal(await p.locator('#perm-list .perm-site b').first().textContent(), 'discord.com');
     await p.fill('#perm-search', 'meet');
     assert.equal(await p.locator('#perm-list .perm-site').count(), 1);
@@ -229,8 +233,15 @@ async function test(name, fn) {
     assert.equal(await p.locator('.ts-r').count(), 4);
     // Without typing, the first tab that is not this one is chosen.
     assert.equal(await p.locator('.ts-r.sel b').textContent(), 'Rust docs');
+    // Typing asks BrowserCraft, which answers with the matching results.
     await p.type('.ts-q', 'rust play');
+    const asked = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'act').map((m) => m.data.q);
+    assert.equal(asked[asked.length - 1], 'rust play');
+    await p.evaluate(() => __send({ type: 'tsresults', q: 'rust', tabs: [], closed: [], hist: [] }));   // late answer: skipped
+    assert.equal(await p.locator('.ts-r').count(), 4);
+    await p.evaluate(() => __send({ type: 'tsresults', q: 'rust play', tabs: [], closed: [], hist: [{ n: 4, t: 'Rust playground', u: 'https://play.rust-lang.org/', time: Date.now() }] }));
     assert.equal(await p.locator('.ts-r').count(), 1);
+    assert.equal(await p.locator('.ts-r mark').first().textContent(), 'Rust');
     await p.keyboard.press('Enter');
     const picks = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'pick');
     assert.deepEqual(picks, [{ cmd: 'pick', id: 4 }]);

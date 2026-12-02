@@ -546,10 +546,6 @@ fn on_message(json: &str) {
             });
             layout();
         }
-        "accent" => {
-            let c = s_str("color");
-            app::with(|s| s.ui.accent = c);
-        }
         "tab_menu" => {
             let pt = bar_to_screen(num("x"), num("y"));
             crate::menu::show_tab(num("index") as usize, pt);
@@ -584,6 +580,7 @@ fn on_message(json: &str) {
                 }
                 settings::save(&s.settings);
             });
+            request_sync(); // the accent of the new theme
             apply_window_theme(hwnd, dark);
             crate::winbtn::refresh();
             let host = HOST.with(|h| h.get());
@@ -922,8 +919,14 @@ pub fn sync_now() {
         unsafe {
             let _ = SetWindowTextW(s.hwnd, &HSTRING::from(title));
         }
-        serde_json::json!({
+        // The selected tab's accent and the text on it (the bar, menus and
+        // the window frame use it).
+        let accent = settings::shown_accent(&accent_for_bar(&s.settings), s.active, s.settings.dark);
+        let on_accent = settings::ink_for(&accent, &s.settings.on_accent);
+        let j = serde_json::json!({
             "type": "sync",
+            "accent": accent,
+            "on_accent": on_accent,
             "tabs": tabs,
             "active": s.active,
             "url": url,
@@ -935,8 +938,9 @@ pub fn sync_now() {
             "inc": t.map(|t| t.incognito).unwrap_or(false),
             "groups": crate::groups::json(s),
             "star": !url.is_empty() && crate::saved::contains(&url),
-        })
-        .to_string()
+        });
+        s.ui.accent = accent;
+        j.to_string()
     });
     if let Some(json) = json {
         post_json(json);

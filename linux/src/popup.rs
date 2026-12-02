@@ -331,7 +331,7 @@ fn show_ex(key: &str, items: Vec<Item>, anchor: POINT, right: bool, on_pick: Pic
             "type": "show",
             "dark": st.dark,
             "accent": s.accent,
-            "on_accent": st.on_accent,
+            "on_accent": crate::settings::ink_for(&s.accent, &st.on_accent),
             "colors": ui::colors_json(st),
             "radius": st.radius,
             "squircle": st.corner_shape == "squircle",

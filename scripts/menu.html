@@ -277,11 +277,6 @@ let stack = [];      // panels: {title, items}
 let sel = -1;
 let open = false;
 
-function onColor(hex) {
-  const n = parseInt((hex || '#b07cff').slice(1), 16);
-  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 160 ? '#1c1c1c' : '#ffffff';
-}
-
 function cur() { return stack[stack.length - 1]; }
 function rows() { return [...m.querySelectorAll('.it, .btn')]; }
 
@@ -562,6 +557,8 @@ function volRow(x, title) {
 }
 
 // ---- tab search (Ctrl+Shift+A): one box over open tabs, closed tabs and history ----
+// BrowserCraft finds and ranks the results (tabsearch.rs); this draws them.
+let tsUpdate = null;   // new results from BrowserCraft -> the open search box
 function renderTabSearch(x) {
   m.className = 'tsearch';
   const T = x.text || {};
@@ -610,14 +607,13 @@ function renderTabSearch(x) {
       ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
   };
+  let res = x;
   function draw() {
-    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
-    const ok = (r) => { const h = ((r.t || '') + ' ' + (r.u || '')).toLowerCase(); return words.every((w) => h.includes(w)); };
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);   // only to light up the matches
     list.textContent = '';
     hits = [];
-    const groups = [['tabs', 'Open tabs', 'grid', 999], ['closed', 'Recently closed', 'reopen', words.length ? 999 : 10], ['hist', 'History', 'history', words.length ? 80 : 30]];
-    for (const [key, name, g, max] of groups) {
-      const found = (x[key] || []).filter(ok).slice(0, max);
+    for (const [key, name, g] of [['tabs', 'Open tabs', 'grid'], ['closed', 'Recently closed', 'reopen'], ['hist', 'History', 'history']]) {
+      const found = res[key] || [];
       if (!found.length) continue;
       const h = document.createElement('div');
       h.className = 'ts-h notr';
@@ -681,7 +677,8 @@ function renderTabSearch(x) {
     open = false;
     post({ cmd: 'pick', id: h.r.n });
   }
-  q.addEventListener('input', draw);
+  q.addEventListener('input', () => post({ cmd: 'act', data: { q: q.value } }));
+  tsUpdate = (m) => { if (m.q === q.value) { res = m; draw(); } };   // an answer to older typing is skipped
   q.addEventListener('keydown', (e) => {
     e.stopPropagation();   // typing stays in the box (the menu keys are not used here)
     if (e.key === 'ArrowDown') pick(at + 1, true);
@@ -965,7 +962,7 @@ window.chrome.webview.addEventListener('message', (e) => {
     if (window.SuppaText) SuppaText.apply(msg.font || '', msg.text_size || 100);
     document.body.classList.toggle('light', !msg.dark);
     document.body.style.setProperty('--accent', msg.accent || '#b07cff');
-    document.body.style.setProperty('--on-accent', msg.on_accent === 'black' ? '#1c1c1c' : msg.on_accent === 'white' ? '#ffffff' : onColor(msg.accent));
+    document.body.style.setProperty('--on-accent', msg.on_accent || '#ffffff');   // worked out by BrowserCraft
     // Custom colours (Settings -> Pro settings -> Colors)
     const c = msg.colors || {};
     for (const [n, v] of [['panel', c.panel], ['hover', c['btn-hover']], ['fg', c.fg], ['muted', c.muted], ['border', c.border]]) {
@@ -990,6 +987,8 @@ window.chrome.webview.addEventListener('message', (e) => {
       if (!img) { c.textContent = ''; img = document.createElement('img'); c.appendChild(img); }
       img.src = msg.src;
     }
+  } else if (msg.type === 'tsresults') {
+    if (tsUpdate && m.className === 'tsearch') tsUpdate(msg);
   } else if (msg.type === 'items') {
     if (sliding) return;   // the next change shows it
     stack = [{ title: '', items: msg.items }];

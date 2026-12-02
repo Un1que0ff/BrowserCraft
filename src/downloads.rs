@@ -681,6 +681,8 @@ pub fn list_json() -> serde_json::Value {
             .map(|d| {
                 serde_json::json!({
                     "id": d.id, "name": name_of(d), "ext": d.ext, "icon": icon_of(d), "url": d.url, "path": d.path,
+                    "stem": name_parts(&name_of(d)).0, "suffix": name_parts(&name_of(d)).1, "badge": name_parts(&name_of(d)).2,
+                    "host": util::host_of(&d.url).trim_start_matches("www.").to_string(),
                     "state": d.state, "status": status(d), "t": d.t, "got": d.got, "total": d.total,
                     "exists": d.state == "done" && std::path::Path::new(&d.path).exists(),
                 })
@@ -850,4 +852,33 @@ pub fn apply_external() {
         finished_notice(&n);
     }
     changed(ended);
+}
+
+/// How the Downloads page shows a file name: the name, its extension (kept
+/// apart so a long name is cut before it), and a short label for files
+/// without an icon ("pdf", "zip", "file").
+pub fn name_parts(name: &str) -> (String, String, String) {
+    let cut = match name.rfind('.') {
+        Some(dot) if dot > 0 && name.len() - dot <= 7 => dot,
+        _ => name.len(),
+    };
+    let badge = match name.rsplit_once('.') {
+        Some((_, ext)) => ext.chars().take(4).collect(),
+        None => "file".to_string(),
+    };
+    (name[..cut].to_string(), name[cut..].to_string(), badge)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn file_name_parts() {
+        assert_eq!(name_parts("report.final.pdf"), ("report.final".into(), ".pdf".into(), "pdf".into()));
+        assert_eq!(name_parts("archive.verylongext"), ("archive.verylongext".into(), "".into(), "very".into()));
+        assert_eq!(name_parts("README"), ("README".into(), "".into(), "file".into()));
+        assert_eq!(name_parts(".bashrc"), (".bashrc".into(), "".into(), "bash".into()));
+        assert_eq!(name_parts("фото.jpg"), ("фото".into(), ".jpg".into(), "jpg".into()));
+    }
 }
