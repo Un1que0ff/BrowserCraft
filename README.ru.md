@@ -260,11 +260,10 @@
 
 **Собрать самостоятельно:** дважды щёлкните **`build.bat`**. Он установит всё недостающее (Rust, Microsoft C++ Build Tools, среду WebView2), затем соберёт `dist\BrowserCraft.exe` (с папкой `scripts` рядом) и `dist\BrowserCraftSetup.exe`.
 
-**Подпись кода (по желанию):** с сертификатом подписи кода `build.bat` подписывает `BrowserCraft.exe` и `BrowserCraftSetup.exe`, чтобы им доверял Windows SmartScreen. Перед запуском задайте в окружении одно из (никогда не в файле проекта): `BROWSERCRAFT_SIGN_THUMBPRINT` (сертификат в хранилище сертификатов Windows), `BROWSERCRAFT_SIGN_PFX` + `BROWSERCRAFT_SIGN_PASSWORD` (файл `.pfx`) или `BROWSERCRAFT_SIGN_ARGS` (свои аргументы `signtool`, например для Azure Trusted Signing). Нужен `signtool.exe` из Windows SDK. Без них сборка не подписывается, как и раньше.
 
 ### Тесты
 
-Каждый push запускает на GitHub [Tests](.github/workflows/tests.yml): модульные тесты в Windows и Linux, самопроверку программы на настоящей Windows (интерфейс и страница загружаются в WebView2) и в Linux, обновление установленного Suppa Browser установщиком и удаление (`tests/windows/setup-test.ps1`), а также страницы интерфейса в Chromium (`tests/pages/run.js`). Подпись выпусков: [docs/SIGNING.md](docs/SIGNING.md).
+Каждый push запускает на GitHub [Tests](.github/workflows/tests.yml): модульные тесты в Windows и Linux, самопроверку программы на настоящей Windows (интерфейс и страница загружаются в WebView2) и в Linux, обновление установленного Suppa Browser установщиком и удаление (`tests/windows/setup-test.ps1`), а также страницы интерфейса в Chromium (`tests/pages/run.js`).
 
 ### Linux
 

@@ -260,10 +260,9 @@ The same keys as Chrome, Edge and Firefox. `F1` (≡ → Help and feedback → K
 
 **Build it yourself:** double-click **`build.bat`**. It installs anything missing (Rust, the Microsoft C++ Build Tools, the WebView2 runtime), then builds `dist\BrowserCraft.exe` (with the `scripts` folder next to it) and `dist\BrowserCraftSetup.exe`.
 
-**Code signing (optional, for your own builds; releases: [docs/SIGNING.md](docs/SIGNING.md)):** with a code-signing certificate, `build.bat` signs `BrowserCraft.exe` and `BrowserCraftSetup.exe` so Windows SmartScreen trusts them. Set one of these in your environment before running it (never in a file in the project): `BROWSERCRAFT_SIGN_THUMBPRINT` (a certificate in your Windows certificate store), `BROWSERCRAFT_SIGN_PFX` + `BROWSERCRAFT_SIGN_PASSWORD` (a `.pfx` file), or `BROWSERCRAFT_SIGN_ARGS` (your own `signtool` arguments, e.g. for Azure Trusted Signing). It needs `signtool.exe` from the Windows SDK. Without them the build is unsigned, as before.
 ### Tests
 
-Every push runs [Tests](.github/workflows/tests.yml) on GitHub: unit tests on Windows and Linux, the program's self-test on real Windows (its interface and a page load in WebView2) and on Linux, the setup updating a Suppa Browser installation and uninstalling (`tests/windows/setup-test.ps1`), and the interface pages in Chromium (`tests/pages/run.js`). Run the page tests yourself with `npm install playwright && npx playwright install chromium && node tests/pages/run.js`; `BrowserCraft.exe --self-test result.txt` (Linux: `browsercraft --self-test result.txt`) checks a build. Code signing of releases: [docs/SIGNING.md](docs/SIGNING.md).
+Every push runs [Tests](.github/workflows/tests.yml) on GitHub: unit tests on Windows and Linux, the program's self-test on real Windows (its interface and a page load in WebView2) and on Linux, the setup updating a Suppa Browser installation and uninstalling (`tests/windows/setup-test.ps1`), and the interface pages in Chromium (`tests/pages/run.js`). Run the page tests yourself with `npm install playwright && npx playwright install chromium && node tests/pages/run.js`; `BrowserCraft.exe --self-test result.txt` (Linux: `browsercraft --self-test result.txt`) checks a build.
 
 ### Linux
 

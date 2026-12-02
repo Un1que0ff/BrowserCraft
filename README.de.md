@@ -260,11 +260,10 @@ Dieselben Tasten wie in Chrome, Edge und Firefox. `F1` (≡ → Hilfe und Feedba
 
 **Selbst bauen:** doppelklicke **`build.bat`**. Es installiert alles Fehlende (Rust, die Microsoft C++ Build Tools, die WebView2-Laufzeit) und baut dann `dist\BrowserCraft.exe` (mit dem Ordner `scripts` daneben) und `dist\BrowserCraftSetup.exe`.
 
-**Codesignatur (optional):** mit einem Codesignatur-Zertifikat signiert `build.bat` `BrowserCraft.exe` und `BrowserCraftSetup.exe`, damit Windows SmartScreen ihnen vertraut. Setze vor dem Start eine dieser Variablen in deiner Umgebung (nie in einer Datei im Projekt): `BROWSERCRAFT_SIGN_THUMBPRINT` (ein Zertifikat im Windows-Zertifikatspeicher), `BROWSERCRAFT_SIGN_PFX` + `BROWSERCRAFT_SIGN_PASSWORD` (eine `.pfx`-Datei) oder `BROWSERCRAFT_SIGN_ARGS` (eigene `signtool`-Argumente, z. B. für Azure Trusted Signing). Dafür wird `signtool.exe` aus dem Windows SDK gebraucht. Ohne sie bleibt der Build wie bisher unsigniert.
 
 ### Tests
 
-Jeder Push startet auf GitHub [Tests](.github/workflows/tests.yml): Unit-Tests unter Windows und Linux, den Selbsttest des Programms auf echtem Windows (Oberfläche und eine Seite laden in WebView2) und unter Linux, das Setup beim Aktualisieren einer Suppa-Browser-Installation und beim Deinstallieren (`tests/windows/setup-test.ps1`) sowie die Oberflächenseiten in Chromium (`tests/pages/run.js`). Codesignierung der Releases: [docs/SIGNING.md](docs/SIGNING.md).
+Jeder Push startet auf GitHub [Tests](.github/workflows/tests.yml): Unit-Tests unter Windows und Linux, den Selbsttest des Programms auf echtem Windows (Oberfläche und eine Seite laden in WebView2) und unter Linux, das Setup beim Aktualisieren einer Suppa-Browser-Installation und beim Deinstallieren (`tests/windows/setup-test.ps1`) sowie die Oberflächenseiten in Chromium (`tests/pages/run.js`).
 
 ### Linux
 

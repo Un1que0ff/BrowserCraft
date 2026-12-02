@@ -260,11 +260,10 @@ BrowserCraft 自身发起的连接只有这些：
 
 **自行构建：** 双击 **`build.bat`**。它会安装缺少的组件（Rust、Microsoft C++ Build Tools、WebView2 运行时），然后构建 `dist\BrowserCraft.exe`（旁边带有 `scripts` 文件夹）和 `dist\BrowserCraftSetup.exe`。
 
-**代码签名（可选）：** 如果有代码签名证书，`build.bat` 会为 `BrowserCraft.exe` 和 `BrowserCraftSetup.exe` 签名，使 Windows SmartScreen 信任它们。运行前在环境中设置以下之一（切勿写入项目中的文件）：`BROWSERCRAFT_SIGN_THUMBPRINT`（Windows 证书存储中的证书）、`BROWSERCRAFT_SIGN_PFX` + `BROWSERCRAFT_SIGN_PASSWORD`（`.pfx` 文件）或 `BROWSERCRAFT_SIGN_ARGS`（你自己的 `signtool` 参数，例如用于 Azure Trusted Signing）。需要 Windows SDK 中的 `signtool.exe`。不设置时，构建与以前一样不签名。
 
 ### 测试
 
-每次 push 都会在 GitHub 上运行 [Tests](.github/workflows/tests.yml)：Windows 和 Linux 上的单元测试、程序在真实 Windows（界面和页面在 WebView2 中加载）及 Linux 上的自检、安装程序更新 Suppa Browser 安装和卸载（`tests/windows/setup-test.ps1`），以及在 Chromium 中测试界面页面（`tests/pages/run.js`）。发布版的代码签名：[docs/SIGNING.md](docs/SIGNING.md)。
+每次 push 都会在 GitHub 上运行 [Tests](.github/workflows/tests.yml)：Windows 和 Linux 上的单元测试、程序在真实 Windows（界面和页面在 WebView2 中加载）及 Linux 上的自检、安装程序更新 Suppa Browser 安装和卸载（`tests/windows/setup-test.ps1`），以及在 Chromium 中测试界面页面（`tests/pages/run.js`）。
 
 ### Linux
 

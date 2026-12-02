@@ -260,11 +260,10 @@ Las mismas teclas que en Chrome, Edge y Firefox. `F1` (≡ → Ayuda y comentari
 
 **Compílalo tú mismo:** haz doble clic en **`build.bat`**. Instala lo que falte (Rust, las Microsoft C++ Build Tools, el runtime WebView2) y luego genera `dist\BrowserCraft.exe` (con la carpeta `scripts` al lado) y `dist\BrowserCraftSetup.exe`.
 
-**Firma de código (opcional):** con un certificado de firma de código, `build.bat` firma `BrowserCraft.exe` y `BrowserCraftSetup.exe` para que Windows SmartScreen confíe en ellos. Antes de ejecutarlo, define una de estas variables en tu entorno (nunca en un archivo del proyecto): `BROWSERCRAFT_SIGN_THUMBPRINT` (un certificado del almacén de certificados de Windows), `BROWSERCRAFT_SIGN_PFX` + `BROWSERCRAFT_SIGN_PASSWORD` (un archivo `.pfx`) o `BROWSERCRAFT_SIGN_ARGS` (tus propios argumentos de `signtool`, p. ej. para Azure Trusted Signing). Necesita `signtool.exe` del Windows SDK. Sin ellas, la compilación queda sin firmar, como antes.
 
 ### Pruebas
 
-Cada push ejecuta en GitHub [Tests](.github/workflows/tests.yml): pruebas unitarias en Windows y Linux, la autoprueba del programa en un Windows real (la interfaz y una página cargan en WebView2) y en Linux, el instalador actualizando una instalación de Suppa Browser y desinstalando (`tests/windows/setup-test.ps1`), y las páginas de la interfaz en Chromium (`tests/pages/run.js`). Firma de código de las versiones: [docs/SIGNING.md](docs/SIGNING.md).
+Cada push ejecuta en GitHub [Tests](.github/workflows/tests.yml): pruebas unitarias en Windows y Linux, la autoprueba del programa en un Windows real (la interfaz y una página cargan en WebView2) y en Linux, el instalador actualizando una instalación de Suppa Browser y desinstalando (`tests/windows/setup-test.ps1`), y las páginas de la interfaz en Chromium (`tests/pages/run.js`).
 
 ### Linux
 
