@@ -351,6 +351,13 @@ fn configure(wv: &ICoreWebView2) {
             &HSTRING::from(crate::scripts::read_text("media.js")),
             None::<&ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>,
         );
+        // Flash content through Ruffle (scripts\flash.js): loads Ruffle only on a page
+        // with Flash content, when Settings -> Play Flash content is on.
+        let flash = app::with(|s| s.settings.flash).unwrap_or(true);
+        let _ = wv.AddScriptToExecuteOnDocumentCreated(
+            &HSTRING::from(format!("window.__bcFlashOn = {flash};\n{}", crate::scripts::read_text("flash.js"))),
+            None::<&ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>,
+        );
         // Unlock Google search results (scripts\unlocked.js): only acts on Google's
         // result pages, and only when the setting is on (it asks first).
         let _ = wv.AddScriptToExecuteOnDocumentCreated(

@@ -43,6 +43,7 @@
 - **Перевод** — правый щелчок по выделенному тексту → *Перевести*, или ≡ → **Перевести страницу**: слова меняются прямо на странице, ничего не перезагружается и сайт выглядит как прежде (GitHub и YouTube тоже); нажмите ещё раз, чтобы вернуть оригинал.
 - **Безопаснее и удобнее** — предупреждение перед сайтами без HTTPS (BrowserCraft сначала пробует защищённый адрес), уведомления от сайтов и о завершённых загрузках, свой шрифт и размер текста интерфейса.
 - **И для Linux** — тот же браузер на GTK + WebKitGTK с историей, загрузками, плеером, сохранением видео, переводом и самообновлением ([Linux](#linux)).
+- **PDF и Flash** — PDF открываются прямо во вкладке (Windows: встроенный просмотрщик движка; Linux: [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0)), а старые Flash-игры и анимации снова работают благодаря [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0).
 - **Легко переделать** — весь интерфейс — это обычные HTML/CSS/JS в папке рядом с exe; измените и нажмите **Update**.
 
 ---
@@ -109,6 +110,7 @@
 | То, что вы вводите в адресной строке | выбранный поисковик (Google, DuckDuckGo, Bing, Brave) | ваш поиск |
 | Только когда вы пользуетесь **переводом** или **«Перевести страницу»** | translate.googleapis.com, translate.google.com | выделенный текст или текст страницы отправляется в Google Переводчик для перевода |
 | Только при включённой **разблокировке результатов Google**, на странице результатов, где Google сообщает об удалении | lumendatabase.org | прочитать публичные уведомления об авторских правах, на которые ссылается Google, чтобы показать удалённые сайты |
+| Только на странице с Flash, при включённом **Воспроизводить Flash** | cdn.jsdelivr.net | загрузить Ruffle (эмулятор Flash, фиксированная версия, проверяется по хешу) |
 | Только при первом использовании **Сохранить видео / MP3** (сначала спрашивается), затем проверка обновления yt-dlp не чаще раза в неделю при сохранении | github.com | скачать yt-dlp и FFmpeg в папку данных BrowserCraft (`tools\`) |
 
 **Синхронизация с Dropbox** (выключена, пока вы её не включите) сама не устанавливает соединений: BrowserCraft пишет один файл в папку Dropbox, а приложение Dropbox его синхронизирует. Файл зашифрован вашей парольной фразой (PBKDF2-SHA256 + AES-256-GCM), поэтому Dropbox не может его прочитать.
@@ -153,6 +155,8 @@
 - **Сохранить видео / MP3**: правая кнопка по видео или аудио (или в любом месте страницы YouTube, Vimeo, SoundCloud...), всплывающий плеер или ≡ → Эта страница. Обычные видеофайлы скачиваются напрямую; для стриминговых сайтов и MP3 используются бесплатные программы yt-dlp и FFmpeg, которые BrowserCraft один раз скачивает после вопроса. Файлы попадают в папку «Загрузки». (Сохраняйте только то, что вам разрешено.)
 - **Без сна**: правая кнопка по вкладке → *Не усыплять* (или ≡ → Эта страница): вкладка никогда не замораживается и не выгружается в фоне (на ней видно маленькое солнце).
 - **Прямые трансляции** показывают значок *LIVE* вместо полосы перемотки и не сохраняются; предпросмотр видео идёт с частотой кадров самого видео (до 30 кадров/с).
+- **PDF-файлы** открываются во вкладке. В Windows работает встроенный просмотрщик движка; в Linux — просмотрщик на [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) с масштабом, номером страницы, выделением текста, сохранением и печатью (файлы PDF.js входят в комплект, ничего не скачивается).
+- **Flash** (старые игры и анимации `.swf`) воспроизводится через [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) — эмулятор Flash с открытым кодом; Adobe Flash Player прекратил работу в 2020 году. Ruffle загружается только на страницах с Flash (Настройки → Запуск и поиск → Воспроизводить Flash, по умолчанию включено).
 
 ### Расширения
 - Откройте расширение в Chrome Web Store и нажмите **Add to BrowserCraft** (BrowserCraft сам скачает и установит его).
@@ -293,6 +297,9 @@ sh install.sh
 | `forms.js` | кнопка-ключ в формах: адреса, карты, PayPal, пароли |
 | `media.js` | данные для плеера и громкость каждой вкладки |
 | `text.js` | шрифт и размер текста интерфейса |
+| `unlocked.js` | разблокировка результатов поиска Google (по умолчанию выключена) |
+| `flash.js` | Flash через Ruffle |
+| `pdf.html`, `pdfjs\` | просмотр PDF в Linux (PDF.js от Mozilla) |
 | `webstore.js` | помощник «Add to BrowserCraft» в Chrome Web Store |
 | `newtab.html` | необязательная стартовая страница BrowserCraft (поиск и самые посещаемые сайты) |
 | `history.html`, `downloads.html` | страницы истории и загрузок |
@@ -353,6 +360,8 @@ BrowserCraft создан [Un1que0ff](https://github.com/Un1que0ff). Он пос
 - [WebKitGTK](https://webkitgtk.org/) (движок в Linux), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) – [yt-dlp](https://github.com/yt-dlp), [FFmpeg](https://ffmpeg.org/) ([FFmpeg-Builds](https://github.com/yt-dlp/FFmpeg-Builds)) – сохранение видео / MP3 (скачиваются при первом использовании)
+- [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – просмотр PDF в Linux
+- [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – участники Ruffle – Flash
 - [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – идея функции *Разблокировать результаты поиска Google* (у BrowserCraft свой код)
 - [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – сервисы, которые используют перевод и разблокировка результатов Google
 

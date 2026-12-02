@@ -52,6 +52,8 @@ jobs:
           New-Item -ItemType Directory -Force out/BrowserCraft | Out-Null
           Copy-Item target/release/BrowserCraft.exe out/BrowserCraft/
           Copy-Item -Recurse scripts out/BrowserCraft/scripts
+          # PDF.js is for the Linux version (Windows has its own PDF viewer).
+          Remove-Item -Recurse -Force out/BrowserCraft/scripts/pdfjs
           Compress-Archive -Path out/BrowserCraft -DestinationPath "out/BrowserCraft-$v-windows-x64.zip"
           Copy-Item installer/target/release/BrowserCraftSetup.exe out/
           # The same setup under the old name, for Suppa Browser's own updater.

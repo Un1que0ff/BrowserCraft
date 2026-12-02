@@ -448,7 +448,13 @@
   "The previous / next page in a new tab": "Предыдущая / следующая страница в новой вкладке",
   "Google search": "Поиск Google",
   "Unlock Google search results": "Разблокировать результаты поиска Google",
-  "On Google's result pages: no hidden \"similar results\", no personalised results and no silent query changes, a \"Web only\" button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The removal notices are read from lumendatabase.org": "На страницах результатов Google: без скрытых «похожих результатов», без персонализации и без тихой замены запроса, кнопка «Web only» (без AI Overview), а внизу — сайты, удалённые Google по жалобам на авторские права (DMCA), со ссылками на Wayback Machine и archive.ph. Уведомления об удалении читаются с lumendatabase.org"
+  "On Google's result pages: no hidden \"similar results\", no personalised results and no silent query changes, a \"Web only\" button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The removal notices are read from lumendatabase.org": "На страницах результатов Google: без скрытых «похожих результатов», без персонализации и без тихой замены запроса, кнопка «Web only» (без AI Overview), а внизу — сайты, удалённые Google по жалобам на авторские права (DMCA), со ссылками на Wayback Machine и archive.ph. Уведомления об удалении читаются с lumendatabase.org",
+  "Old web content": "Старый веб-контент",
+  "Play Flash content": "Воспроизводить Flash",
+  "Old Flash games and animations (.swf) play with Ruffle, an open-source Flash emulator (Adobe's Flash Player no longer exists). Ruffle is loaded from cdn.jsdelivr.net only on pages that have Flash content. Applies to newly opened pages": "Старые Flash-игры и анимации (.swf) воспроизводятся с помощью Ruffle — эмулятора Flash с открытым кодом (Adobe Flash Player больше не существует). Ruffle загружается с cdn.jsdelivr.net только на страницах с Flash. Действует для новых страниц",
+  "Fit width": "По ширине",
+  "Print": "Печать",
+  "Opening the PDF…": "Открытие PDF…"
  },
  "de": {
   "Settings": "Einstellungen",
@@ -892,7 +898,13 @@
   "The previous / next page in a new tab": "Vorherige / nächste Seite in neuem Tab",
   "Google search": "Google-Suche",
   "Unlock Google search results": "Google-Suchergebnisse entsperren",
-  "On Google's result pages: no hidden \"similar results\", no personalised results and no silent query changes, a \"Web only\" button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The removal notices are read from lumendatabase.org": "Auf Googles Ergebnisseiten: keine ausgeblendeten „ähnlichen Ergebnisse“, keine personalisierten Ergebnisse und keine stillen Suchänderungen, eine „Web only“-Schaltfläche (ohne AI Overview), und unten die Seiten, die Google nach Urheberrechtsbeschwerden (DMCA) entfernt hat, mit Links zu Wayback Machine und archive.ph. Die Entfernungsmitteilungen werden von lumendatabase.org gelesen"
+  "On Google's result pages: no hidden \"similar results\", no personalised results and no silent query changes, a \"Web only\" button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The removal notices are read from lumendatabase.org": "Auf Googles Ergebnisseiten: keine ausgeblendeten „ähnlichen Ergebnisse“, keine personalisierten Ergebnisse und keine stillen Suchänderungen, eine „Web only“-Schaltfläche (ohne AI Overview), und unten die Seiten, die Google nach Urheberrechtsbeschwerden (DMCA) entfernt hat, mit Links zu Wayback Machine und archive.ph. Die Entfernungsmitteilungen werden von lumendatabase.org gelesen",
+  "Old web content": "Alte Webinhalte",
+  "Play Flash content": "Flash-Inhalte abspielen",
+  "Old Flash games and animations (.swf) play with Ruffle, an open-source Flash emulator (Adobe's Flash Player no longer exists). Ruffle is loaded from cdn.jsdelivr.net only on pages that have Flash content. Applies to newly opened pages": "Alte Flash-Spiele und -Animationen (.swf) laufen mit Ruffle, einem quelloffenen Flash-Emulator (Adobes Flash Player gibt es nicht mehr). Ruffle wird nur auf Seiten mit Flash-Inhalten von cdn.jsdelivr.net geladen. Gilt für neu geöffnete Seiten",
+  "Fit width": "Breite anpassen",
+  "Print": "Drucken",
+  "Opening the PDF…": "PDF wird geöffnet…"
  },
  "es": {
   "Settings": "Ajustes",
@@ -1336,7 +1348,13 @@
   "The previous / next page in a new tab": "La página anterior / siguiente en una pestaña nueva",
   "Google search": "Búsqueda de Google",
   "Unlock Google search results": "Desbloquear resultados de Google",
-  "On Google's result pages: no hidden \"similar results\", no personalised results and no silent query changes, a \"Web only\" button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The removal notices are read from lumendatabase.org": "En las páginas de resultados de Google: sin «resultados similares» ocultos, sin resultados personalizados y sin cambios silenciosos de la búsqueda, un botón «Web only» (sin AI Overview), y abajo los sitios que Google retiró por reclamaciones de derechos de autor (DMCA), con enlaces a Wayback Machine y archive.ph. Los avisos de retirada se leen de lumendatabase.org"
+  "On Google's result pages: no hidden \"similar results\", no personalised results and no silent query changes, a \"Web only\" button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The removal notices are read from lumendatabase.org": "En las páginas de resultados de Google: sin «resultados similares» ocultos, sin resultados personalizados y sin cambios silenciosos de la búsqueda, un botón «Web only» (sin AI Overview), y abajo los sitios que Google retiró por reclamaciones de derechos de autor (DMCA), con enlaces a Wayback Machine y archive.ph. Los avisos de retirada se leen de lumendatabase.org",
+  "Old web content": "Contenido web antiguo",
+  "Play Flash content": "Reproducir contenido Flash",
+  "Old Flash games and animations (.swf) play with Ruffle, an open-source Flash emulator (Adobe's Flash Player no longer exists). Ruffle is loaded from cdn.jsdelivr.net only on pages that have Flash content. Applies to newly opened pages": "Los juegos y animaciones Flash antiguos (.swf) se reproducen con Ruffle, un emulador de Flash de código abierto (Flash Player de Adobe ya no existe). Ruffle se carga desde cdn.jsdelivr.net solo en páginas con contenido Flash. Se aplica a las páginas que se abran después",
+  "Fit width": "Ajustar al ancho",
+  "Print": "Imprimir",
+  "Opening the PDF…": "Abriendo el PDF…"
  },
  "zh": {
   "Settings": "设置",
@@ -1780,6 +1798,12 @@
   "The previous / next page in a new tab": "在新标签页中打开上一页 / 下一页",
   "Google search": "Google 搜索",
   "Unlock Google search results": "解锁 Google 搜索结果",
-  "On Google's result pages: no hidden \"similar results\", no personalised results and no silent query changes, a \"Web only\" button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The removal notices are read from lumendatabase.org": "在 Google 结果页上：不隐藏“相似结果”、不个性化结果、不悄悄改写搜索词，提供“Web only”按钮（无 AI 概览），并在底部列出 Google 因版权（DMCA）投诉而删除的网站，附 Wayback Machine 和 archive.ph 链接。删除通知读取自 lumendatabase.org"
+  "On Google's result pages: no hidden \"similar results\", no personalised results and no silent query changes, a \"Web only\" button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The removal notices are read from lumendatabase.org": "在 Google 结果页上：不隐藏“相似结果”、不个性化结果、不悄悄改写搜索词，提供“Web only”按钮（无 AI 概览），并在底部列出 Google 因版权（DMCA）投诉而删除的网站，附 Wayback Machine 和 archive.ph 链接。删除通知读取自 lumendatabase.org",
+  "Old web content": "旧网页内容",
+  "Play Flash content": "播放 Flash 内容",
+  "Old Flash games and animations (.swf) play with Ruffle, an open-source Flash emulator (Adobe's Flash Player no longer exists). Ruffle is loaded from cdn.jsdelivr.net only on pages that have Flash content. Applies to newly opened pages": "旧的 Flash 游戏和动画（.swf）由开源 Flash 模拟器 Ruffle 播放（Adobe Flash Player 已不复存在）。Ruffle 仅在含有 Flash 内容的页面上从 cdn.jsdelivr.net 加载。对新打开的页面生效",
+  "Fit width": "适合宽度",
+  "Print": "打印",
+  "Opening the PDF…": "正在打开 PDF…"
  }
 }

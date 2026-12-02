@@ -37,7 +37,9 @@ fn register_scheme(ctx: &WebContext, incognito: bool) {
             h if !path.is_empty() && crate::pages::file_for(h).is_some() => path.to_string(),
             h => crate::pages::file_for(h).map(str::to_string).unwrap_or_default(),
         };
-        let served = scripts::serve(&file).map(|(mime, bytes)| {
+        // A PDF being shown (browsercraft://pdf/file/<id>).
+        let pdf = if host == "pdf" { crate::pdf::file(path).map(|b| ("application/pdf", b)) } else { None };
+        let served = pdf.or_else(|| scripts::serve(&file)).map(|(mime, bytes)| {
             if file != "newtab.html" {
                 return (mime, bytes);
             }
@@ -47,7 +49,14 @@ fn register_scheme(ctx: &WebContext, incognito: bool) {
             Some((mime, bytes)) => {
                 let len = bytes.len() as i64;
                 let stream = gtk::gio::MemoryInputStream::from_bytes(&glib::Bytes::from_owned(bytes));
-                req.finish(&stream, len, Some(mime));
+                // Module scripts (the PDF viewer's PDF.js) are loaded with a CORS
+                // check, so BrowserCraft's pages allow their own origin.
+                let resp = webkit2gtk::URISchemeResponse::new(&stream, len);
+                resp.set_content_type(mime);
+                let headers = soup::MessageHeaders::new(soup::MessageHeadersType::Response);
+                headers.append("Access-Control-Allow-Origin", &format!("browsercraft://{host}"));
+                resp.set_http_headers(headers);
+                req.finish_with_response(&resp);
             }
             None => {
                 let mut e = glib::Error::new(gtk::gio::IOErrorEnum::NotFound, "not found");

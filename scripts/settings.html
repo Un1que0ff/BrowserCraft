@@ -233,6 +233,13 @@
       </div>
     </section>
     <section>
+      <h2>Old web content</h2>
+      <div class="row">
+        <div class="label">Play Flash content<small>Old Flash games and animations (.swf) play with Ruffle, an open-source Flash emulator (Adobe's Flash Player no longer exists). Ruffle is loaded from cdn.jsdelivr.net only on pages that have Flash content. Applies to newly opened pages</small><small class="notr"><a href="https://ruffle.rs/" target="_blank" style="color:var(--accent)">Ruffle</a> by the <a href="https://github.com/ruffle-rs/ruffle" target="_blank" style="color:var(--accent)">Ruffle contributors</a> (MIT / Apache-2.0)</small></div>
+        <label class="sw"><input type="checkbox" id="flash"><span></span></label>
+      </div>
+    </section>
+    <section>
       <h2>Default browser</h2>
       <div class="row">
         <div class="label" id="default-label">Default browser<small id="default-note"></small></div>
@@ -735,7 +742,7 @@
 const $ = (id) => document.getElementById(id);
 const post = (m) => window.chrome.webview.postMessage(m);
 const set = (key, value) => post({ cmd: 'set', key, value });
-const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button', 'show_donate', 'notifications', 'http_warning', 'google_unlocked'];
+const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button', 'show_donate', 'notifications', 'http_warning', 'google_unlocked', 'flash'];
 // Icons of the tabs on the left (same line style as the menus).
 const NAV_ICONS = {
   'p-start': '<circle cx="7" cy="7" r="4.5"/><path d="M10.3 10.3l3.2 3.2"/>',

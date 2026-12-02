@@ -11,7 +11,9 @@ pub const UI_URL: &str = "browsercraft://ui/ui.html";
 pub const MENU_URL: &str = "browsercraft://ui/menu.html";
 
 /// Default files, built into the binary so a missing folder is recreated.
-const DEFAULTS: [(&str, &str); 20] = [
+const DEFAULTS: [(&str, &str); 22] = [
+    ("flash.js", include_str!("../../scripts/flash.js")),
+    ("pdf.html", include_str!("../../scripts/pdf.html")),
     ("unlocked.js", include_str!("../../scripts/unlocked.js")),
     ("text.js", include_str!("../../scripts/text.js")),
     ("i18n.js", include_str!("../../scripts/i18n.js")),

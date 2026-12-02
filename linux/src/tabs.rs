@@ -48,6 +48,9 @@ pub fn add_scripts(ucm: &UserContentManager, incognito: bool) {
     }
     // Player info and each tab's own volume (every frame: embedded players too).
     add(&crate::scripts::read_text("media.js"), true, true);
+    // Flash content through Ruffle (scripts/flash.js): only on pages with Flash, when on.
+    let flash = app::with(|s| s.settings.flash).unwrap_or(true);
+    add(&format!("window.__bcFlashOn = {flash};\n{}", crate::scripts::read_text("flash.js")), true, false);
     // Unlock Google search results: acts on Google's result pages only, when on.
     add(&crate::scripts::read_text("unlocked.js"), false, true);
     let _ = incognito; // private tabs run your user scripts too, like on Windows
@@ -74,6 +77,10 @@ fn web_settings() -> webkit2gtk::Settings {
     st.set_enable_smooth_scrolling(true);
     st.set_enable_back_forward_navigation_gestures(true);
     st.set_hardware_acceleration_policy(webkit2gtk::HardwareAccelerationPolicy::OnDemand);
+    // Development: BROWSERCRAFT_CONSOLE=1 prints the pages' console messages.
+    if std::env::var_os("BROWSERCRAFT_CONSOLE").is_some() {
+        st.set_enable_write_console_messages_to_stdout(true);
+    }
     st
 }
 
@@ -267,8 +274,18 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
                 false
             }
             PolicyDecisionType::Response => {
-                // Files the engine cannot show are downloaded.
+                // Files the engine cannot show are downloaded; PDFs are shown by
+                // BrowserCraft's viewer (pdf.rs) instead.
                 if let Some(r) = decision.downcast_ref::<ResponsePolicyDecision>() {
+                    let mime = r.response().and_then(|x| x.mime_type()).map(|m| m.to_ascii_lowercase()).unwrap_or_default();
+                    let uri = r.request().and_then(|x| x.uri()).map(|u| u.to_string()).unwrap_or_default();
+                    let pdf = mime == "application/pdf" || mime == "application/x-pdf"
+                        || (mime == "application/octet-stream" && uri.split(['?', '#']).next().unwrap_or("").to_ascii_lowercase().ends_with(".pdf"));
+                    if pdf && r.is_main_frame_main_resource() && !uri.is_empty() {
+                        crate::pdf::want_view(&uri, id);
+                        decision.download();
+                        return true;
+                    }
                     if !r.is_mime_type_supported() && r.is_main_frame_main_resource() {
                         decision.download();
                         return true;

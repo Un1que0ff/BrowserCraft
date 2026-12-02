@@ -140,6 +140,7 @@ pub fn send_state(view: &WebView) {
             m.insert("notifications".into(), st.notifications.into());
             m.insert("http_warning".into(), st.http_warning.into());
             m.insert("google_unlocked".into(), st.google_unlocked.into());
+            m.insert("flash".into(), st.flash.into());
             m.insert("auto_update".into(), st.auto_update.into());
             m.insert("download_dir".into(), crate::downloads::folder().display().to_string().into());
             m.insert("download_dir_custom".into(), (!st.download_dir.is_empty()).into());
@@ -278,6 +279,10 @@ fn set(key: &str, v: &serde_json::Value) {
             "notifications" => st.notifications = b,
             "http_warning" => st.http_warning = b,
             "google_unlocked" => st.google_unlocked = b,
+            "flash" => {
+                st.flash = b;
+                scripts_changed = true;
+            }
             "auto_update" => st.auto_update = b,
             "ui_font" => {
                 // A font name only (it goes into the pages' styles).

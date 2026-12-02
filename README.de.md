@@ -43,6 +43,7 @@ Geschrieben in Rust auf Basis von Microsoft **WebView2**, der Chromium-Engine, d
 - **Übersetzen** – Rechtsklick auf markierten Text → *Übersetzen*, oder ≡ → **Seite übersetzen**: Die Wörter ändern sich direkt auf der Seite, nichts wird neu geladen und die Seite behält ihr Aussehen (auch GitHub und YouTube); nochmal drücken zeigt das Original.
 - **Sicherer und aufgeräumter** – eine Warnung vor Seiten ohne HTTPS (BrowserCraft versucht zuerst die sichere Adresse), Benachrichtigungen von Websites und für fertige Downloads, eigene Schriftart und Textgröße der Oberfläche.
 - **Auch für Linux** – derselbe Browser auf GTK + WebKitGTK mit Verlauf, Downloads, Player, Video speichern, Übersetzen und Selbst-Update ([Linux](#linux)).
+- **PDF und Flash** – PDFs öffnen sich direkt im Tab (Windows: der Betrachter der Engine; Linux: [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0)), und alte Flash-Spiele und -Animationen laufen wieder mit [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0).
 - **Anpassbar** – die ganze Oberfläche ist einfaches HTML/CSS/JS in einem Ordner neben der exe; bearbeiten und **Update** drücken.
 
 ---
@@ -109,6 +110,7 @@ Die einzigen Verbindungen, die BrowserCraft selbst aufbaut:
 | Was du in die Adressleiste tippst | die gewählte Suchmaschine (Google, DuckDuckGo, Bing, Brave) | deine Suche |
 | Nur wenn du **Übersetzen** oder **Seite übersetzen** verwendest | translate.googleapis.com, translate.google.com | der markierte Text oder der Text der Seite wird zum Übersetzen an Google Übersetzer gesendet |
 | Nur mit eingeschaltetem **Google-Suchergebnisse entsperren**, auf einer Google-Ergebnisseite, die entfernte Ergebnisse meldet | lumendatabase.org | die öffentlichen Urheberrechtsmitteilungen lesen, auf die Google verweist, um die entfernten Seiten anzuzeigen |
+| Nur auf einer Seite mit Flash-Inhalten, wenn **Flash-Inhalte abspielen** an ist | cdn.jsdelivr.net | Ruffle laden (den Flash-Emulator, eine feste Version, per Hash geprüft) |
 | Nur beim ersten Mal **Video / MP3 speichern** (du wirst vorher gefragt), danach höchstens einmal pro Woche beim Speichern eine Update-Prüfung von yt-dlp | github.com | yt-dlp und FFmpeg in BrowserCrafts Datenordner (`tools\`) herunterladen |
 
 **Dropbox-Synchronisation** (aus, bis du sie einschaltest) baut selbst keine Verbindung auf: BrowserCraft schreibt eine Datei in deinen Dropbox-Ordner, und die Dropbox-App synchronisiert sie. Die Datei ist mit deiner Passphrase verschlüsselt (PBKDF2-SHA256 + AES-256-GCM), Dropbox kann sie also nicht lesen.
@@ -153,6 +155,8 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 - **Video / MP3 speichern**: Rechtsklick auf ein Video oder Audio (oder irgendwo auf einer Seite von YouTube, Vimeo, SoundCloud...), das Player-Popup oder ≡ → Diese Seite. Einfache Videodateien werden direkt heruntergeladen; Streaming-Seiten und MP3s nutzen die kostenlosen Programme yt-dlp und FFmpeg, die BrowserCraft einmal nach Rückfrage herunterlädt. Die Dateien landen in deinem Download-Ordner. (Speichere nur, was du darfst.)
 - **Wach halten**: Rechtsklick auf einen Tab → *Wach halten* (oder ≡ → Diese Seite): er wird im Hintergrund nie eingefroren oder entladen (auf dem Tab ist eine kleine Sonne zu sehen).
 - **Livestreams** zeigen ein *LIVE*-Zeichen statt der Suchleiste und lassen sich nicht speichern; die Videovorschau läuft mit der Bildrate des Videos (bis 30 fps).
+- **PDF-Dateien** öffnen sich im Tab. Windows nutzt den eigenen PDF-Betrachter der Engine; Linux hat einen Betrachter auf Basis von [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) mit Zoom, Seitenzahl, Textauswahl, Speichern und Drucken (die PDF.js-Dateien sind dabei, nichts wird heruntergeladen).
+- **Flash-Inhalte** (alte `.swf`-Spiele und -Animationen) laufen mit [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0), einem quelloffenen Flash-Emulator – Adobes Flash Player wurde 2020 eingestellt. Ruffle wird nur auf Seiten mit Flash-Inhalten geladen (Einstellungen → Start und Suche → Flash-Inhalte abspielen, standardmäßig an).
 
 ### Erweiterungen
 - Eine Erweiterung im Chrome Web Store öffnen und **Add to BrowserCraft** klicken (BrowserCraft lädt und installiert sie selbst).
@@ -293,6 +297,9 @@ Alles in `scripts\` neben `BrowserCraft.exe` lässt sich bearbeiten:
 | `forms.js` | die Schlüssel-Schaltfläche in Formularen: Adressen, Karten, PayPal, Passwörter |
 | `media.js` | Daten für den Player und die Lautstärke pro Tab |
 | `text.js` | Schriftart und Textgröße der Oberfläche |
+| `unlocked.js` | Google-Suchergebnisse entsperren (standardmäßig aus) |
+| `flash.js` | Flash-Inhalte über Ruffle |
+| `pdf.html`, `pdfjs\` | der PDF-Betrachter unter Linux (PDF.js von Mozilla) |
 | `webstore.js` | den „Add to BrowserCraft“-Helfer im Chrome Web Store |
 | `newtab.html` | die optionale BrowserCraft-Startseite (Suche und meistbesuchte Seiten) |
 | `history.html`, `downloads.html` | die Verlaufs- und Download-Seiten |
@@ -353,6 +360,8 @@ BrowserCraft stammt von [Un1que0ff](https://github.com/Un1que0ff). Es baut auf d
 - [WebKitGTK](https://webkitgtk.org/) (die Engine unter Linux), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) – [yt-dlp](https://github.com/yt-dlp), [FFmpeg](https://ffmpeg.org/) ([FFmpeg-Builds](https://github.com/yt-dlp/FFmpeg-Builds)) – Video / MP3 speichern (beim ersten Mal heruntergeladen)
+- [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – der PDF-Betrachter unter Linux
+- [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – Ruffle-Mitwirkende – Flash-Inhalte
 - [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – die Idee hinter *Google-Suchergebnisse entsperren* (BrowserCraft hat dafür eigenen Code)
 - [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – Dienste, die Übersetzen und das Entsperren der Google-Ergebnisse nutzen
 

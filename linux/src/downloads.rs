@@ -185,6 +185,11 @@ fn status(d: &Dl) -> String {
 /// A page started a download: it goes into the list and the popup opens.
 pub fn on_started(dl: &webkit2gtk::Download, incognito: bool) {
     let url = dl.request().and_then(|r| r.uri()).map(|u| u.to_string()).unwrap_or_default();
+    // A PDF a tab opened: shown in the tab (pdf.rs), not saved.
+    if let Some(tab) = crate::pdf::take(&url) {
+        crate::pdf::handle(dl, tab);
+        return;
+    }
     let id = with(|s| {
         s.next_id += 1;
         let id = s.next_id;

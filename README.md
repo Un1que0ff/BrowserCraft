@@ -43,6 +43,7 @@ Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is al
 - **Translate** - right-click selected text → *Translate*, or ≡ → **Translate page**: the words change right in the page, nothing reloads and the site keeps its look (GitHub and YouTube too); press it again for the original.
 - **Safer and tidier** - a warning before sites without HTTPS (BrowserCraft tries the secure address first), desktop notifications for websites and finished downloads, and your choice of interface font and text size.
 - **Linux too** - the same browser on GTK + WebKitGTK with history, downloads, the player, Save video, Translate and self-updates ([Linux](#linux)).
+- **PDF and Flash** - PDFs open right in the tab (Windows: the engine's viewer; Linux: [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0)), and old Flash games and animations play again with [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0).
 - **Hackable** - the whole interface is plain HTML/CSS/JS in a folder next to the exe; edit it and press **Update**.
 
 ---
@@ -109,6 +110,7 @@ The only connections BrowserCraft itself makes:
 | What you type in the address bar | the search engine you chose (Google, DuckDuckGo, Bing, Brave) | your search |
 | Only when you use **Translate** or **Translate page** | translate.googleapis.com, translate.google.com | the selected text or the page's text is sent to Google Translate to be translated |
 | Only with **Unlock Google search results** on, on a Google result page that says results were removed | lumendatabase.org | read the public copyright notices Google links, to list the removed sites |
+| Only on a page that has Flash content, with **Play Flash content** on | cdn.jsdelivr.net | load Ruffle (the Flash emulator, a fixed version checked with its hash) |
 | Only the first time you use **Save video / Save as MP3** (you are asked first), then a yt-dlp update check at most once a week when you save something | github.com | download yt-dlp and FFmpeg into BrowserCraft's data folder (`tools\`) |
 
 **Dropbox sync** (off unless you turn it on) makes no connection itself: BrowserCraft writes one file into your Dropbox folder and the Dropbox app syncs it. The file is encrypted with your passphrase (PBKDF2-SHA256 + AES-256-GCM), so Dropbox cannot read it.
@@ -153,6 +155,8 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 - **Save video / Save as MP3**: right-click a video or audio (or anywhere on a YouTube, Vimeo, SoundCloud... page), the player popup, or ≡ → This page. Plain video files download directly; streaming sites and MP3s use the free tools yt-dlp and FFmpeg, which BrowserCraft downloads once after asking. Files go to your Downloads folder. (Only save what you are allowed to.)
 - **Keep awake**: right-click a tab → *Keep awake* (or ≡ → This page): it is never frozen or unloaded in the background (a small sun shows on the tab).
 - **Live streams** show a *LIVE* badge instead of a seek bar and can't be saved; the video preview runs at the video's own frame rate (up to 30 fps).
+- **PDF files** open in the tab. Windows uses the engine's own PDF viewer; Linux has a viewer built on [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) with zoom, page number, text selection, Save and Print (the PDF.js files are included, nothing is downloaded).
+- **Flash content** (old `.swf` games and animations) plays with [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0), an open-source Flash emulator - Adobe's Flash Player was discontinued in 2020. Ruffle is loaded only on pages that have Flash content (Settings → Start and search → Play Flash content, on by default).
 
 ### Extensions
 - Open an extension on the Chrome Web Store and click **Add to BrowserCraft** (BrowserCraft downloads and installs it itself).
@@ -292,6 +296,9 @@ Everything in `scripts\` next to `BrowserCraft.exe` can be edited:
 | `forms.js` | the key button in forms: addresses, cards, PayPal, passwords |
 | `media.js` | what the player shows and each tab's own volume |
 | `text.js` | the interface font and text size |
+| `unlocked.js` | Unlock Google search results (off by default) |
+| `flash.js` | Flash content through Ruffle |
+| `pdf.html`, `pdfjs\` | the PDF viewer on Linux (PDF.js by Mozilla) |
 | `webstore.js` | the Chrome Web Store "Add to BrowserCraft" helper |
 | `newtab.html` | the optional BrowserCraft start page (search and most-used sites) |
 | `history.html`, `downloads.html` | the History and Downloads pages |
@@ -354,6 +361,8 @@ BrowserCraft is made by [Un1que0ff](https://github.com/Un1que0ff). It builds on,
 - [WebKitGTK](https://webkitgtk.org/) (the engine on Linux), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) – [yt-dlp](https://github.com/yt-dlp), [FFmpeg](https://ffmpeg.org/) ([FFmpeg-Builds](https://github.com/yt-dlp/FFmpeg-Builds)) – Save video / Save as MP3 (downloaded when you first use it)
+- [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – the PDF viewer on Linux
+- [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – Ruffle contributors – Flash content
 - [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – the idea behind *Unlock Google search results* (BrowserCraft has its own code for it)
 - [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – services used by Translate and Unlock Google search results
 

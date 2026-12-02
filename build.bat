@@ -84,7 +84,7 @@ if errorlevel 1 (
 )
 rem Scripts go next to the exe. /D = only copy files that are newer, so your
 rem edits made directly in dist\scripts are kept.
-xcopy /E /I /Y /D /Q "scripts" "dist\scripts" >nul
+xcopy /E /I /Y /D /Q /EXCLUDE:installer\xcopy-exclude.txt "scripts" "dist\scripts" >nul
 
 rem Setup for other people: one BrowserCraftSetup.exe with BrowserCraft.exe + scripts inside.
 echo.

@@ -15,6 +15,7 @@ pub fn file_for(host: &str) -> Option<&'static str> {
         "newtab" => Some("newtab.html"),
         "history" => Some("history.html"),
         "downloads" => Some("downloads.html"),
+        "pdf" => Some("pdf.html"),
         _ => None,
     }
 }
@@ -58,6 +59,10 @@ pub fn on_message(view: &WebView, host: &str, json: &str) {
             let op = s("op");
             let id = n("id") as u64;
             app::later(move || crate::downloads::on_page(&op, id));
+        }
+        ("pdf", "pdf_save") => {
+            let (id, name) = (s("id"), s("name"));
+            app::later(move || crate::pdf::save(&id, &name));
         }
         ("newtab", "hide_site") => crate::history::hide_site(&s("host")),
         _ => {}

@@ -43,6 +43,7 @@
 - **翻译**——右键单击所选文本 → *翻译*，或 ≡ → **翻译页面**：文字直接在页面中替换，不会重新加载，网站保持原样（GitHub 和 YouTube 也一样）；再按一次即可恢复原文。
 - **更安全、更顺手**——打开没有 HTTPS 的网站前会提醒（BrowserCraft 会先尝试安全地址），网站通知和下载完成通知，以及可自选的界面字体和文字大小。
 - **也支持 Linux**——基于 GTK + WebKitGTK 的同一款浏览器，带历史记录、下载、播放器、保存视频、翻译和自动更新（[Linux](#linux)）。
+- **PDF 和 Flash**——PDF 直接在标签页中打开（Windows：引擎自带的查看器；Linux：[PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0)），旧的 Flash 游戏和动画借助 [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) 重新可以播放。
 - **可随意修改**——整个界面都是 exe 旁文件夹里的普通 HTML/CSS/JS；修改后按 **Update** 即可。
 
 ---
@@ -109,6 +110,7 @@ BrowserCraft 自身发起的连接只有这些：
 | 你在地址栏中输入的内容 | 你选择的搜索引擎（Google、DuckDuckGo、Bing、Brave） | 你的搜索 |
 | 仅在你使用 **翻译** 或 **翻译页面** 时 | translate.googleapis.com、translate.google.com | 所选文本或页面文本会发送给 Google 翻译进行翻译 |
 | 仅在开启 **解锁 Google 搜索结果** 时，且 Google 结果页显示有结果被删除 | lumendatabase.org | 读取 Google 链接的公开版权通知，以列出被删除的网站 |
+| 仅在含有 Flash 内容的页面上，且开启了 **播放 Flash 内容** | cdn.jsdelivr.net | 加载 Ruffle（Flash 模拟器，固定版本，用哈希校验） |
 | 仅在第一次使用**保存视频 / MP3** 时（会先询问你），之后保存内容时最多每周一次检查 yt-dlp 更新 | github.com | 将 yt-dlp 和 FFmpeg 下载到 BrowserCraft 的数据文件夹（`tools\`） |
 
 **Dropbox 同步**（默认关闭）本身不发起任何连接：BrowserCraft 把一个文件写入你的 Dropbox 文件夹，由 Dropbox 应用进行同步。该文件用你的口令加密（PBKDF2-SHA256 + AES-256-GCM），Dropbox 无法读取。
@@ -153,6 +155,8 @@ BrowserCraft 自身发起的连接只有这些：
 - **保存视频 / MP3**：右键单击视频或音频（或 YouTube、Vimeo、SoundCloud 等页面上的任意位置）、播放器弹窗，或 ≡ → 此页面。普通视频文件直接下载；流媒体网站和 MP3 使用免费工具 yt-dlp 和 FFmpeg，BrowserCraft 会在询问后下载一次。文件保存到你的“下载”文件夹。（请只保存你有权保存的内容。）
 - **保持唤醒**：右键单击标签页 → *保持唤醒*（或 ≡ → 此页面）：它在后台永不冻结或卸载（标签页上会显示一个小太阳）。
 - **直播** 显示 *LIVE* 标志而不是进度条，并且不能保存；视频预览按视频本身的帧率运行（最高 30 fps）。
+- **PDF 文件** 在标签页中打开。Windows 使用引擎自带的 PDF 查看器；Linux 内置基于 [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) 的查看器，支持缩放、页码、选择文字、保存和打印（PDF.js 文件已包含，不需要下载）。
+- **Flash 内容**（旧的 `.swf` 游戏和动画）由开源 Flash 模拟器 [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) 播放——Adobe Flash Player 已于 2020 年停止。Ruffle 仅在含有 Flash 内容的页面上加载（设置 → 启动和搜索 → 播放 Flash 内容，默认开启）。
 
 ### 扩展
 - 在 Chrome 网上应用店打开一个扩展并点击 **Add to BrowserCraft**（BrowserCraft 会自行下载并安装）。
@@ -293,6 +297,9 @@ Linux 版（暂时）没有：Chrome 扩展（WebKitGTK 不支持扩展）、保
 | `forms.js` | 表单中的钥匙按钮：地址、银行卡、PayPal、密码 |
 | `media.js` | 播放器所需的数据和每个标签页的音量 |
 | `text.js` | 界面字体和文字大小 |
+| `unlocked.js` | 解锁 Google 搜索结果（默认关闭） |
+| `flash.js` | 通过 Ruffle 播放 Flash 内容 |
+| `pdf.html`、`pdfjs\` | Linux 上的 PDF 查看器（Mozilla 的 PDF.js） |
 | `webstore.js` | Chrome 网上应用店的“Add to BrowserCraft”助手 |
 | `newtab.html` | 可选的 BrowserCraft 起始页（搜索和最常访问的网站） |
 | `history.html`、`downloads.html` | 历史记录和下载页面 |
@@ -353,6 +360,8 @@ BrowserCraft 由 [Un1que0ff](https://github.com/Un1que0ff) 制作。它基于、
 - [WebKitGTK](https://webkitgtk.org/) (Linux 上的引擎), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) – [yt-dlp](https://github.com/yt-dlp), [FFmpeg](https://ffmpeg.org/) ([FFmpeg-Builds](https://github.com/yt-dlp/FFmpeg-Builds)) – 保存视频 / MP3（首次使用时下载）
+- [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – Linux 上的 PDF 查看器
+- [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – Ruffle 贡献者 – Flash 内容
 - [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – *解锁 Google 搜索结果* 功能的创意（BrowserCraft 使用自己的代码实现）
 - [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – 翻译和解锁 Google 搜索结果所用的服务
 

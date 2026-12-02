@@ -177,6 +177,7 @@ pub fn send_state(wv: &ICoreWebView2) {
             m.insert("notifications".into(), st.notifications.into());
             m.insert("http_warning".into(), st.http_warning.into());
             m.insert("google_unlocked".into(), st.google_unlocked.into());
+            m.insert("flash".into(), st.flash.into());
             m.insert("download_dir".into(), crate::downloads::folder().display().to_string().into());
             m.insert("download_dir_custom".into(), (!st.download_dir.is_empty()).into());
             m.insert("lang".into(), crate::i18n::resolve(&st.language).into());
@@ -336,6 +337,7 @@ fn set(key: &str, v: &serde_json::Value) {
             "notifications" => st.notifications = b,
             "http_warning" => st.http_warning = b,
             "google_unlocked" => st.google_unlocked = b,
+            "flash" => st.flash = b,
             "ui_font" => {
                 st.ui_font = text.chars().filter(|c| !"\"\\;{}<>".contains(*c)).take(80).collect();
                 theme_changed = true;

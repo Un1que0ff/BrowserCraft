@@ -10,6 +10,10 @@ fn walk(dir: &Path, base: &Path, out: &mut Vec<(String, PathBuf)>) {
     entries.sort();
     for p in entries {
         if p.is_dir() {
+            // PDF.js is for the Linux version (Windows has its own PDF viewer).
+            if p.file_name().is_some_and(|n| n == "pdfjs") {
+                continue;
+            }
             walk(&p, base, out);
         } else {
             let rel = p.strip_prefix(base).unwrap().to_string_lossy().replace('\\', "/");

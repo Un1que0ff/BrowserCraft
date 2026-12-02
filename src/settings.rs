@@ -44,6 +44,8 @@ pub struct Settings {
     pub http_warning: bool,
     /// Settings -> Start and search -> Unlock Google search results (scripts/unlocked.js).
     pub google_unlocked: bool,
+    /// Settings -> Start and search -> Play Flash content (Ruffle, scripts/flash.js).
+    pub flash: bool,
     /// Interface font ("" = Segoe UI) and text size in percent.
     pub ui_font: String,
     pub text_size: i32,
@@ -302,6 +304,7 @@ impl Default for Settings {
             notifications: true,
             http_warning: true,
             google_unlocked: false,
+            flash: true,
             ui_font: String::new(),
             text_size: 100,
             fill_forms: true,
@@ -435,6 +438,7 @@ pub fn load() -> Settings {
             "notifications" => s.notifications = v != "0",
             "http_warning" => s.http_warning = v != "0",
             "google_unlocked" => s.google_unlocked = v == "1",
+            "flash" => s.flash = v != "0",
             "ui_font" => s.ui_font = v.to_string(),
             "text_size" => s.text_size = clamp_row(v.parse().unwrap_or(100), TEXT_SIZE),
             "fill_forms" => s.fill_forms = v != "0",
@@ -522,7 +526,7 @@ pub fn save(s: &Settings) {
     out.push_str(&format!("dl_button={}\n", s.dl_button as u8));
     out.push_str(&format!("player_button={}\nfill_forms={}\noffer_save={}\n", s.player_button as u8, s.fill_forms as u8, s.offer_save as u8));
     out.push_str(&format!("show_donate={}\nnotifications={}\nhttp_warning={}\n", s.show_donate as u8, s.notifications as u8, s.http_warning as u8));
-    out.push_str(&format!("google_unlocked={}\n", s.google_unlocked as u8));
+    out.push_str(&format!("google_unlocked={}\nflash={}\n", s.google_unlocked as u8, s.flash as u8));
     out.push_str(&format!("ui_font={}\ntext_size={}\n", s.ui_font, s.text_size));
     out.push_str(&format!("sync_on={}\nsync_folder={}\n", s.sync_on as u8, s.sync_folder));
     out.push_str(&format!("download_dir={}\n", s.download_dir));

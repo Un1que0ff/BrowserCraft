@@ -10,7 +10,8 @@ use crate::util;
 pub const UI_URL: &str = "https://browsercraft.ui/ui.html";
 
 /// Default files, built into the exe so a missing folder is recreated.
-const DEFAULTS: [(&str, &str); 20] = [
+const DEFAULTS: [(&str, &str); 21] = [
+    ("flash.js", include_str!("../scripts/flash.js")),
     ("unlocked.js", include_str!("../scripts/unlocked.js")),
     ("text.js", include_str!("../scripts/text.js")),
     ("i18n.js", include_str!("../scripts/i18n.js")),

@@ -32,6 +32,7 @@ mod media;
 mod menu;
 mod notify;
 mod pages;
+mod pdf;
 mod popup;
 mod saved;
 mod savemedia;
@@ -62,7 +63,7 @@ mod wk {
     pub use javascriptcore::ValueExt as _;
     pub use webkit2gtk::{
         BackForwardListExt as _, BackForwardListItemExt as _, ContextMenuExt as _, CookieManagerExt as _, DownloadExt as _, HitTestResultExt as _,
-        NotificationExt as _, PermissionRequestExt as _, URIResponseExt as _, NavigationPolicyDecisionExt as _, PolicyDecisionExt as _,
+        NotificationExt as _, PermissionRequestExt as _, URIResponseExt as _, URISchemeResponseExt as _, NavigationPolicyDecisionExt as _, PolicyDecisionExt as _,
         PrintOperationExt as _, ResponsePolicyDecisionExt as _, SecurityManagerExt as _, SettingsExt as _,
         URIRequestExt as _, URISchemeRequestExt as _, UserContentManagerExt as _, WebContextExt as _,
         WebInspectorExt as _, WebViewExt as _, WebsiteDataManagerExt as _, WebsiteDataManagerExtManual as _,
@@ -128,6 +129,7 @@ fn main() {
             scripts::ensure_defaults();
             if !secondary {
                 window::migrate_old_install();
+                pdf::clean();
             }
             updater::note_version();
             notify::register(a);

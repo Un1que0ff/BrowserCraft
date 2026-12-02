@@ -108,6 +108,7 @@ dependencies = [
  "gtk",
  "javascriptcore-rs",
  "serde_json",
+ "soup3",
  "webkit2gtk",
 ]
 
