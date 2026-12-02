@@ -1036,7 +1036,10 @@ function render() {
   $('default-note').textContent = S.is_default
     ? 'BrowserCraft is your default browser - links from other apps open here'
     : 'Links from other apps open in another browser.' + (S.platform === 'linux' ? '' : ' Windows will ask you to choose BrowserCraft.');
-  $('default-btn').style.display = S.is_default ? 'none' : '';
+  // Always there: makes / re-registers BrowserCraft and opens the system's
+  // default-apps page (also when it already is the default, to change it back).
+  $('default-btn').textContent = S.is_default ? 'Default apps settings' : 'Make BrowserCraft the default';
+  $('default-btn').classList.toggle('primary', !S.is_default);
   $('about').textContent = 'BrowserCraft ' + S.version + (S.engine ? ' · ' + (S.platform === 'linux' ? '' : 'WebView2 ') + S.engine : '');
 }
 

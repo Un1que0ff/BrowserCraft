@@ -454,7 +454,8 @@
   "Old Flash games and animations (.swf) play with Ruffle, an open-source Flash emulator (Adobe's Flash Player no longer exists). Ruffle is loaded from cdn.jsdelivr.net only on pages that have Flash content. Applies to newly opened pages": "Старые Flash-игры и анимации (.swf) воспроизводятся с помощью Ruffle — эмулятора Flash с открытым кодом (Adobe Flash Player больше не существует). Ruffle загружается с cdn.jsdelivr.net только на страницах с Flash. Действует для новых страниц",
   "Fit width": "По ширине",
   "Print": "Печать",
-  "Opening the PDF…": "Открытие PDF…"
+  "Opening the PDF…": "Открытие PDF…",
+  "Default apps settings": "Настройки приложений по умолчанию"
  },
  "de": {
   "Settings": "Einstellungen",
@@ -904,7 +905,8 @@
   "Old Flash games and animations (.swf) play with Ruffle, an open-source Flash emulator (Adobe's Flash Player no longer exists). Ruffle is loaded from cdn.jsdelivr.net only on pages that have Flash content. Applies to newly opened pages": "Alte Flash-Spiele und -Animationen (.swf) laufen mit Ruffle, einem quelloffenen Flash-Emulator (Adobes Flash Player gibt es nicht mehr). Ruffle wird nur auf Seiten mit Flash-Inhalten von cdn.jsdelivr.net geladen. Gilt für neu geöffnete Seiten",
   "Fit width": "Breite anpassen",
   "Print": "Drucken",
-  "Opening the PDF…": "PDF wird geöffnet…"
+  "Opening the PDF…": "PDF wird geöffnet…",
+  "Default apps settings": "Standard-Apps-Einstellungen"
  },
  "es": {
   "Settings": "Ajustes",
@@ -1354,7 +1356,8 @@
   "Old Flash games and animations (.swf) play with Ruffle, an open-source Flash emulator (Adobe's Flash Player no longer exists). Ruffle is loaded from cdn.jsdelivr.net only on pages that have Flash content. Applies to newly opened pages": "Los juegos y animaciones Flash antiguos (.swf) se reproducen con Ruffle, un emulador de Flash de código abierto (Flash Player de Adobe ya no existe). Ruffle se carga desde cdn.jsdelivr.net solo en páginas con contenido Flash. Se aplica a las páginas que se abran después",
   "Fit width": "Ajustar al ancho",
   "Print": "Imprimir",
-  "Opening the PDF…": "Abriendo el PDF…"
+  "Opening the PDF…": "Abriendo el PDF…",
+  "Default apps settings": "Configuración de aplicaciones predeterminadas"
  },
  "zh": {
   "Settings": "设置",
@@ -1804,6 +1807,7 @@
   "Old Flash games and animations (.swf) play with Ruffle, an open-source Flash emulator (Adobe's Flash Player no longer exists). Ruffle is loaded from cdn.jsdelivr.net only on pages that have Flash content. Applies to newly opened pages": "旧的 Flash 游戏和动画（.swf）由开源 Flash 模拟器 Ruffle 播放（Adobe Flash Player 已不复存在）。Ruffle 仅在含有 Flash 内容的页面上从 cdn.jsdelivr.net 加载。对新打开的页面生效",
   "Fit width": "适合宽度",
   "Print": "打印",
-  "Opening the PDF…": "正在打开 PDF…"
+  "Opening the PDF…": "正在打开 PDF…",
+  "Default apps settings": "默认应用设置"
  }
 }

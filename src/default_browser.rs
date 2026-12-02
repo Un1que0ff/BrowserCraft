@@ -55,10 +55,22 @@ fn get_str(path: &str, name: &str) -> Option<String> {
     }
 }
 
-/// True when Windows opens http/https links with BrowserCraft.
+/// True when Windows really opens https links with BrowserCraft. Asked the
+/// way Windows itself decides (AssocQueryString): the UserChoice value alone
+/// can still name BrowserCraft after Windows stopped honouring it (it checks
+/// that choice with a hash, and resets it to "Choose a default" when it fails).
 pub fn is_default() -> bool {
-    let p = r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice";
-    get_str(p, "ProgId").map(|id| id == PROG_ID).unwrap_or(false)
+    use windows::Win32::UI::Shell::{ASSOCF_IS_PROTOCOL, ASSOCSTR_PROGID, AssocQueryStringW};
+    let mut buf = [0u16; 256];
+    let mut len = buf.len() as u32;
+    let r = unsafe {
+        AssocQueryStringW(ASSOCF_IS_PROTOCOL, ASSOCSTR_PROGID, &HSTRING::from("https"), &HSTRING::from("open"), Some(windows::core::PWSTR(buf.as_mut_ptr())), &mut len)
+    };
+    if r.is_err() {
+        return false;
+    }
+    let n = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    String::from_utf16_lossy(&buf[..n]).eq_ignore_ascii_case(PROG_ID)
 }
 
 /// Registers BrowserCraft as a browser for this user (links, .htm/.html files).
@@ -69,7 +81,6 @@ fn register() -> bool {
     let caps = format!(r"{APP_KEY}\Capabilities");
     let mut ok = true;
     ok &= set_str(&format!(r"Software\Classes\{PROG_ID}"), None, "BrowserCraft HTML Document");
-    ok &= set_str(&format!(r"Software\Classes\{PROG_ID}"), Some("URL Protocol"), "");
     ok &= set_str(&format!(r"Software\Classes\{PROG_ID}\DefaultIcon"), None, &icon);
     ok &= set_str(&format!(r"Software\Classes\{PROG_ID}\shell\open\command"), None, &open);
     // Name and icon in Windows' "How do you want to open this?" list.
