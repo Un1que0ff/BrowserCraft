@@ -1,33 +1,35 @@
-# Suppa Browser
+# BrowserCraft
 
 <a href="https://www.buymeacoffee.com/Un1que0ff"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="Buy me a coffee" height="50"></a>
 
 **English** · [Русский](README.ru.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [中文](README.zh.md)
 
+*Previously called **Suppa Browser**: renamed to BrowserCraft in version 0.15. Updating keeps everything - your settings, tabs, passwords, saved tabs and extensions move over by themselves.*
+
 **A tiny, fast, private web browser for Windows (and now Linux) - a single 3 MB `.exe` with a built-in ad blocker, Chrome extensions, tab groups and a fully customisable interface.**
 
-Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is already part of Windows 10/11 - so pages render exactly like in Chrome/Edge, while Suppa itself stays very small.
+Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is already part of Windows 10/11 - so pages render exactly like in Chrome/Edge, while BrowserCraft itself stays very small.
 
-![Suppa Browser - dark theme](docs/screenshots/main-dark.png)
+![BrowserCraft - dark theme](docs/screenshots/main-dark.png)
 
 ---
 
 ## Highlights
 
-- **Tiny** - one `Suppa.exe` of about **3 MB**. No DLLs, no background services. Use the small optional setup or just run the exe.
+- **Tiny** - one `BrowserCraft.exe` of about **3 MB**. No DLLs, no background services. Use the small optional setup or just run the exe.
 - **Fast** - the window and its toolbar are ready in about **0.2 s**; the ad blocker is ready in **25 ms**.
 - **Light on CPU and RAM** - background tabs fall asleep and unload automatically; about **0.1 % of one CPU core** when idle.
-- **Private** - no account, no telemetry, no analytics. Suppa itself never sends anything about you anywhere (details below).
+- **Private** - no account, no telemetry, no analytics. BrowserCraft itself never sends anything about you anywhere (details below).
 - **Ad and tracker blocker built in** - Brave's ad-block engine with EasyList, EasyPrivacy, uBlock filters and quick fixes and cookie-banner lists, plus your own rules.
 - **YouTube ads skipped** - ads that still get through are muted, jumped to their end and their **Skip** button is pressed for you (with a real click, which YouTube accepts); ad slots in the feed and next to videos are hidden.
 - **Cookie popups handled for you** - **only necessary cookies** by default ("Reject all"), or "Accept all" if you prefer (Settings → Privacy; can be turned off).
 - **Addresses, cards and PayPal** - save several addresses, payment cards and PayPal accounts (typed in Settings or saved from a form you send) and fill them in with one click; cards need Windows Hello first, security codes are never stored.
-- **Strong passwords** - sign-up forms get a generated password like `A%$3G&8^ga12Kq` that Suppa fills in and saves for that site.
+- **Strong passwords** - sign-up forms get a generated password like `A%$3G&8^ga12Kq` that BrowserCraft fills in and saves for that site.
 - **Sync and share with Dropbox** (optional) - passwords, addresses and cards in one file encrypted with your passphrase, through the Dropbox app; every PC or person with the same folder and passphrase gets them.
 - **Player and per-tab volume** - a player button next to the downloads shows what plays (album cover from Spotify / Tidal, a small video preview from YouTube) with play / pause, next, and a volume slider for each tab, independent of the Windows volume. Tabs show a speaker you can click to mute.
 - **Save video / Save as MP3** - right-click a video (or a YouTube page) and save it, or just its sound as an MP3.
 - **Keep a tab awake** - tabs you choose never fall asleep in the background.
-- **Chrome extensions** - install from the Chrome Web Store with **Add to Suppa**, with buttons and popups next to the address bar.
+- **Chrome extensions** - install from the Chrome Web Store with **Add to BrowserCraft**, with buttons and popups next to the address bar.
 - **Tab groups** - drag a tab onto another and hold: they form a coloured, collapsible group.
 - **Saved tabs bar** with folders and drag & drop, a ☆ to save a site in one click.
 - **Your layout** - put tabs, address bar and saved tabs each where you like: top, bottom, or a column on the left/right (e.g. address bar on top, tabs and saved tabs on the left).
@@ -39,8 +41,9 @@ Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is al
 - **Site icons that fit your theme** - in tabs, saved tabs, History and on the start page; white icons turn dark in the light theme and black ones light in the dark theme.
 - **Updates itself** - checks GitHub once a day; installed with the setup, it updates with one click and shows what is new.
 - **Translate** - right-click selected text → *Translate*, or ≡ → **Translate page**: the words change right in the page, nothing reloads and the site keeps its look (GitHub and YouTube too); press it again for the original.
-- **Safer and tidier** - a warning before sites without HTTPS (Suppa tries the secure address first), desktop notifications for websites and finished downloads, and your choice of interface font and text size.
+- **Safer and tidier** - a warning before sites without HTTPS (BrowserCraft tries the secure address first), desktop notifications for websites and finished downloads, and your choice of interface font and text size.
 - **Linux too** - the same browser on GTK + WebKitGTK with history, downloads, the player, Save video, Translate and self-updates ([Linux](#linux)).
+- **PDF and Flash** - PDFs open right in the tab (Windows: the engine's viewer; Linux: [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0)), and old Flash games and animations play again with [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0).
 - **Hackable** - the whole interface is plain HTML/CSS/JS in a folder next to the exe; edit it and press **Update**.
 
 ---
@@ -56,7 +59,7 @@ Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is al
 | ![Downloads](docs/screenshots/downloads.png) | ![Settings](docs/screenshots/settings.png) |
 | **Downloads** (green accent) - the popup with a stop button for a running download, and the Downloads page | **Settings** (yellow accent) - icons for every page; Appearance with font and text size |
 | ![Not secure warning](docs/screenshots/https-warning.png) | ![Side bar](docs/screenshots/side-tabs.png) |
-| **Sites without HTTPS** (red accent) - Suppa tries the secure address first and asks before opening an insecure site | **Bar on the left** (lime accent) - vertical tabs, address and saved tabs in one column |
+| **Sites without HTTPS** (red accent) - BrowserCraft tries the secure address first and asks before opening an insecure site | **Bar on the left** (lime accent) - vertical tabs, address and saved tabs in one column |
 | ![Saved tabs folder](docs/screenshots/saved-folder.png) | ![Password manager](docs/screenshots/passwords.png) |
 | **Saved tabs** (pink accent) - folders open as menus; drag to sort | **Password manager** (red accent, demo entries) - search, show, copy, delete; import and export `.csv` |
 | ![History](docs/screenshots/history.png) | ![Start page and downloads](docs/screenshots/downloads-start.png) |
@@ -64,21 +67,21 @@ Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is al
 | ![Tabs on the left, red tint](docs/screenshots/layout-tint.png) | ![Custom colours](docs/screenshots/settings-colors.png) |
 | **Your layout and look** (rose accent) - tabs on the left, address bar on top, dark theme with a 20% red tint | **Custom colours** (cyan accent) - change every colour of the interface, separately for the light and dark theme |
 
-*The menu, player, downloads, Settings and HTTPS screenshots are from Suppa 0.14 (the Linux version shows the same interface), with local demo pages.*
+*The menu, player, downloads, Settings and HTTPS screenshots are from BrowserCraft 0.14 (the Linux version shows the same interface), with local demo pages.*
 
 ---
 
 ## Speed and memory
 
-Measured on Windows 10 (WebView2 157), Suppa 0.4, one web page open, 60 s after start:
+Measured on Windows 10 (WebView2 157), BrowserCraft 0.4, one web page open, 60 s after start:
 
 | | |
 |---|---|
-| Program size | **3.0 MB** (`Suppa.exe`, everything included) |
+| Program size | **3.0 MB** (`BrowserCraft.exe`, everything included) |
 | Window + toolbar ready | **~0.19 s** after start |
 | Ad blocker ready | **25 ms** after start (cached filter engine, 1-2 ms on the UI thread) |
-| CPU when idle | **63 ms of CPU per minute** for all Suppa processes together (≈ **0.1 %** of one core) |
-| Memory of `Suppa.exe` itself | **13 MB** |
+| CPU when idle | **63 ms of CPU per minute** for all BrowserCraft processes together (≈ **0.1 %** of one core) |
+| Memory of `BrowserCraft.exe` itself | **13 MB** |
 | Whole browser (all engine processes, 1 page) | **~270 MB** private memory, 8 processes |
 
 How it stays light:
@@ -89,30 +92,32 @@ How it stays light:
 - **Nothing runs in the background** - file changes are noticed through Windows change notifications instead of polling; a minimized window renders nothing.
 - **Fast drawing** - pages are drawn by 4 raster threads and on the graphics card; big downloads use several connections.
 
-Most of the memory is the Chromium engine itself (page renderer, GPU process, network). Suppa adds about 13 MB on top.
+Most of the memory is the Chromium engine itself (page renderer, GPU process, network). BrowserCraft adds about 13 MB on top.
 
 ---
 
 ## Privacy
 
-**Suppa does not collect any data.** There is no account, no telemetry, no analytics, no crash reporting and no "phone home" in Suppa's code. Everything stays on your PC in `%LOCALAPPDATA%\SuppaBrowser`.
+**BrowserCraft does not collect any data.** There is no account, no telemetry, no analytics, no crash reporting and no "phone home" in BrowserCraft's code. Everything stays on your PC in `%LOCALAPPDATA%\BrowserCraft`.
 
-The only connections Suppa itself makes:
+The only connections BrowserCraft itself makes:
 
 | When | To | Why |
 |---|---|---|
 | First start, then every 4 days | easylist.to, ublockorigin.github.io, secure.fanboy.co.nz, raw.githubusercontent.com | download the ad-block filter lists |
-| Only when you click **Add to Suppa** | clients2.google.com | download that extension from the Chrome Web Store |
-| Once a day (can be turned off in Settings → Update and files), and when you click **Check for updates** | api.github.com, github.com | read the newest Suppa version number and its release notes; download the update when you click **Update now** |
+| Only when you click **Add to BrowserCraft** | clients2.google.com | download that extension from the Chrome Web Store |
+| Once a day (can be turned off in Settings → Update and files), and when you click **Check for updates** | api.github.com, github.com | read the newest BrowserCraft version number and its release notes; download the update when you click **Update now** |
 | What you type in the address bar | the search engine you chose (Google, DuckDuckGo, Bing, Brave) | your search |
 | Only when you use **Translate** or **Translate page** | translate.googleapis.com, translate.google.com | the selected text or the page's text is sent to Google Translate to be translated |
-| Only the first time you use **Save video / Save as MP3** (you are asked first), then a yt-dlp update check at most once a week when you save something | github.com | download yt-dlp and FFmpeg into Suppa's data folder (`tools\`) |
+| Only with **Unlock Google search results** on, on a Google result page that says results were removed | lumendatabase.org | read the public copyright notices Google links, to list the removed sites |
+| Only on a page that has Flash content, with **Play Flash content** on | cdn.jsdelivr.net | load Ruffle (the Flash emulator, a fixed version checked with its hash) |
+| Only the first time you use **Save video / Save as MP3** (you are asked first), then a yt-dlp update check at most once a week when you save something | github.com | download yt-dlp and FFmpeg into BrowserCraft's data folder (`tools\`) |
 
-**Dropbox sync** (off unless you turn it on) makes no connection itself: Suppa writes one file into your Dropbox folder and the Dropbox app syncs it. The file is encrypted with your passphrase (PBKDF2-SHA256 + AES-256-GCM), so Dropbox cannot read it.
+**Dropbox sync** (off unless you turn it on) makes no connection itself: BrowserCraft writes one file into your Dropbox folder and the Dropbox app syncs it. The file is encrypted with your passphrase (PBKDF2-SHA256 + AES-256-GCM), so Dropbox cannot read it.
 
 Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` requests are switched off, Edge shopping/translate/SmartScreen extras are disabled, incognito tabs keep nothing after closing.
 
-*Web pages are displayed by Microsoft's WebView2 runtime (part of Windows). Like any Windows component, it follows Windows' own diagnostic-data settings (Settings → Privacy → Diagnostics & feedback) - that is between Windows and Microsoft, not Suppa.*
+*Web pages are displayed by Microsoft's WebView2 runtime (part of Windows). Like any Windows component, it follows Windows' own diagnostic-data settings (Settings → Privacy → Diagnostics & feedback) - that is between Windows and Microsoft, not BrowserCraft.*
 
 ---
 
@@ -139,25 +144,27 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 - YouTube: video ads are muted, skipped to their end, and the **Skip** button is clicked with a real (trusted) mouse click, so you never have to press it.
 
 ### Addresses, payments and passwords
-- **Settings → Addresses and payments**: add as many addresses (Home, Work, ...), payment cards and PayPal accounts as you like, or let Suppa offer to save them when you send a form. Everything is encrypted for your Windows account (`vault.dat`).
-- In web forms a small **key button** appears in address, card, PayPal and password fields. It opens Suppa's own menu - the page never sees what you saved - and fills in only what you pick. Cards are filled after Windows Hello; the security code (CVC) is never saved. When a shop also offers PayPal, the menu has **Pay with PayPal instead**; on PayPal's sign-in page it fills your PayPal e-mail.
-- **Strong passwords**: in a sign-up form the key button offers a generated password (upper and lower case, digits, symbols). Suppa fills it into both password fields, saves it for the site and puts it into the browser's own password store at the next start. Settings → Passwords has a generator too (`Ctrl+Shift+G` copies one).
-- **Sync and share with Dropbox** (Settings → Passwords, off by default): one file in `Dropbox\Apps\Suppa`, encrypted with your passphrase. Every PC with the same passphrase - and anyone you share that Dropbox folder with - gets the same passwords, addresses and cards; changes are merged per entry and deletions are passed on. Any other synced folder (OneDrive, a USB stick) can be chosen instead.
+- **Settings → Addresses and payments**: add as many addresses (Home, Work, ...), payment cards and PayPal accounts as you like, or let BrowserCraft offer to save them when you send a form. Everything is encrypted for your Windows account (`vault.dat`).
+- In web forms a small **key button** appears in address, card, PayPal and password fields. It opens BrowserCraft's own menu - the page never sees what you saved - and fills in only what you pick. Cards are filled after Windows Hello; the security code (CVC) is never saved. When a shop also offers PayPal, the menu has **Pay with PayPal instead**; on PayPal's sign-in page it fills your PayPal e-mail.
+- **Strong passwords**: in a sign-up form the key button offers a generated password (upper and lower case, digits, symbols). BrowserCraft fills it into both password fields, saves it for the site and puts it into the browser's own password store at the next start. Settings → Passwords has a generator too (`Ctrl+Shift+G` copies one).
+- **Sync and share with Dropbox** (Settings → Passwords, off by default): one file in `Dropbox\Apps\BrowserCraft`, encrypted with your passphrase. Every PC with the same passphrase - and anyone you share that Dropbox folder with - gets the same passwords, addresses and cards; changes are merged per entry and deletions are passed on. Any other synced folder (OneDrive, a USB stick) can be chosen instead.
 
 ### Media
 - **Player button** next to the download button (≡ → Look and toolbar → Show player button) while a tab plays: album cover (Spotify, Tidal, SoundCloud, YouTube Music...) or a small live preview of the video (YouTube and most video sites), play / pause, previous / next, mute, and a **volume slider for that tab only** - Windows' volume stays as it is. Click the title to go to the tab. `Ctrl+Shift+M` opens it.
 - Tabs that play show **animated bars** (accent colour in the background; a crossed-out speaker when muted). Click them, or right-click the tab, for **mute and a volume slider** for that tab right in the popup; `Ctrl+M` mutes. A playing tab never falls asleep, also for 3 minutes after its last sound (a pause between songs).
-- **Save video / Save as MP3**: right-click a video or audio (or anywhere on a YouTube, Vimeo, SoundCloud... page), the player popup, or ≡ → This page. Plain video files download directly; streaming sites and MP3s use the free tools yt-dlp and FFmpeg, which Suppa downloads once after asking. Files go to your Downloads folder. (Only save what you are allowed to.)
+- **Save video / Save as MP3**: right-click a video or audio (or anywhere on a YouTube, Vimeo, SoundCloud... page), the player popup, or ≡ → This page. Plain video files download directly; streaming sites and MP3s use the free tools yt-dlp and FFmpeg, which BrowserCraft downloads once after asking. Files go to your Downloads folder. (Only save what you are allowed to.)
 - **Keep awake**: right-click a tab → *Keep awake* (or ≡ → This page): it is never frozen or unloaded in the background (a small sun shows on the tab).
 - **Live streams** show a *LIVE* badge instead of a seek bar and can't be saved; the video preview runs at the video's own frame rate (up to 30 fps).
+- **PDF files** open in the tab. Windows uses the engine's own PDF viewer; Linux has a viewer built on [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) with zoom, page number, text selection, Save and Print (the PDF.js files are included, nothing is downloaded).
+- **Flash content** (old `.swf` games and animations) plays with [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0), an open-source Flash emulator - Adobe's Flash Player was discontinued in 2020. Ruffle is loaded only on pages that have Flash content (Settings → Start and search → Play Flash content, on by default).
 
 ### Extensions
-- Open an extension on the Chrome Web Store and click **Add to Suppa** (Suppa downloads and installs it itself).
+- Open an extension on the Chrome Web Store and click **Add to BrowserCraft** (BrowserCraft downloads and installs it itself).
 - Extension buttons appear right of the address bar: click = the extension's popup under the button, right-click = options / hide / remove.
 - ≡ → *Extensions* lists them all (enable/disable, options, show in toolbar, remove) and can load an unpacked folder.
 
 ### Look and layout (Settings)
-- **Language**: English, Русский, Deutsch, Español or 中文 - menus, Settings, the bar and Suppa's pages. *Automatic* (the default) uses the Windows display language, or English if Suppa doesn't have it. Translations are in `scripts\lang.json`.
+- **Language**: English, Русский, Deutsch, Español or 中文 - menus, Settings, the bar and BrowserCraft's pages. *Automatic* (the default) uses the Windows display language, or English if BrowserCraft doesn't have it. Translations are in `scripts\lang.json`.
 - **Theme**: **System** (light or dark like Windows - the default), darker (black), dark, light, lighter (white); **tint**: any colour over the whole interface, 0-60 % (e.g. dark with 20 % red). Accent colour: rainbow per tab, 8 presets, any colour, or **the Windows accent colour** (the default); text on accent: auto / black / white.
 - **Interface scale** 75–150 % (pages keep their own zoom), **corner roundness** 0–20 px, **corner style** round or **squircle** (smooth superellipse corners everywhere, menus included).
 - **Tab corners**: choose which of the four corners of a tab are rounded (or Auto).
@@ -169,43 +176,44 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 
 ### Passwords, backup and import
 - Passwords and form data are saved and filled in (can be turned off).
-- **Password manager**: Settings → Passwords lists every saved password with search, Show, Copy, Open and Delete (deleting takes effect when Suppa restarts; the engine keeps its store locked while it runs). **Export** writes them all to a `.csv` file that other browsers can import. Show, Copy and Export first ask Windows who you are (**Windows Hello** PIN, fingerprint or face, or your Windows password); one check is good for a minute.
+- **Password manager**: Settings → Passwords lists every saved password with search, Show, Copy, Open and Delete (deleting takes effect when BrowserCraft restarts; the engine keeps its store locked while it runs). **Export** writes them all to a `.csv` file that other browsers can import. Show, Copy and Export first ask Windows who you are (**Windows Hello** PIN, fingerprint or face, or your Windows password); one check is good for a minute.
 - **Backup**: one `.zip` with settings, bar sizes, saved tabs, open tabs, scripts, extensions, saved passwords, form data and website logins. **Restore** applies it on the next start. (Passwords are encrypted by Windows for your account, so they restore on the same Windows account.)
 - **Import bookmarks** from Chrome, Edge, Brave, Vivaldi, Opera or Firefox (found automatically) or from an exported bookmarks `.html` file.
-- **Import passwords** from a Firefox, Chrome, Edge or Brave password export (`.csv`): Settings → Passwords → Import, or ≡ → Backup and import → Import passwords from a file. In Brave: brave://password-manager/settings → Export passwords. In Firefox: about:logins → ⋯ → Export passwords. The passwords are encrypted for your Windows account straight away and go into Suppa's password store when it restarts; Suppa then offers to delete the export file (it holds the passwords as plain text).
+- **Import passwords** from a Firefox, Chrome, Edge or Brave password export (`.csv`): Settings → Passwords → Import, or ≡ → Backup and import → Import passwords from a file. In Brave: brave://password-manager/settings → Export passwords. In Firefox: about:logins → ⋯ → Export passwords. The passwords are encrypted for your Windows account straight away and go into BrowserCraft's password store when it restarts; BrowserCraft then offers to delete the export file (it holds the passwords as plain text).
 
 ### Translate, safety and notifications
-- **Translate page** (≡): Suppa collects the page's text, gets the translation from Google Translate itself and puts it in place of the words - nothing reloads, the layout, links and your login stay, and it works on sites that block outside scripts (GitHub, YouTube). Text that appears later is translated too; press **Translate page** again to switch back. Into the interface language.
+- **Translate page** (≡): BrowserCraft collects the page's text, gets the translation from Google Translate itself and puts it in place of the words - nothing reloads, the layout, links and your login stay, and it works on sites that block outside scripts (GitHub, YouTube). Text that appears later is translated too; press **Translate page** again to switch back. Into the interface language.
 - **Translate a selection**: right-click selected text → *Translate* opens it in Google Translate.
-- **Sites without HTTPS**: an `http://` address is tried as `https://` first; if the site has no secure version, Suppa asks before opening it (*Continue* / *Close*). Addresses in your local network (router, NAS) are not warned about. Settings → Privacy.
-- **Notifications**: websites can ask to show notifications (as Windows or desktop notifications), and Suppa tells you when a download finishes while it is in the background. Settings → Privacy turns them off.
-- **Font and text size** for the bar, menus, Settings and Suppa's pages: Settings → Appearance → Text (any font installed on your PC).
+- **Sites without HTTPS**: an `http://` address is tried as `https://` first; if the site has no secure version, BrowserCraft asks before opening it (*Continue* / *Close*). Addresses in your local network (router, NAS) are not warned about. Settings → Privacy.
+- **Notifications**: websites can ask to show notifications (as Windows or desktop notifications), and BrowserCraft tells you when a download finishes while it is in the background. Settings → Privacy turns them off.
+- **Font and text size** for the bar, menus, Settings and BrowserCraft's pages: Settings → Appearance → Text (any font installed on your PC).
+- **Unlock Google search results** (Settings → Start and search, off by default): on Google's result pages no hidden "similar results", no personalised results and no silent query changes, a **Web only** button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The idea comes from [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/); BrowserCraft has its own code for it.
 
 ### History and downloads
 - **History** (`Ctrl+H`, ≡ → History): every page opened in a normal tab, grouped by day, with search; delete single pages, the last hour or everything. The first start copies the history the engine already had. Incognito tabs are never recorded.
-- **Start page shortcuts**: the Suppa start page shows your 8 most-visited sites of the last 90 days with the icons their tabs showed (a coloured letter for a site without one); × removes one. The start page uses your theme and accent colour and shows the Suppa version. Saved tabs and the History page show the same site icons, so imported bookmarks get theirs once you visit the site.
+- **Start page shortcuts**: the BrowserCraft start page shows your 8 most-visited sites of the last 90 days with the icons their tabs showed (a coloured letter for a site without one); × removes one. The start page uses your theme and accent colour and shows the BrowserCraft version. Saved tabs and the History page show the same site icons, so imported bookmarks get theirs once you visit the site.
 - **Downloads**: no more Edge download box. When a download starts, a popup opens with its progress, and the download button next to the address bar fills with the accent colour clockwise as it downloads (turn the button off in ≡ -> Show download button). Click = open / pause / resume, right-click = Show in folder, Cancel, Download again, Remove. The **Downloads page** (`Ctrl+J`) lists every download with search, Open, Show in folder, Pause / Resume and Cancel.
 - The downloads popup has **pause / resume and stop buttons** on every running download (Linux: stop).
 
 ### Updates
-- Once a day Suppa asks GitHub for the newest version (only the version number; turn it off in Settings → Update and files). ≡ → **Check for updates** asks right away.
-- Installed with the setup: **Update now** downloads the new `SuppaSetup.exe` and runs it silently; Suppa closes, updates and opens again with your tabs. A portable copy opens the download page instead.
+- Once a day BrowserCraft asks GitHub for the newest version (only the version number; turn it off in Settings → Update and files). ≡ → **Check for updates** asks right away.
+- Installed with the setup: **Update now** downloads the new `BrowserCraftSetup.exe` and runs it silently; BrowserCraft closes, updates and opens again with your tabs. A portable copy opens the download page instead.
 - After an update, **What's new** shows that version's release notes from GitHub (also in Settings → Update and files).
-- **Linux**: Suppa checks GitHub the same way and updates itself with one click (the program and its `scripts` folder; your filter rules and user scripts stay).
+- **Linux**: BrowserCraft checks GitHub the same way and updates itself with one click (the program and its `scripts` folder; your filter rules and user scripts stay).
 
 ### Everything else
 - Themed menus everywhere (≡, tabs, saved tabs, page right-click) and themed dialogs. Right-click a page → **Inspect element** opens the developer tools on that element.
-- Make Suppa your **default browser** (Settings or the prompt on first start).
+- Make BrowserCraft your **default browser** (Settings or the prompt on first start).
 - Remembers window size and position, full screen (`F11`), print, DevTools, task manager.
 - Your own user scripts: `scripts\userscripts\*.js` (with `// @match` patterns).
 - **Help and feedback** (≡): keyboard shortcuts, what's new, **Want a new feature? Write me** and **Report a bug** (open a ready GitHub form), About. **Buy me a coffee** at the end of the ≡ menu (Settings → Appearance → Menu hides it).
-- Tooltips (a tab's full name, button names) in Suppa's own colours and font.
+- Tooltips (a tab's full name, button names) in BrowserCraft's own colours and font.
 
 ---
 
 ## Keyboard shortcuts
 
-The same keys as Chrome, Edge and Firefox. `F1` (≡ → Help and feedback → Keyboard shortcuts) shows them all in Suppa.
+The same keys as Chrome, Edge and Firefox. `F1` (≡ → Help and feedback → Keyboard shortcuts) shows them all in BrowserCraft.
 
 | Keys | Action |
 |---|---|
@@ -240,42 +248,42 @@ The same keys as Chrome, Edge and Firefox. `F1` (≡ → Help and feedback → K
 
 **Requirements:** Windows 10 or 11 (64-bit) with the Microsoft Edge WebView2 Runtime (already included in up-to-date Windows 10/11).
 
-**Setup (recommended):** download **`SuppaSetup.exe`** from the [Releases](../../releases) page and run it.
-- Installs for your Windows account only, no administrator rights needed, in `%LOCALAPPDATA%\Programs\Suppa`.
+**Setup (recommended):** download **`BrowserCraftSetup.exe`** from the [Releases](../../releases) page and run it.
+- Installs for your Windows account only, no administrator rights needed, in `%LOCALAPPDATA%\Programs\BrowserCraft`.
 - Adds Start-menu and desktop shortcuts and an entry in **Windows Settings → Apps**, where you can uninstall it.
 - If the WebView2 Runtime is missing, it offers to download and install it from Microsoft.
-- Suppa updates itself (Settings → Update and files), or run a newer `SuppaSetup.exe`: your tabs, settings, own filter rules and user scripts are kept.
-- The setup window follows your Suppa theme, accent colour and corner roundness.
-- Silent use: `SuppaSetup.exe /S` installs, `SuppaSetup.exe --uninstall /S` removes (your data is kept).
+- BrowserCraft updates itself (Settings → Update and files), or run a newer `BrowserCraftSetup.exe`: your tabs, settings, own filter rules and user scripts are kept.
+- The setup window follows your BrowserCraft theme, accent colour and corner roundness.
+- Silent use: `BrowserCraftSetup.exe /S` installs, `BrowserCraftSetup.exe --uninstall /S` removes (your data is kept).
 
-**Portable:** get the `.zip` from the [Releases](../../releases) page, unpack it anywhere and run `Suppa.exe`.
+**Portable:** get the `.zip` from the [Releases](../../releases) page, unpack it anywhere and run `BrowserCraft.exe`.
 
-**Build it yourself:** double-click **`build.bat`**. It installs anything missing (Rust, the Microsoft C++ Build Tools, the WebView2 runtime), then builds `dist\Suppa.exe` (with the `scripts` folder next to it) and `dist\SuppaSetup.exe`.
+**Build it yourself:** double-click **`build.bat`**. It installs anything missing (Rust, the Microsoft C++ Build Tools, the WebView2 runtime), then builds `dist\BrowserCraft.exe` (with the `scripts` folder next to it) and `dist\BrowserCraftSetup.exe`.
 
-**Code signing (optional):** with a code-signing certificate, `build.bat` signs `Suppa.exe` and `SuppaSetup.exe` so Windows SmartScreen trusts them. Set one of these in your environment before running it (never in a file in the project): `SUPPA_SIGN_THUMBPRINT` (a certificate in your Windows certificate store), `SUPPA_SIGN_PFX` + `SUPPA_SIGN_PASSWORD` (a `.pfx` file), or `SUPPA_SIGN_ARGS` (your own `signtool` arguments, e.g. for Azure Trusted Signing). It needs `signtool.exe` from the Windows SDK. Without them the build is unsigned, as before.
+**Code signing (optional):** with a code-signing certificate, `build.bat` signs `BrowserCraft.exe` and `BrowserCraftSetup.exe` so Windows SmartScreen trusts them. Set one of these in your environment before running it (never in a file in the project): `BROWSERCRAFT_SIGN_THUMBPRINT` (a certificate in your Windows certificate store), `BROWSERCRAFT_SIGN_PFX` + `BROWSERCRAFT_SIGN_PASSWORD` (a `.pfx` file), or `BROWSERCRAFT_SIGN_ARGS` (your own `signtool` arguments, e.g. for Azure Trusted Signing). It needs `signtool.exe` from the Windows SDK. Without them the build is unsigned, as before.
 ### Linux
 
-Suppa for Linux is the same browser on **GTK + WebKitGTK** (the engine of GNOME Web) instead of WebView2. It uses the same `scripts` folder, so the bar, menus, Settings, themes, layouts, saved tabs, tab groups, ad blocker, cookie-popup handling, incognito tabs, crash recovery and the Update button work the same way.
+BrowserCraft for Linux is the same browser on **GTK + WebKitGTK** (the engine of GNOME Web) instead of WebView2. It uses the same `scripts` folder, so the bar, menus, Settings, themes, layouts, saved tabs, tab groups, ad blocker, cookie-popup handling, incognito tabs, crash recovery and the Update button work the same way.
 
 **Requirements:** a 64-bit Linux desktop with WebKitGTK 4.1 (preinstalled on most GNOME desktops; otherwise `sudo apt install libwebkit2gtk-4.1-0`, `sudo dnf install webkit2gtk4.1` or `sudo pacman -S webkit2gtk-4.1`).
 
-**Download:** get `Suppa-<version>-linux-x64.tar.gz` from the [Releases](../../releases) page, unpack it and run:
+**Download:** get `BrowserCraft-<version>-linux-x64.tar.gz` from the [Releases](../../releases) page, unpack it and run:
 
 ```sh
 sh install.sh
 ```
 
-It installs for your user only (no root): the program in `~/.local/share/suppa-browser`, a `suppa` command in `~/.local/bin` and a menu entry with the icon. `sh install.sh --uninstall` removes it; your settings and tabs stay in `~/.local/share/SuppaBrowser`.
+It installs for your user only (no root): the program in `~/.local/share/suppa-browser`, a `suppa` command in `~/.local/bin` and a menu entry with the icon. `sh install.sh --uninstall` removes it; your settings and tabs stay in `~/.local/share/BrowserCraft`.
 
 **Build it yourself:** `sh linux/build.sh` installs what is missing (Rust, the WebKitGTK development files), then builds `dist/linux/` with `suppa`, `scripts/` and `install.sh`.
 
-Not in the Linux version (yet): Chrome extensions (WebKitGTK has no extension support), saved passwords and form filling (addresses and payments), backup and bookmark import, the setup program (`install.sh` installs it; after that Suppa updates itself), freezing background tabs (they are unloaded after the set time instead) and the interface tint. Since 0.14 it has history, downloads with progress and a stop button, the player with a volume for each tab, Save video / MP3, Translate, the HTTPS warning, desktop notifications, all five languages, font and text size, and updates from GitHub. On Wayland desktops Suppa runs through XWayland so its menus can be placed exactly.
+Not in the Linux version (yet): Chrome extensions (WebKitGTK has no extension support), saved passwords and form filling (addresses and payments), backup and bookmark import, the setup program (`install.sh` installs it; after that BrowserCraft updates itself), freezing background tabs (they are unloaded after the set time instead) and the interface tint. Since 0.14 it has history, downloads with progress and a stop button, the player with a volume for each tab, Save video / MP3, Translate, the HTTPS warning, desktop notifications, all five languages, font and text size, and updates from GitHub. On Wayland desktops BrowserCraft runs through XWayland so its menus can be placed exactly.
 
 ---
 
 ## Customise without recompiling
 
-Everything in `scripts\` next to `Suppa.exe` can be edited:
+Everything in `scripts\` next to `BrowserCraft.exe` can be edited:
 
 | File | What it controls |
 |---|---|
@@ -288,13 +296,16 @@ Everything in `scripts\` next to `Suppa.exe` can be edited:
 | `forms.js` | the key button in forms: addresses, cards, PayPal, passwords |
 | `media.js` | what the player shows and each tab's own volume |
 | `text.js` | the interface font and text size |
-| `webstore.js` | the Chrome Web Store "Add to Suppa" helper |
-| `newtab.html` | the optional Suppa start page (search and most-used sites) |
+| `unlocked.js` | Unlock Google search results (off by default) |
+| `flash.js` | Flash content through Ruffle |
+| `pdf.html`, `pdfjs\` | the PDF viewer on Linux (PDF.js by Mozilla) |
+| `webstore.js` | the Chrome Web Store "Add to BrowserCraft" helper |
+| `newtab.html` | the optional BrowserCraft start page (search and most-used sites) |
 | `history.html`, `downloads.html` | the History and Downloads pages |
 | `userscripts\*.js` | your own scripts for web pages |
 | `filters\*.txt` | your own ad-block rules |
 
-When a file changes, the **≡** button becomes **Update ≡** - click Update and Suppa restarts with your changes (tabs come back). If you change the Rust code in the project folder, Update rebuilds `Suppa.exe` first.
+When a file changes, the **≡** button becomes **Update ≡** - click Update and BrowserCraft restarts with your changes (tabs come back). If you change the Rust code in the project folder, Update rebuilds `BrowserCraft.exe` first.
 
 ---
 
@@ -324,13 +335,13 @@ When a file changes, the **≡** button becomes **Update ≡** - click Update an
 | `src/i18n.rs` | Interface language for menus and dialogs (`scripts/i18n.js` translates the pages; both use `scripts/lang.json`) |
 | `src/media.rs` / `src/savemedia.rs` | Player button and popup, per-tab volume (`scripts/media.js`) / Save video and Save as MP3 |
 | `src/translate.rs` / `src/translate_core.rs` | Translate a selection / translate a page in place (shared with Linux: collects the text, asks Google, puts the words back) |
-| `src/notify.rs` / `src/tooltip.rs` | Windows notifications / tooltips in Suppa's own colours |
+| `src/notify.rs` / `src/tooltip.rs` | Windows notifications / tooltips in BrowserCraft's own colours |
 | `src/scripts.rs` | The scripts folder, change detection, rebuild |
 | `src/default_browser.rs`, `src/shortcuts.rs`, `src/menu.rs`, `src/util.rs` | Default browser, shortcuts, ≡ menu, helpers |
-| `build.rs` | Embeds the manifest and draws the icon from `assets/icon.svg`: white on a see-through background for a dark Windows theme, black for a light one (Suppa switches with Windows) |
-| `installer/` | `SuppaSetup.exe`: install, update and uninstall, in a window drawn in Suppa's style |
-| `.github/workflows/release.yml` | Builds `SuppaSetup.exe`, the zip and the tar.gz on GitHub and publishes the release |
-| `linux/` | Suppa for Linux (GTK + WebKitGTK): same scripts, shared `src/settings.rs`, `src/history.rs`, `src/i18n.rs` and `src/translate_core.rs`; its own window, tabs, menus, downloads, player, updates and ad-block host code; `linux/build.sh`, `linux/install.sh` |
+| `build.rs` | Embeds the manifest and draws the icon from `assets/icon.svg`: white on a see-through background for a dark Windows theme, black for a light one (BrowserCraft switches with Windows) |
+| `installer/` | `BrowserCraftSetup.exe`: install, update and uninstall, in a window drawn in BrowserCraft's style |
+| `.github/workflows/release.yml` | Builds `BrowserCraftSetup.exe`, the zip and the tar.gz on GitHub and publishes the release |
+| `linux/` | BrowserCraft for Linux (GTK + WebKitGTK): same scripts, shared `src/settings.rs`, `src/history.rs`, `src/i18n.rs` and `src/translate_core.rs`; its own window, tabs, menus, downloads, player, updates and ad-block host code; `linux/build.sh`, `linux/install.sh` |
 
 ---
 
@@ -339,6 +350,21 @@ When a file changes, the **≡** button becomes **Update ≡** - click Update an
 - The Linux version has fewer features than the Windows one (see [Linux](#linux)).
 - Most Chrome extensions work; a few that need Chrome-only APIs may not load.
 - Passwords are imported from the other browser's `.csv` export, not read from its files directly (Chrome and Edge lock them for themselves).
+
+## Credits
+
+BrowserCraft is made by [Un1que0ff](https://github.com/Un1que0ff). It builds on, uses or got ideas from these projects - thank you to their authors:
+
+- [adblock-rust](https://github.com/brave/adblock-rust) – the ad-block engine – [Brave](https://github.com/brave) (MPL-2.0)
+- [EasyList, EasyPrivacy](https://easylist.to/) ([easylist](https://github.com/easylist/easylist)), [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) ([Raymond Hill](https://github.com/gorhill) and contributors), [Fanboy's lists](https://www.fanboy.co.nz/) – the filter lists
+- [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (the engine on Windows), [webview2-com](https://github.com/wravery/webview2-rs) – [Bill Avery](https://github.com/wravery), [windows-rs](https://github.com/microsoft/windows-rs) – [Microsoft](https://github.com/microsoft)
+- [WebKitGTK](https://webkitgtk.org/) (the engine on Linux), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
+- [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) – [yt-dlp](https://github.com/yt-dlp), [FFmpeg](https://ffmpeg.org/) ([FFmpeg-Builds](https://github.com/yt-dlp/FFmpeg-Builds)) – Save video / Save as MP3 (downloaded when you first use it)
+- [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – the PDF viewer on Linux
+- [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – Ruffle contributors – Flash content
+- [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – the idea behind *Unlock Google search results* (BrowserCraft has its own code for it)
+- [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – services used by Translate and Unlock Google search results
 
 ## License
 

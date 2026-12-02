@@ -1,6 +1,6 @@
 // ≡ -> Translate page, shared by Windows and Linux: the page is translated where
 // it is. A small script collects the page's text (and placeholders / tooltips),
-// Suppa itself asks Google Translate for it (so no site can block it, and
+// BrowserCraft itself asks Google Translate for it (so no site can block it, and
 // nothing reloads), and the script puts the translations in place of the
 // words - the page keeps its look, layout, scripts and your login. Text the
 // page adds later (feeds, menus) is translated as it appears. Pressing

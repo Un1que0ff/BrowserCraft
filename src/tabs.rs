@@ -11,10 +11,12 @@ use crate::app::{self, Tab};
 use crate::{newtab, ui, util, webview};
 
 /// Built-in settings page (scripts\settings.html).
-pub const SETTINGS_HOST: &str = "suppa.settings";
-pub const SETTINGS_URL: &str = "https://suppa.settings/";
+pub const SETTINGS_HOST: &str = "browsercraft.settings";
+pub const SETTINGS_URL: &str = "https://browsercraft.settings/";
 
 fn insert(url: String, at: Option<usize>, incognito: bool) -> Option<(u32, usize)> {
+    // Saved tabs from when BrowserCraft was Suppa Browser may point to its old page addresses.
+    let url = crate::settings::legacy_url(&url);
     app::with(|s| {
         let id = s.next_id;
         s.next_id += 1;
@@ -70,7 +72,7 @@ pub fn move_tab(from: usize, to: usize) {
     });
 }
 
-/// Dragged out of the window: the tab opens in a new Suppa window where it
+/// Dragged out of the window: the tab opens in a new BrowserCraft window where it
 /// was dropped (same logins and extensions), and leaves this one.
 pub fn detach(idx: usize) {
     use windows::Win32::Foundation::{POINT, RECT};
@@ -173,7 +175,7 @@ pub fn open_settings() {
     }
 }
 
-/// Opens one of Suppa's own pages (History, Downloads), or switches to it.
+/// Opens one of BrowserCraft's own pages (History, Downloads), or switches to it.
 pub fn open_internal(url: &str) {
     let host = util::host_of(url);
     let existing = app::with(|s| s.tabs.iter().position(|t| util::host_of(&t.url) == host)).flatten();
@@ -566,5 +568,49 @@ pub fn open_settings_at(page: &str) {
         None => {
             let _ = open(Some(format!("{SETTINGS_URL}#{page}")), true, false);
         }
+    }
+}
+
+/// Middle-click on Back / Forward: the previous / next page of this tab opens
+/// in a new tab right next to it, in the background (like Chrome). The engine
+/// tells the tab's exact history (Page.getNavigationHistory).
+pub fn open_history_entry(dir: i32) {
+    let Some(Some((wv, inc))) = app::with(|s| s.active_tab().and_then(|t| Some((t.webview.clone()?, t.incognito)))) else { return };
+    unsafe {
+        let _ = wv.CallDevToolsProtocolMethod(
+            windows::core::w!("Page.getNavigationHistory"),
+            windows::core::w!("{}"),
+            &webview2_com::CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |res, json| {
+                if res.is_ok() {
+                    if let Some(url) = history_entry(&json, dir) {
+                        app::later(move || {
+                            open(Some(url), false, inc);
+                        });
+                    }
+                }
+                Ok(())
+            })),
+        );
+    }
+}
+
+/// The address `dir` steps from the current one in a Page.getNavigationHistory answer.
+fn history_entry(json: &str, dir: i32) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(json).ok()?;
+    let i = usize::try_from(v["currentIndex"].as_i64()? + dir as i64).ok()?;
+    let url = v["entries"].get(i)?["url"].as_str()?;
+    (!url.is_empty() && url != "about:blank").then(|| url.to_string())
+}
+
+#[cfg(test)]
+mod history_tests {
+    #[test]
+    fn entries() {
+        let j = r#"{"currentIndex":1,"entries":[{"id":1,"url":"https://a.com/"},{"id":2,"url":"https://b.com/"},{"id":3,"url":"https://c.com/"}]}"#;
+        assert_eq!(super::history_entry(j, -1).as_deref(), Some("https://a.com/"));
+        assert_eq!(super::history_entry(j, 1).as_deref(), Some("https://c.com/"));
+        let first = r#"{"currentIndex":0,"entries":[{"id":1,"url":"https://a.com/"}]}"#;
+        assert_eq!(super::history_entry(first, -1), None);
+        assert_eq!(super::history_entry(first, 1), None);
     }
 }

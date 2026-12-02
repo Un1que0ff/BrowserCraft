@@ -1,10 +1,13 @@
-# Builds Suppa for Windows and Linux and publishes a GitHub release with
-#   SuppaSetup.exe, Suppa-<version>-windows-x64.zip, Suppa-<version>-linux-x64.tar.gz
-# (the in-app updater looks for SuppaSetup.exe).
+# Builds BrowserCraft for Windows and Linux and publishes a GitHub release with
+#   BrowserCraftSetup.exe, BrowserCraft-<version>-windows-x64.zip, BrowserCraft-<version>-linux-x64.tar.gz
+# (the in-app updater looks for BrowserCraftSetup.exe). BrowserCraft was called
+# Suppa Browser before 0.15: for the updater of those versions the release also
+# has the setup as SuppaSetup.exe, and the Linux package a Suppa/ folder that
+# points to the new files.
 #
 # Start it by pushing a tag  v<version>  (the version in Cargo.toml), or from
 # the Actions tab: "Release" -> Run workflow. Release notes come from
-# docs/release-notes/<version>.md (they are also Suppa's "What's new").
+# docs/release-notes/<version>.md (they are also BrowserCraft's "What's new").
 name: Release
 
 on:
@@ -28,7 +31,7 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
       - name: Rust
         run: rustup toolchain install stable --profile minimal && rustup default stable && rustup target add x86_64-pc-windows-msvc
-      - name: Build Suppa.exe and SuppaSetup.exe
+      - name: Build BrowserCraft.exe and BrowserCraftSetup.exe
         shell: pwsh
         run: |
           # Same flags as build.bat: static C runtime, no local folder paths in the exe.
@@ -46,15 +49,20 @@ jobs:
         shell: pwsh
         run: |
           $v = "${{ steps.v.outputs.version }}"
-          New-Item -ItemType Directory -Force out/Suppa | Out-Null
-          Copy-Item target/release/Suppa.exe out/Suppa/
-          Copy-Item -Recurse scripts out/Suppa/scripts
-          Compress-Archive -Path out/Suppa -DestinationPath "out/Suppa-$v-windows-x64.zip"
-          Copy-Item installer/target/release/SuppaSetup.exe out/
+          New-Item -ItemType Directory -Force out/BrowserCraft | Out-Null
+          Copy-Item target/release/BrowserCraft.exe out/BrowserCraft/
+          Copy-Item -Recurse scripts out/BrowserCraft/scripts
+          # PDF.js is for the Linux version (Windows has its own PDF viewer).
+          Remove-Item -Recurse -Force out/BrowserCraft/scripts/pdfjs
+          Compress-Archive -Path out/BrowserCraft -DestinationPath "out/BrowserCraft-$v-windows-x64.zip"
+          Copy-Item installer/target/release/BrowserCraftSetup.exe out/
+          # The same setup under the old name, for Suppa Browser's own updater.
+          Copy-Item installer/target/release/BrowserCraftSetup.exe out/SuppaSetup.exe
       - uses: actions/upload-artifact@v5
         with:
           name: windows
           path: |
+            out/BrowserCraftSetup.exe
             out/SuppaSetup.exe
             out/*.zip
 
@@ -72,11 +80,15 @@ jobs:
       - name: Package
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          mkdir -p out/BrowserCraft
+          cp linux/target/release/browsercraft out/BrowserCraft/browsercraft
+          cp -r scripts out/BrowserCraft/
+          cp linux/install.sh out/BrowserCraft/install.sh
+          # Suppa Browser's updater (before 0.15) looks for Suppa/suppa and Suppa/scripts.
           mkdir -p out/Suppa
-          cp linux/target/release/suppa out/Suppa/suppa
-          cp -r scripts out/Suppa/
-          cp linux/install.sh out/Suppa/install.sh
-          tar -C out -czf "out/Suppa-$v-linux-x64.tar.gz" Suppa
+          ln -s ../BrowserCraft/browsercraft out/Suppa/suppa
+          ln -s ../BrowserCraft/scripts out/Suppa/scripts
+          tar -C out -czf "out/BrowserCraft-$v-linux-x64.tar.gz" BrowserCraft Suppa
       - uses: actions/upload-artifact@v5
         with:
           name: linux
@@ -96,10 +108,10 @@ jobs:
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           notes="docs/release-notes/$v.md"
-          [ -f "$notes" ] || echo "Suppa Browser $v" > "$notes"
+          [ -f "$notes" ] || echo "BrowserCraft $v" > "$notes"
           if gh release view "v$v" >/dev/null 2>&1; then
             gh release upload "v$v" dist/windows/* dist/linux/* --clobber
             gh release edit "v$v" --notes-file "$notes"
           else
-            gh release create "v$v" dist/windows/* dist/linux/* --title "Suppa Browser $v" --notes-file "$notes" --target "$GITHUB_SHA"
+            gh release create "v$v" dist/windows/* dist/linux/* --title "BrowserCraft $v" --notes-file "$notes" --target "$GITHUB_SHA"
           fi

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds Suppa Browser for Linux: installs what is missing (Rust, WebKitGTK
-# development files), then builds dist/linux/ with suppa, scripts/ and install.sh.
+# Builds BrowserCraft for Linux: installs what is missing (Rust, WebKitGTK
+# development files), then builds dist/linux/ with browsercraft, scripts/ and install.sh.
 # Run from anywhere:   sh linux/build.sh
 set -e
 cd "$(dirname "$0")"
@@ -38,9 +38,9 @@ cargo build --release
 target="${CARGO_TARGET_DIR:-$(pwd)/target}"
 out="$root/dist/linux"
 mkdir -p "$out"
-cp "$target/release/suppa" "$out/suppa"
+cp "$target/release/browsercraft" "$out/browsercraft"
 cp -r "$root/scripts" "$out/"
 cp install.sh "$out/install.sh"
 echo
-echo "Done: $out/suppa ($(du -h "$out/suppa" | cut -f1))"
+echo "Done: $out/browsercraft ($(du -h "$out/browsercraft" | cut -f1))"
 echo "Install it for your user with:  sh $out/install.sh"

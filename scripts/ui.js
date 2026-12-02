@@ -1,4 +1,4 @@
-// Suppa Browser - top bar logic. Edit, then press "Update" in the browser.
+// BrowserCraft - top bar logic. Edit, then press "Update" in the browser.
 //
 // Messages to the browser:   post({cmd: ...})
 //   navigate {text}  activate {index}  close {index}  run {name}
@@ -150,9 +150,9 @@ function setIcon(el, t) {
   }
 }
 
-// Site icons in Suppa's theme (light / dark), not the system's:
+// Site icons in BrowserCraft's theme (light / dark), not the system's:
 //  * An SVG icon that changes colour by itself (Rust's: white on dark systems)
-//    follows the system setting, so it is shown as a copy set to Suppa's theme.
+//    follows the system setting, so it is shown as a copy set to BrowserCraft's theme.
 //  * An icon of one plain colour on a see-through background (GitHub's white
 //    cat, a black logo) gets class "ic-w" (white) or "ic-b" (black); the page
 //    inverts "ic-w" in the light theme and "ic-b" in the dark one.
@@ -195,7 +195,7 @@ async function checkIcon(src, light) {
     if (/svg/.test(blob.type) || /\.svg(\?|$)/i.test(src)) {
       const text = await blob.text();
       if (/prefers-color-scheme/i.test(text)) {
-        // Set the icon's own light/dark choice to Suppa's theme.
+        // Set the icon's own light/dark choice to BrowserCraft's theme.
         const yes = 'min-width: 0px', no = 'max-width: 0px) and (min-width: 1px';
         const fixed = text
           .replace(/prefers-color-scheme\s*:\s*dark/gi, light ? no : yes)
@@ -854,7 +854,7 @@ function applyRows() {
   layoutTabs();
 }
 
-// Window buttons: right end of the top-most row. No row at the top: Suppa
+// Window buttons: right end of the top-most row. No row at the top: BrowserCraft
 // draws them itself, floating over the page (winbtn.rs).
 let nativeButtons = true;   // false on Linux: the buttons always stay in the bar
 function placeWindowButtons(top) {
@@ -1058,7 +1058,7 @@ window.chrome.webview.addEventListener('message', (e) => {
     b.classList.toggle('busy', !!m.building);
     b.querySelector('.upd').textContent = m.building ? 'Building…' : 'Update';
     b.title = m.building
-      ? 'Building the new version of Suppa...'
+      ? 'Building the new version of BrowserCraft...'
       : m.available
         ? 'Changes are ready (scripts folder or Rust code) - open the menu and click Update'
         : 'Menu: Update, Extensions, Ad blocker, Log, Theme, Settings';
@@ -1089,6 +1089,11 @@ const run = (name) => post({ cmd: 'run', name });
 $('newtab').onclick = () => run('new_tab');
 $('back').onclick = () => run('back');
 $('fwd').onclick = () => run('forward');
+// Middle-click: the previous / next page in a new tab next to this one (like Chrome).
+for (const [id, dir] of [['back', -1], ['fwd', 1]]) {
+  $(id).addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+  $(id).addEventListener('auxclick', (e) => { if (e.button === 1) post({ cmd: 'history_tab', dir }); });
+}
 $('reload').onclick = () => run('reload');
 $('home').onclick = () => run('home');
 $('star').onclick = () => post({ cmd: 'star' });
@@ -1166,7 +1171,7 @@ window.addEventListener('blur', () => blurRename());
 document.addEventListener('contextmenu', (e) => { if (e.target !== addr && !e.target.closest('input.rename')) e.preventDefault(); });
 
 // ---------- tooltips in the theme ----------
-// The browser's own tooltips are white; Suppa draws its own (tooltip.rs). Any
+// The browser's own tooltips are white; BrowserCraft draws its own (tooltip.rs). Any
 // element with a title (or data-tip) shows it after a short pause.
 let tipEl = null, tipT = 0, tipShown = false;
 function tipHide() {

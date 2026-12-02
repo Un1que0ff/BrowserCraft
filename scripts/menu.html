@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Suppa Browser - popup menus (≡, tabs, saved tabs, page right-click).
+<!-- BrowserCraft - popup menus (≡, tabs, saved tabs, page right-click).
      Edit, then press "Update" in the browser. -->
 <html>
 <head>
@@ -172,9 +172,9 @@
 <script src="text.js"></script>
 <script>
 'use strict';
-// Site icons in Suppa's theme (light / dark), not the system's:
+// Site icons in BrowserCraft's theme (light / dark), not the system's:
 //  * An SVG icon that changes colour by itself (Rust's: white on dark systems)
-//    follows the system setting, so it is shown as a copy set to Suppa's theme.
+//    follows the system setting, so it is shown as a copy set to BrowserCraft's theme.
 //  * An icon of one plain colour on a see-through background (GitHub's white
 //    cat, a black logo) gets class "ic-w" (white) or "ic-b" (black); the page
 //    inverts "ic-w" in the light theme and "ic-b" in the dark one.
@@ -217,7 +217,7 @@ async function checkIcon(src, light) {
     if (/svg/.test(blob.type) || /\.svg(\?|$)/i.test(src)) {
       const text = await blob.text();
       if (/prefers-color-scheme/i.test(text)) {
-        // Set the icon's own light/dark choice to Suppa's theme.
+        // Set the icon's own light/dark choice to BrowserCraft's theme.
         const yes = 'min-width: 0px', no = 'max-width: 0px) and (min-width: 1px';
         const fixed = text
           .replace(/prefers-color-scheme\s*:\s*dark/gi, light ? no : yes)
@@ -603,7 +603,7 @@ function render() {
       el.appendChild(img);
     }
     const lab = document.createElement('span');
-    lab.className = 'lab notr';   // labels come translated from Suppa
+    lab.className = 'lab notr';   // labels come translated from BrowserCraft
     lab.textContent = it.l;
     el.appendChild(lab);
     if (it.k) {

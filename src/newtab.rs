@@ -1,13 +1,13 @@
-// New-tab page. Requests to https://suppa.newtab/ are answered from
+// New-tab page. Requests to https://browsercraft.newtab/ are answered from
 // scripts\newtab.html by the request interceptor (webview.rs), so Back/Forward
 // work like a normal page. Only the shortcut icons come from the sites themselves
 // (the same icon addresses their tabs showed).
 
-pub const HOST: &str = "suppa.newtab";
-pub const URL: &str = "https://suppa.newtab/";
+pub const HOST: &str = "browsercraft.newtab";
+pub const URL: &str = "https://browsercraft.newtab/";
 
 pub fn is_newtab(url: &str) -> bool {
-    url.is_empty() || url.starts_with("https://suppa.newtab/") || url == "about:blank"
+    url.is_empty() || url.starts_with("https://browsercraft.newtab/") || url == "about:blank"
 }
 
 /// The page HTML, with the search box pointing at the chosen search engine and

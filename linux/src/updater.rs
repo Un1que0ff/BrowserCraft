@@ -1,18 +1,18 @@
-// Updates from GitHub releases (github.com/Un1que0ff/suppa-browser), like on Windows.
+// Updates from GitHub releases (github.com/Un1que0ff/BrowserCraft), like on Windows.
 //   * once a day (Settings -> Update and files -> "Check for updates
-//     automatically") and from ≡ -> Check for updates, Suppa asks GitHub for
+//     automatically") and from ≡ -> Check for updates, BrowserCraft asks GitHub for
 //     the latest release. Only the version is compared; nothing about you is sent.
-//   * "Update now" downloads the Linux package, puts the new suppa and its
+//   * "Update now" downloads the Linux package, puts the new browsercraft and its
 //     interface files in place (your filter rules and user scripts stay) and
-//     starts Suppa again with your tabs. A development build opens the download page.
+//     starts BrowserCraft again with your tabs. A development build opens the download page.
 //   * After an update, "What's new" shows that version's release notes.
 use std::sync::Mutex;
 
 use crate::app;
 use crate::util;
 
-const REPO_API: &str = "https://api.github.com/repos/Un1que0ff/suppa-browser/releases";
-const RELEASES: &str = "https://github.com/Un1que0ff/suppa-browser/releases";
+const REPO_API: &str = "https://api.github.com/repos/Un1que0ff/BrowserCraft/releases";
+const RELEASES: &str = "https://github.com/Un1que0ff/BrowserCraft/releases";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const LAST_CHECK: &str = "update-check.txt";
 const LAST_VERSION: &str = "last-version.txt";
@@ -49,7 +49,7 @@ fn fetch(url: &str) -> Result<Release, String> {
     let tag = v["tag_name"].as_str().ok_or("GitHub sent no version")?;
     let package_url = v["assets"]
         .as_array()
-        .and_then(|a| a.iter().find(|x| x["name"].as_str().is_some_and(|n| n.ends_with("-linux-x64.tar.gz"))))
+        .and_then(|a| a.iter().find(|x| x["name"].as_str().is_some_and(|n| n.starts_with("BrowserCraft-") && n.ends_with("-linux-x64.tar.gz"))))
         .and_then(|x| x["browser_download_url"].as_str())
         .unwrap_or("")
         .to_string();
@@ -63,7 +63,7 @@ fn fetch(url: &str) -> Result<Release, String> {
 
 // ---- startup ----------------------------------------------------------------------------
 
-/// At startup: was Suppa updated since the last run? Then "What's new" shows.
+/// At startup: was BrowserCraft updated since the last run? Then "What's new" shows.
 pub fn note_version() {
     let path = util::data_dir().join(LAST_VERSION);
     let last = std::fs::read_to_string(&path).ok();
@@ -109,12 +109,12 @@ pub fn check(manual: bool) {
     });
 }
 
-/// This copy can replace itself: an installed or unpacked Suppa (not a build
+/// This copy can replace itself: an installed or unpacked BrowserCraft (not a build
 /// in a cargo target folder) in a folder it may write to.
 fn can_update_here() -> bool {
     let dir = crate::scripts::exe_dir();
     let dev = dir.components().any(|c| c.as_os_str() == "target");
-    let probe = dir.join(".suppa-write-test");
+    let probe = dir.join(".browsercraft-write-test");
     let writable = std::fs::write(&probe, b"").is_ok();
     let _ = std::fs::remove_file(&probe);
     !dev && writable
@@ -136,19 +136,19 @@ fn on_checked() {
         if manual {
             crate::popup::message(&format!(
                 "{}\n\n{}",
-                crate::i18n::tr("Suppa is up to date"),
+                crate::i18n::tr("BrowserCraft is up to date"),
                 crate::i18n::trf("You have the newest version, {}.", &[VERSION])
             ));
         }
         return;
     }
     let summary = summary(&rel.notes, 6).join("\n");
-    let title = crate::i18n::trf("Suppa {} is available", &[&rel.version]);
+    let title = crate::i18n::trf("BrowserCraft {} is available", &[&rel.version]);
     FOUND.with(|f| *f.borrow_mut() = Some(rel.clone()));
     if can_update_here() && !rel.package_url.is_empty() {
         crate::popup::confirm(
             &title,
-            &format!("{summary}\n\n{}", crate::i18n::tr("Suppa downloads it, closes, updates itself and opens again with your tabs.")),
+            &format!("{summary}\n\n{}", crate::i18n::tr("BrowserCraft downloads it, closes, updates itself and opens again with your tabs.")),
             "Update now",
             "Later",
             |yes| {
@@ -161,7 +161,7 @@ fn on_checked() {
         let page = rel.page.clone();
         crate::popup::confirm(
             &title,
-            &format!("{summary}\n\n{}", crate::i18n::tr("This copy of Suppa cannot update itself. Download the new version?")),
+            &format!("{summary}\n\n{}", crate::i18n::tr("This copy of BrowserCraft cannot update itself. Download the new version?")),
             "Open download page",
             "Later",
             move |yes| {
@@ -181,7 +181,7 @@ pub fn install() {
     };
     let dir = crate::scripts::exe_dir();
     let scripts = crate::scripts::dir().to_path_buf();
-    crate::notify::show(&crate::i18n::tr("Downloading the update…"), &format!("Suppa {}", rel.version), crate::notify::Click::Nothing);
+    crate::notify::show(&crate::i18n::tr("Downloading the update…"), &format!("BrowserCraft {}", rel.version), crate::notify::Click::Nothing);
     std::thread::spawn(move || {
         let r = unpack_and_replace(&rel.package_url, &dir, &scripts);
         if let Err(e) = &r {
@@ -198,21 +198,21 @@ fn unpack_and_replace(url: &str, dir: &std::path::Path, scripts: &std::path::Pat
     let work = util::data_dir().join("update");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
-    let tar = work.join("suppa.tar.gz");
+    let tar = work.join("browsercraft.tar.gz");
     util::download_progress(url, &tar, &mut |_, _| true)?;
     let ok = std::process::Command::new("tar").arg("-xzf").arg(&tar).arg("-C").arg(&work).status().map(|s| s.success()).unwrap_or(false);
-    let new_exe = work.join("Suppa").join("suppa");
+    let new_exe = work.join("BrowserCraft").join("browsercraft");
     if !ok || !new_exe.is_file() {
         return Err("the downloaded package could not be unpacked".into());
     }
     // ELF program of a sensible size, not an error page.
     let head = std::fs::read(&new_exe).map_err(|e| e.to_string())?;
     if head.len() < 1_000_000 || !head.starts_with(b"\x7fELF") {
-        return Err("the downloaded file is not Suppa".into());
+        return Err("the downloaded file is not BrowserCraft".into());
     }
     // The running program is replaced by renaming over it (Linux keeps the old one open).
     let exe = crate::scripts::exe_path();
-    let staged = dir.join("suppa.new");
+    let staged = dir.join("browsercraft.new");
     std::fs::copy(&new_exe, &staged).map_err(|e| e.to_string())?;
     {
         use std::os::unix::fs::PermissionsExt;
@@ -220,7 +220,7 @@ fn unpack_and_replace(url: &str, dir: &std::path::Path, scripts: &std::path::Pat
     }
     std::fs::rename(&staged, &exe).map_err(|e| e.to_string())?;
     // Interface files: replaced; your own filter rules and user scripts: kept (new ones added).
-    let src = work.join("Suppa").join("scripts");
+    let src = work.join("BrowserCraft").join("scripts");
     copy_scripts(&src, scripts);
     let _ = std::fs::remove_dir_all(&work);
     Ok(())
@@ -274,10 +274,10 @@ fn on_notes() {
         Ok(rel) => (summary(&rel.notes, 16), rel.page),
         Err(e) => {
             util::log(&format!("what's new: {e}"));
-            (vec![crate::i18n::trf("Suppa was updated to {}.", &[VERSION])], RELEASES.to_string())
+            (vec![crate::i18n::trf("BrowserCraft was updated to {}.", &[VERSION])], RELEASES.to_string())
         }
     };
-    let mut items = vec![Item::heading(crate::i18n::trf("What's new in Suppa {}", &[VERSION]))];
+    let mut items = vec![Item::heading(crate::i18n::trf("What's new in BrowserCraft {}", &[VERSION]))];
     for l in lines {
         items.push(Item::text(l));
     }
@@ -297,7 +297,7 @@ fn summary(md: &str, max: usize) -> Vec<String> {
     let mut out = Vec::new();
     for line in md.lines() {
         let l = line.trim();
-        if l.is_empty() || l.starts_with("![") || l.starts_with("**Suppa Browser") {
+        if l.is_empty() || l.starts_with("![") || l.starts_with("**BrowserCraft") {
             continue;
         }
         if l.starts_with('#') {

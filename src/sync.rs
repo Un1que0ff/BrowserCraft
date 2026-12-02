@@ -1,8 +1,8 @@
 // Sync and share passwords, addresses, cards and PayPal accounts through Dropbox
 // (Settings -> Passwords -> Sync with Dropbox; off until you turn it on).
 //
-// Suppa writes one file, <Dropbox>\Apps\Suppa\suppa-vault.json, through the
-// Dropbox app on this PC (Suppa itself never talks to Dropbox's servers and needs
+// BrowserCraft writes one file, <Dropbox>\Apps\BrowserCraft\suppa-vault.json, through the
+// Dropbox app on this PC (BrowserCraft itself never talks to Dropbox's servers and needs
 // no Dropbox login). The file is encrypted with a passphrase you choose:
 // PBKDF2-SHA256 (310 000 rounds) -> AES-256-GCM, both from Windows (CNG), so
 // Dropbox and anyone without the passphrase see only random bytes.
@@ -70,7 +70,7 @@ fn folder() -> Option<PathBuf> {
     if !custom.is_empty() {
         return Some(PathBuf::from(custom));
     }
-    dropbox_dir().map(|d| d.join("Apps").join("Suppa"))
+    dropbox_dir().map(|d| d.join("Apps").join("BrowserCraft"))
 }
 
 fn file() -> Option<PathBuf> {
@@ -254,7 +254,7 @@ pub fn schedule() {
     }
 }
 
-/// Suppa got the focus again: sync if the Dropbox file changed meanwhile.
+/// BrowserCraft got the focus again: sync if the Dropbox file changed meanwhile.
 pub fn check_remote() {
     if !enabled() {
         return;
@@ -363,7 +363,7 @@ pub fn on_done() {
 
 /// Settings -> Choose folder.
 pub fn choose_folder() {
-    if let Some(p) = crate::extensions::pick_folder_titled("Folder to sync Suppa's passwords with (e.g. in Dropbox)") {
+    if let Some(p) = crate::extensions::pick_folder_titled("Folder to sync BrowserCraft's passwords with (e.g. in Dropbox)") {
         app::with(|s| {
             s.settings.sync_folder = p.display().to_string();
             crate::settings::save(&s.settings);

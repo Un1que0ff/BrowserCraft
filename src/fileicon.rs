@@ -1,5 +1,5 @@
 // The icon Windows shows for a file (the program that opens it; an .exe's own
-// icon), as a small PNG data URL for Suppa's menus and pages (downloads).
+// icon), as a small PNG data URL for BrowserCraft's menus and pages (downloads).
 // Cached per file type (per file for .exe / .ico / .lnk, which have their own).
 use std::cell::RefCell;
 use std::collections::HashMap;

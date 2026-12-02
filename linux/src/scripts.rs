@@ -1,17 +1,20 @@
-// The "scripts" folder next to the suppa binary: the same editable interface
+// The "scripts" folder next to the browsercraft binary: the same editable interface
 // as the Windows version (ui.html/css/js, menus, settings page, cookie clicker,
-// user scripts, own filter rules). The Update button restarts Suppa so changes
+// user scripts, own filter rules). The Update button restarts BrowserCraft so changes
 // take effect, and rebuilds it first when the Rust code changed.
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use crate::util;
 
-pub const UI_URL: &str = "suppa://ui/ui.html";
-pub const MENU_URL: &str = "suppa://ui/menu.html";
+pub const UI_URL: &str = "browsercraft://ui/ui.html";
+pub const MENU_URL: &str = "browsercraft://ui/menu.html";
 
 /// Default files, built into the binary so a missing folder is recreated.
-const DEFAULTS: [(&str, &str); 19] = [
+const DEFAULTS: [(&str, &str); 22] = [
+    ("flash.js", include_str!("../../scripts/flash.js")),
+    ("pdf.html", include_str!("../../scripts/pdf.html")),
+    ("unlocked.js", include_str!("../../scripts/unlocked.js")),
     ("text.js", include_str!("../../scripts/text.js")),
     ("i18n.js", include_str!("../../scripts/i18n.js")),
     ("lang.json", include_str!("../../scripts/lang.json")),
@@ -47,8 +50,8 @@ pub fn dir() -> &'static Path {
     static DIR: OnceLock<PathBuf> = OnceLock::new();
     DIR.get_or_init(|| {
         let beside = exe_dir().join("scripts");
-        // Development: SUPPA_SOURCE=<project>/linux uses the project's scripts folder.
-        let dev = std::env::var_os("SUPPA_SOURCE").is_some();
+        // Development: BROWSERCRAFT_SOURCE=<project>/linux uses the project's scripts folder.
+        let dev = std::env::var_os("BROWSERCRAFT_SOURCE").is_some();
         if beside.join("ui.html").exists() && !dev {
             return beside;
         }
@@ -148,7 +151,7 @@ pub fn user_scripts() -> Vec<String> {
                     serde_json::to_string(&matches).unwrap_or_else(|_| "[]".into())
                 )
             };
-            Some(format!("(function(){{if(!({guard}))return;try{{\n{code}\n}}catch(e){{console.error('Suppa user script {name}:',e);}}}})();"))
+            Some(format!("(function(){{if(!({guard}))return;try{{\n{code}\n}}catch(e){{console.error('BrowserCraft user script {name}:',e);}}}})();"))
         })
         .collect()
 }
@@ -200,7 +203,7 @@ fn mtime_ms(m: &std::fs::Metadata) -> u64 {
 pub fn source_dir() -> Option<&'static Path> {
     static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
     DIR.get_or_init(|| {
-        if let Some(d) = std::env::var_os("SUPPA_SOURCE").map(PathBuf::from) {
+        if let Some(d) = std::env::var_os("BROWSERCRAFT_SOURCE").map(PathBuf::from) {
             if d.join("Cargo.toml").exists() {
                 return Some(d);
             }
@@ -210,7 +213,7 @@ pub fn source_dir() -> Option<&'static Path> {
             let d = p?;
             for cand in [d.clone(), d.join("linux")] {
                 if cand.join("Cargo.toml").exists() && cand.join("src").join("main.rs").exists() {
-                    if std::fs::read_to_string(cand.join("Cargo.toml")).map(|t| t.contains("suppa-linux")).unwrap_or(false) {
+                    if std::fs::read_to_string(cand.join("Cargo.toml")).map(|t| t.contains("browsercraft-linux")).unwrap_or(false) {
                         return Some(cand);
                     }
                 }
@@ -286,7 +289,7 @@ pub fn build_and_swap() -> Result<(), String> {
     if !status.success() {
         return Err(format!("cargo build failed ({status})"));
     }
-    let built = target.join("release").join("suppa");
+    let built = target.join("release").join("browsercraft");
     let exe = exe_path();
     if built.canonicalize().ok() != exe.canonicalize().ok() {
         // Write next to it, then rename over it (the running file stays valid).

@@ -1,4 +1,4 @@
-// Suppa Browser - interface languages for Suppa's own pages (bar, menus,
+// BrowserCraft - interface languages for BrowserCraft's own pages (bar, menus,
 // Settings). The English text in the pages is the key; scripts\lang.json has
 // its Russian, German, Spanish and Chinese. Text added later by the page's
 // script is translated as it appears. Elements with class "notr" (and code,

@@ -1,7 +1,7 @@
 // Browsing history: pages opened in normal (not incognito) tabs, kept in
 // history.tsv in the data folder (time, address, title per line). The first
 // time it runs, the engine's own history is copied in, so nothing from before
-// is lost. Used by the History page (suppa.history) and the most-used
+// is lost. Used by the History page (browsercraft.history) and the most-used
 // shortcuts on the start page.
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -75,7 +75,7 @@ fn write(v: &[Visit]) {
     }
 }
 
-/// Saves if anything changed (also called when Suppa closes).
+/// Saves if anything changed (also called when BrowserCraft closes).
 pub fn save() {
     H.with(|h| {
         if let Some(h) = h.borrow_mut().as_mut() {
@@ -95,9 +95,9 @@ fn mark(h: &mut Hist) {
     }
 }
 
-/// Only real web pages are kept (not Suppa's own pages, files or about:).
+/// Only real web pages are kept (not BrowserCraft's own pages, files or about:).
 fn keep(url: &str) -> bool {
-    (url.starts_with("https://") || url.starts_with("http://")) && !util::host_of(url).starts_with("suppa.")
+    (url.starts_with("https://") || url.starts_with("http://")) && !util::host_of(url).starts_with("browsercraft.") && !util::host_of(url).starts_with("suppa.")
 }
 
 /// A page was opened in a normal tab.

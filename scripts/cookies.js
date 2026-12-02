@@ -1,9 +1,9 @@
-// Suppa Browser - answers cookie banners for you.
+// BrowserCraft - answers cookie banners for you.
 // Runs on every page (Settings -> Privacy -> Cookie popups):
 //   "necessary" (default): clicks "Reject all" / "Only necessary"; if the banner
 //                has no such button, its close (×) button (= no consent).
 //   "all":       clicks "Accept all".
-// Suppa puts window.__suppaCookieMode in front of this file.
+// BrowserCraft puts window.__suppaCookieMode in front of this file.
 // Edit, then press Update in the browser.
 (function () {
   if (window.__suppaCookies) return;

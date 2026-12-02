@@ -1,4 +1,4 @@
-// Tooltips in Suppa's theme (tabs, toolbar buttons): a small window that never
+// Tooltips in BrowserCraft's theme (tabs, toolbar buttons): a small window that never
 // takes focus or clicks, drawn in the theme's panel / text / border colours
 // with the interface's corner roundness. The bar (ui.js) asks for it instead of
 // showing the browser's own (white) tooltips.

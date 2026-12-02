@@ -1,4 +1,4 @@
-// settings.ini and session.txt in %LOCALAPPDATA%\SuppaBrowser.
+// settings.ini and session.txt in %LOCALAPPDATA%\BrowserCraft.
 use crate::util::data_dir;
 
 pub const SEARCH_ENGINES: [(&str, &str); 4] = [
@@ -26,7 +26,7 @@ pub struct Settings {
     /// What the cookie-banner clicker answers: "necessary" (reject all / only
     /// necessary) or "all" (accept all). auto_cookies = false turns it off.
     pub cookie_mode: String,
-    /// Look for a new Suppa on GitHub once a day.
+    /// Look for a new BrowserCraft on GitHub once a day.
     pub auto_update: bool,
     /// Offer to save passwords and fill them in.
     pub save_passwords: bool,
@@ -38,16 +38,20 @@ pub struct Settings {
     pub dl_button: bool,
     /// "Buy me a coffee" at the end of the ≡ menu (Settings -> Appearance).
     pub show_donate: bool,
-    /// Websites may show Windows notifications; Suppa's own (download finished...) too.
+    /// Websites may show Windows notifications; BrowserCraft's own (download finished...) too.
     pub notifications: bool,
     /// Warn before opening a site without HTTPS.
     pub http_warning: bool,
+    /// Settings -> Start and search -> Unlock Google search results (scripts/unlocked.js).
+    pub google_unlocked: bool,
+    /// Settings -> Start and search -> Play Flash content (Ruffle, scripts/flash.js).
+    pub flash: bool,
     /// Interface font ("" = Segoe UI) and text size in percent.
     pub ui_font: String,
     pub text_size: i32,
     /// Player button next to the download button (shown while something plays).
     pub player_button: bool,
-    /// Suppa's own form filling: addresses, cards, PayPal, saved and generated
+    /// BrowserCraft's own form filling: addresses, cards, PayPal, saved and generated
     /// passwords (a key button in the field, scripts\forms.js).
     pub fill_forms: bool,
     /// Offer to save addresses and cards typed into forms.
@@ -58,7 +62,7 @@ pub struct Settings {
     pub sync_on: bool,
     /// Folder used for syncing; empty = the Dropbox folder found on this PC.
     pub sync_folder: String,
-    /// Ask on start to make Suppa the default browser.
+    /// Ask on start to make BrowserCraft the default browser.
     pub ask_default: bool,
     /// Heights (CSS px) of the tabs row, address-bar row and saved-tabs row.
     pub row_tabs: i32,
@@ -299,6 +303,8 @@ impl Default for Settings {
             show_donate: true,
             notifications: true,
             http_warning: true,
+            google_unlocked: false,
+            flash: true,
             ui_font: String::new(),
             text_size: 100,
             fill_forms: true,
@@ -418,7 +424,7 @@ pub fn load() -> Settings {
             "tab_corners" => s.tab_corners = valid_tab_corners(v),
             "corner_shape" => s.corner_shape = valid_corner_shape(v),
             "icon_pack" => s.icon_pack = valid_icon_pack(v),
-            "home" => s.home = if v.is_empty() { DEFAULT_HOME.to_string() } else { v.to_string() },
+            "home" => s.home = if v.is_empty() { DEFAULT_HOME.to_string() } else { legacy_url(v) },
             "accent" => s.accent = valid_accent(v),
             "cookies" => s.auto_cookies = v != "0",
             "cookie_mode" => s.cookie_mode = if v == "all" { "all" } else { "necessary" }.to_string(),
@@ -431,6 +437,8 @@ pub fn load() -> Settings {
             "show_donate" => s.show_donate = v != "0",
             "notifications" => s.notifications = v != "0",
             "http_warning" => s.http_warning = v != "0",
+            "google_unlocked" => s.google_unlocked = v == "1",
+            "flash" => s.flash = v != "0",
             "ui_font" => s.ui_font = v.to_string(),
             "text_size" => s.text_size = clamp_row(v.parse().unwrap_or(100), TEXT_SIZE),
             "fill_forms" => s.fill_forms = v != "0",
@@ -499,7 +507,7 @@ pub fn load() -> Settings {
 
 pub fn save(s: &Settings) {
     let mut out = String::new();
-    out.push_str("# Suppa Browser settings\n");
+    out.push_str("# BrowserCraft settings\n");
     out.push_str(&format!("search={}\n", s.search));
     out.push_str(&format!("adblock={}\n", s.adblock as u8));
     out.push_str(&format!("sleep_minutes={}\n", s.sleep_minutes));
@@ -518,6 +526,7 @@ pub fn save(s: &Settings) {
     out.push_str(&format!("dl_button={}\n", s.dl_button as u8));
     out.push_str(&format!("player_button={}\nfill_forms={}\noffer_save={}\n", s.player_button as u8, s.fill_forms as u8, s.offer_save as u8));
     out.push_str(&format!("show_donate={}\nnotifications={}\nhttp_warning={}\n", s.show_donate as u8, s.notifications as u8, s.http_warning as u8));
+    out.push_str(&format!("google_unlocked={}\nflash={}\n", s.google_unlocked as u8, s.flash as u8));
     out.push_str(&format!("ui_font={}\ntext_size={}\n", s.ui_font, s.text_size));
     out.push_str(&format!("sync_on={}\nsync_folder={}\n", s.sync_on as u8, s.sync_folder));
     out.push_str(&format!("download_dir={}\n", s.download_dir));
@@ -550,6 +559,23 @@ pub fn save(s: &Settings) {
 }
 
 /// Returns (urls, active index).
+/// Addresses of BrowserCraft's own pages from when it was called Suppa Browser
+/// (before 0.15): https://suppa.settings/ -> https://browsercraft.settings/ (Windows),
+/// suppa://settings/ -> browsercraft://settings/ (Linux). Anything else stays.
+pub fn legacy_url(url: &str) -> String {
+    for page in ["settings", "newtab", "history", "downloads", "ui"] {
+        for (old, new) in [(format!("https://suppa.{page}/"), format!("https://browsercraft.{page}/")), (format!("suppa://{page}/"), format!("browsercraft://{page}/"))] {
+            if let Some(rest) = url.strip_prefix(&old) {
+                return format!("{new}{rest}");
+            }
+            if url == old.trim_end_matches('/') {
+                return new;
+            }
+        }
+    }
+    url.to_string()
+}
+
 pub fn load_session() -> (Vec<String>, usize) {
     let Ok(text) = std::fs::read_to_string(data_dir().join("session.txt")) else {
         return (Vec::new(), 0);
@@ -557,7 +583,7 @@ pub fn load_session() -> (Vec<String>, usize) {
     let mut lines = text.lines();
     let active = lines.next().and_then(|l| l.trim().parse().ok()).unwrap_or(0);
     // Lines starting with '#' carry extra info (tab groups), see load_session_meta.
-    let urls: Vec<String> = lines.map(|l| l.trim().to_string()).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
+    let urls: Vec<String> = lines.map(|l| l.trim()).filter(|l| !l.is_empty() && !l.starts_with('#')).map(legacy_url).collect();
     let active = active.min(urls.len().saturating_sub(1));
     (urls, active)
 }
@@ -580,4 +606,18 @@ pub fn save_session(urls: &[String], active: usize, meta: &[String]) {
         out.push('\n');
     }
     let _ = std::fs::write(data_dir().join("session.txt"), out);
+}
+
+#[cfg(test)]
+mod legacy_tests {
+    #[test]
+    fn old_page_addresses() {
+        use super::legacy_url;
+        assert_eq!(legacy_url("https://suppa.newtab/"), "https://browsercraft.newtab/");
+        assert_eq!(legacy_url("https://suppa.settings/#privacy"), "https://browsercraft.settings/#privacy");
+        assert_eq!(legacy_url("suppa://history/"), "browsercraft://history/");
+        assert_eq!(legacy_url("suppa://settings"), "browsercraft://settings/");
+        assert_eq!(legacy_url("https://suppa.example.com/"), "https://suppa.example.com/");
+        assert_eq!(legacy_url("https://github.com/"), "https://github.com/");
+    }
 }

@@ -105,6 +105,7 @@ pub const CMD_FEATURE: u16 = 188;
 pub const CMD_BUG: u16 = 189;
 pub const CMD_DONATE: u16 = 190;
 pub const CMD_TRANSLATE_DONE: u16 = 191;
+pub const CMD_UNLOCK_DONE: u16 = 192;
 
 pub const CMD_NEW_TAB: u16 = 100;
 pub const CMD_CLOSE_TAB: u16 = 101;
@@ -181,7 +182,7 @@ pub struct Tab {
     pub recorded: String,
     /// Never put to sleep or unloaded in the background (tab menu -> Keep awake).
     pub awake: bool,
-    /// Playing sound right now / muted by Suppa.
+    /// Playing sound right now / muted by BrowserCraft.
     pub audible: bool,
     pub muted: bool,
     /// Volume of this tab only, 0..=100 (the page's own volume times this).

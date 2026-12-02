@@ -1,4 +1,4 @@
-// The Settings tab (suppa://settings/ = scripts/settings.html, the same page as
+// The Settings tab (browsercraft://settings/ = scripts/settings.html, the same page as
 // on Windows). The page asks for the current values with {cmd:"get"}, changes
 // one with {cmd:"set", key, value} and runs buttons with {cmd:"action", name}.
 use webkit2gtk::WebView;
@@ -39,7 +39,7 @@ pub fn on_message(view: &WebView, json: &str) {
                 "donate" => CMD_DONATE,
                 "clear_history" => {
                     app::later(|| {
-                        crate::popup::confirm("Delete all history?", "Pages you visited are removed from Suppa's history and the start page shortcuts.", "Delete", "Cancel", |yes| {
+                        crate::popup::confirm("Delete all history?", "Pages you visited are removed from BrowserCraft's history and the start page shortcuts.", "Delete", "Cancel", |yes| {
                             if yes {
                                 crate::history::clear(0);
                             }
@@ -50,7 +50,7 @@ pub fn on_message(view: &WebView, json: &str) {
                 "clear_passwords" | "store" | "backup" | "restore" | "import" | "load_unpacked" => {
                     app::later(move || {
                         crate::popup::message(&format!(
-                            "Not in the Linux version yet\n\"{}\" is only available in Suppa for Windows for now.",
+                            "Not in the Linux version yet\n\"{}\" is only available in BrowserCraft for Windows for now.",
                             match name.as_str() {
                                 "clear_passwords" => "Saved passwords",
                                 "store" | "load_unpacked" => "Extensions",
@@ -139,6 +139,8 @@ pub fn send_state(view: &WebView) {
             m.insert("show_donate".into(), st.show_donate.into());
             m.insert("notifications".into(), st.notifications.into());
             m.insert("http_warning".into(), st.http_warning.into());
+            m.insert("google_unlocked".into(), st.google_unlocked.into());
+            m.insert("flash".into(), st.flash.into());
             m.insert("auto_update".into(), st.auto_update.into());
             m.insert("download_dir".into(), crate::downloads::folder().display().to_string().into());
             m.insert("download_dir_custom".into(), (!st.download_dir.is_empty()).into());
@@ -276,6 +278,11 @@ fn set(key: &str, v: &serde_json::Value) {
             "show_donate" => st.show_donate = b,
             "notifications" => st.notifications = b,
             "http_warning" => st.http_warning = b,
+            "google_unlocked" => st.google_unlocked = b,
+            "flash" => {
+                st.flash = b;
+                scripts_changed = true;
+            }
             "auto_update" => st.auto_update = b,
             "ui_font" => {
                 // A font name only (it goes into the pages' styles).

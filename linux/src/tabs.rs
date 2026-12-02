@@ -9,16 +9,17 @@ use webkit2gtk::{
 use crate::app::{self, Tab};
 use crate::{adblock, settings, ui, util};
 
-pub const SETTINGS_URL: &str = "suppa://settings/";
-pub const NEWTAB_URL: &str = "suppa://newtab/";
+pub const SETTINGS_URL: &str = "browsercraft://settings/";
+pub const NEWTAB_URL: &str = "browsercraft://newtab/";
 
 pub fn is_newtab(url: &str) -> bool {
     url.is_empty() || url.starts_with(NEWTAB_URL) || url == "about:blank"
 }
 
-/// URL Suppa shows for a tab: Windows-style names of Suppa's own pages are
-/// mapped to the suppa:// pages.
+/// URL BrowserCraft shows for a tab: Windows-style names of BrowserCraft's own pages are
+/// mapped to the browsercraft:// pages.
 fn fix_url(url: &str) -> String {
+    let url = &settings::legacy_url(url);
     let base = app::with(|s| s.settings.search_base()).unwrap_or(settings::SEARCH_ENGINES[0].1);
     let u = util::normalize_input(url, base);
     if u.is_empty() { NEWTAB_URL.to_string() } else { u }
@@ -26,7 +27,7 @@ fn fix_url(url: &str) -> String {
 
 // ---- WebKit views -------------------------------------------------------------------
 
-/// Scripts every page gets: the chrome.webview bridge (for Suppa's own pages),
+/// Scripts every page gets: the chrome.webview bridge (for BrowserCraft's own pages),
 /// cookie-banner clicker, ad-block helper and your user scripts.
 pub fn add_scripts(ucm: &UserContentManager, incognito: bool) {
     use webkit2gtk::{UserContentInjectedFrames, UserScript, UserScriptInjectionTime};
@@ -47,6 +48,11 @@ pub fn add_scripts(ucm: &UserContentManager, incognito: bool) {
     }
     // Player info and each tab's own volume (every frame: embedded players too).
     add(&crate::scripts::read_text("media.js"), true, true);
+    // Flash content through Ruffle (scripts/flash.js): only on pages with Flash, when on.
+    let flash = app::with(|s| s.settings.flash).unwrap_or(true);
+    add(&format!("window.__bcFlashOn = {flash};\n{}", crate::scripts::read_text("flash.js")), true, false);
+    // Unlock Google search results: acts on Google's result pages only, when on.
+    add(&crate::scripts::read_text("unlocked.js"), false, true);
     let _ = incognito; // private tabs run your user scripts too, like on Windows
     for code in crate::scripts::user_scripts() {
         add(&code, false, false);
@@ -71,6 +77,10 @@ fn web_settings() -> webkit2gtk::Settings {
     st.set_enable_smooth_scrolling(true);
     st.set_enable_back_forward_navigation_gestures(true);
     st.set_hardware_acceleration_policy(webkit2gtk::HardwareAccelerationPolicy::OnDemand);
+    // Development: BROWSERCRAFT_CONSOLE=1 prints the pages' console messages.
+    if std::env::var_os("BROWSERCRAFT_CONSOLE").is_some() {
+        st.set_enable_write_console_messages_to_stdout(true);
+    }
     st
 }
 
@@ -264,8 +274,18 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
                 false
             }
             PolicyDecisionType::Response => {
-                // Files the engine cannot show are downloaded.
+                // Files the engine cannot show are downloaded; PDFs are shown by
+                // BrowserCraft's viewer (pdf.rs) instead.
                 if let Some(r) = decision.downcast_ref::<ResponsePolicyDecision>() {
+                    let mime = r.response().and_then(|x| x.mime_type()).map(|m| m.to_ascii_lowercase()).unwrap_or_default();
+                    let uri = r.request().and_then(|x| x.uri()).map(|u| u.to_string()).unwrap_or_default();
+                    let pdf = mime == "application/pdf" || mime == "application/x-pdf"
+                        || (mime == "application/octet-stream" && uri.split(['?', '#']).next().unwrap_or("").to_ascii_lowercase().ends_with(".pdf"));
+                    if pdf && r.is_main_frame_main_resource() && !uri.is_empty() {
+                        crate::pdf::want_view(&uri, id);
+                        decision.download();
+                        return true;
+                    }
                     if !r.is_mime_type_supported() && r.is_main_frame_main_resource() {
                         decision.download();
                         return true;
@@ -306,7 +326,7 @@ pub fn run_js(view: &WebView, js: &str) {
     view.evaluate_javascript(js, None, None, None::<&gtk::gio::Cancellable>, |_| {});
 }
 
-/// Messages from pages: Suppa's settings page, favicons, ad-block class lists.
+/// Messages from pages: BrowserCraft's settings page, favicons, ad-block class lists.
 fn on_page_message(view: &WebView, id: u32, text: &str) {
     let uri = view.uri().map(|u| u.to_string()).unwrap_or_default();
     if uri.starts_with(SETTINGS_URL) {
@@ -330,6 +350,14 @@ fn on_page_message(view: &WebView, id: u32, text: &str) {
             _ => return,
         };
         crate::app::post_command(cmd);
+        return;
+    }
+    if text == "suppa-unlock-hello" {
+        crate::unlock::on_hello(view, &uri);
+        return;
+    }
+    if let Some(json) = text.strip_prefix("suppa-unlock:") {
+        crate::unlock::on_notices(id, &uri, json);
         return;
     }
     if let Some(json) = text.strip_prefix("suppa-translate:") {
@@ -547,7 +575,7 @@ pub fn move_tab(from: usize, to: usize) {
     crate::window::save_session_soon();
 }
 
-/// Dragged a tab out of the window: it opens in a new Suppa window.
+/// Dragged a tab out of the window: it opens in a new BrowserCraft window.
 pub fn detach(idx: usize) {
     let r = app::with(|s| (s.tabs.len() > 1).then(|| s.tabs.get(idx).map(|t| (t.url.clone(), t.incognito))).flatten());
     let Some(Some((url, inc))) = r else { return };
@@ -662,7 +690,7 @@ pub fn unload_all_background() {
     ui::request_sync();
 }
 
-/// Opens one of Suppa's own pages (History, Downloads): an open one is reused.
+/// Opens one of BrowserCraft's own pages (History, Downloads): an open one is reused.
 pub fn open_internal(url: &str) {
     let open = app::with(|s| s.tabs.iter().position(|t| t.url.starts_with(url))).flatten();
     match open {
@@ -835,4 +863,17 @@ fn context_menu(id: u32, view: &WebView, menu: &webkit2gtk::ContextMenu, hit: &w
         }
     }
     let _ = id;
+}
+
+/// Middle-click on Back / Forward: the previous / next page of this tab opens
+/// in a new tab right next to it, in the background (like Chrome).
+pub fn open_history_entry(dir: i32) {
+    let r = app::with(|s| s.active_tab().and_then(|t| Some((t.view.clone()?, t.incognito, s.active)))).flatten();
+    let Some((view, inc, at)) = r else { return };
+    let Some(list) = view.back_forward_list() else { return };
+    let item = if dir < 0 { list.back_item() } else { list.forward_item() };
+    let Some(url) = item.and_then(|i| i.uri()).map(|u| u.to_string()).filter(|u| !u.is_empty() && u != "about:blank") else { return };
+    if let Some(i) = add_tab(Some(url), false, inc) {
+        move_tab(i, (at + 1).min(i));
+    }
 }

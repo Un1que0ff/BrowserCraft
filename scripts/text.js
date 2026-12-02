@@ -1,4 +1,4 @@
-// Suppa Browser - interface font and text size (Settings -> Appearance).
+// BrowserCraft - interface font and text size (Settings -> Appearance).
 // Used by the bar, menus, Settings, History and Downloads: every font size in
 // the page's style sheets is multiplied by the text size, and the chosen font
 // replaces Segoe UI. Web pages keep their own fonts.

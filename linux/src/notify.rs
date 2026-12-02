@@ -1,8 +1,8 @@
 // Desktop notifications (Settings -> Privacy -> Notifications, on by default):
 //  * websites' notifications (the Notifications API) are shown as desktop
 //    notifications; with the setting off websites can't ask for them at all;
-//  * Suppa's own: a download or saved video finished while Suppa is not in front.
-// Clicking a notification brings Suppa back (to the tab that sent it, or the downloads).
+//  * BrowserCraft's own: a download or saved video finished while BrowserCraft is not in front.
+// Clicking a notification brings BrowserCraft back (to the tab that sent it, or the downloads).
 use gtk::gio;
 use gtk::prelude::*;
 
@@ -58,7 +58,7 @@ pub fn show(title: &str, text: &str, click: Click) {
     if !text.is_empty() {
         n.set_body(Some(text));
     }
-    n.set_icon(&gio::ThemedIcon::new("suppa"));
+    n.set_icon(&gio::ThemedIcon::new("browsercraft"));
     match click {
         Click::Downloads => n.set_default_action("app.show-downloads"),
         Click::Tab(id) => n.set_default_action_and_target_value("app.show-tab", Some(&id.to_variant())),
@@ -67,7 +67,7 @@ pub fn show(title: &str, text: &str, click: Click) {
     app_.send_notification(None, &n);
 }
 
-/// Suppa is the window in front (then its own notifications aren't needed).
+/// BrowserCraft is the window in front (then its own notifications aren't needed).
 pub fn in_front() -> bool {
     app::with(|s| s.window.is_active()).unwrap_or(false)
 }

@@ -1,16 +1,18 @@
-// The "scripts" folder next to Suppa.exe (like "py scripts" in Aviatema Tools).
+// The "scripts" folder next to BrowserCraft.exe (like "py scripts" in Aviatema Tools).
 // Holds the editable interface (ui.html/css/js), new-tab page, user scripts and
 // custom filter rules. Everything is read at startup; the Update button restarts
-// Suppa so changes take effect.
+// BrowserCraft so changes take effect.
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use crate::util;
 
-pub const UI_URL: &str = "https://suppa.ui/ui.html";
+pub const UI_URL: &str = "https://browsercraft.ui/ui.html";
 
 /// Default files, built into the exe so a missing folder is recreated.
-const DEFAULTS: [(&str, &str); 19] = [
+const DEFAULTS: [(&str, &str); 21] = [
+    ("flash.js", include_str!("../scripts/flash.js")),
+    ("unlocked.js", include_str!("../scripts/unlocked.js")),
     ("text.js", include_str!("../scripts/text.js")),
     ("i18n.js", include_str!("../scripts/i18n.js")),
     ("lang.json", include_str!("../scripts/lang.json")),
@@ -112,7 +114,7 @@ fn mime_for(path: &str) -> &'static str {
     }
 }
 
-/// Serves https://suppa.ui/<path> from the scripts folder. Returns (mime, bytes).
+/// Serves https://browsercraft.ui/<path> from the scripts folder. Returns (mime, bytes).
 pub fn serve(url: &str) -> Option<(&'static str, Vec<u8>)> {
     let rest = url.split_once("://")?.1;
     let path = rest.split_once('/').map(|(_, p)| p).unwrap_or("");
@@ -159,7 +161,7 @@ pub fn user_scripts() -> Vec<String> {
                 )
             };
             Some(format!(
-                "(function(){{if(!({guard}))return;try{{\n{code}\n}}catch(e){{console.error('Suppa user script {name}:',e);}}}})();"
+                "(function(){{if(!({guard}))return;try{{\n{code}\n}}catch(e){{console.error('BrowserCraft user script {name}:',e);}}}})();"
             ))
         })
         .collect()
@@ -218,7 +220,7 @@ fn walk(p: &Path, out: &mut Vec<(String, u64, u64)>, depth: u32) {
 // ---- Rust source (rebuilt by the Update button) ------------------------------------
 
 /// The project folder with Cargo.toml + src\main.rs: the exe's folder or up to
-/// 3 folders above it (dist\Suppa.exe -> the project folder).
+/// 3 folders above it (dist\BrowserCraft.exe -> the project folder).
 pub fn source_dir() -> Option<&'static Path> {
     static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
     DIR.get_or_init(|| {
@@ -302,8 +304,8 @@ fn build_and_swap() -> Result<(), String> {
     let log2 = log.try_clone().map_err(|e| e.to_string())?;
     util::log(&format!("rebuilding from {}", src.display()));
     let exe = exe_path();
-    let built = src.join("target").join("release").join("Suppa.exe");
-    let old = exe.with_file_name("Suppa.old.exe");
+    let built = src.join("target").join("release").join("BrowserCraft.exe");
+    let old = exe.with_file_name("BrowserCraft.old.exe");
     let _ = std::fs::remove_file(&old);
     // Running straight from target\release: move ourselves aside first so
     // cargo can write the new exe.
@@ -380,7 +382,7 @@ pub fn start_watcher(hwnd: windows::Win32::Foundation::HWND) {
     });
 }
 
-/// Compiler flags for rebuilding Suppa.exe (same as build.bat):
+/// Compiler flags for rebuilding BrowserCraft.exe (same as build.bat):
 ///  * static C runtime (runs without the Visual C++ Redistributable)
 ///  * your user folder and the project folder are written as "~" and "."
 ///    in the exe instead of their real paths (they would show your Windows
@@ -394,9 +396,9 @@ fn private_rustflags(src: &Path) -> String {
     flags.join("\u{1f}")
 }
 
-/// Removes Suppa.old.exe left behind by a rebuild.
+/// Removes BrowserCraft.old.exe left behind by a rebuild.
 pub fn remove_old_exe() {
-    let _ = std::fs::remove_file(exe_path().with_file_name("Suppa.old.exe"));
+    let _ = std::fs::remove_file(exe_path().with_file_name("BrowserCraft.old.exe"));
 }
 
 /// Fingerprint of the scripts folder + Rust source + the exe (names, sizes,
@@ -421,7 +423,7 @@ pub fn signature() -> u64 {
     h
 }
 
-/// Starts a new copy of Suppa that waits for this one to exit, then loads
+/// Starts a new copy of BrowserCraft that waits for this one to exit, then loads
 /// everything fresh (scripts folder + exe) and restores the tabs.
 pub fn spawn_restart() -> Result<(), String> {
     let pid = std::process::id();

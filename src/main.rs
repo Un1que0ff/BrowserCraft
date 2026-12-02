@@ -1,4 +1,4 @@
-// Suppa Browser - tiny, fast Windows browser on top of WebView2 (Chromium).
+// BrowserCraft - tiny, fast Windows browser on top of WebView2 (Chromium).
 //
 // File map (edit only the file you need):
 //   main.rs        entry point
@@ -6,7 +6,7 @@
 //   window.rs      main window, message loop, commands, fullscreen, Update/restart
 //   ui.rs          hosts the HTML bar (scripts\ui.html), layout, theme colours
 //   winbtn.rs      window buttons floating over the page (no bar row at the top)
-//   scripts.rs     the "scripts" folder next to Suppa.exe (UI, user scripts,
+//   scripts.rs     the "scripts" folder next to BrowserCraft.exe (UI, user scripts,
 //                  custom filters), change detection, restart
 //   tabs.rs        open / close / switch / navigate tabs
 //   webview.rs     WebView2 environment + per-tab browser setup and events
@@ -22,7 +22,7 @@
 //   auth.rs        Windows Hello / account password check before passwords are shown
 //   history.rs     browsing history (History page, start page shortcuts)
 //   downloads.rs   downloads list, popup next to the menu, Downloads page
-//   pages.rs       History and Downloads pages (suppa.history / suppa.downloads)
+//   pages.rs       History and Downloads pages (browsercraft.history / browsercraft.downloads)
 //   updater.rs     updates from GitHub releases, What's new
 //   sqlite.rs      Windows' SQLite (the engine's password and history files)
 //   vault.rs       addresses, cards, PayPal, generated passwords; filling forms
@@ -49,6 +49,8 @@ mod notify;
 mod tooltip;
 mod translate;
 mod translate_core;
+mod unlock;
+mod unlock_core;
 mod savemedia;
 mod sync;
 mod vault;

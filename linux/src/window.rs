@@ -23,12 +23,12 @@ pub struct Launch {
 
 // ---- Web contexts (profile) ---------------------------------------------------------------
 
-/// Serves suppa://ui/..., suppa://settings/, suppa://history/, suppa://downloads/
-/// and suppa://newtab/ from the scripts folder (their scripts and lang.json too).
+/// Serves browsercraft://ui/..., browsercraft://settings/, browsercraft://history/, browsercraft://downloads/
+/// and browsercraft://newtab/ from the scripts folder (their scripts and lang.json too).
 fn register_scheme(ctx: &WebContext, incognito: bool) {
-    ctx.register_uri_scheme("suppa", |req| {
+    ctx.register_uri_scheme("browsercraft", |req| {
         let uri = req.uri().map(|u| u.to_string()).unwrap_or_default();
-        let rest = uri.strip_prefix("suppa://").unwrap_or("");
+        let rest = uri.strip_prefix("browsercraft://").unwrap_or("");
         let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
         let path = path.split(['?', '#']).next().unwrap_or("");
         let file = match host {
@@ -37,7 +37,9 @@ fn register_scheme(ctx: &WebContext, incognito: bool) {
             h if !path.is_empty() && crate::pages::file_for(h).is_some() => path.to_string(),
             h => crate::pages::file_for(h).map(str::to_string).unwrap_or_default(),
         };
-        let served = scripts::serve(&file).map(|(mime, bytes)| {
+        // A PDF being shown (browsercraft://pdf/file/<id>).
+        let pdf = if host == "pdf" { crate::pdf::file(path).map(|b| ("application/pdf", b)) } else { None };
+        let served = pdf.or_else(|| scripts::serve(&file)).map(|(mime, bytes)| {
             if file != "newtab.html" {
                 return (mime, bytes);
             }
@@ -47,7 +49,14 @@ fn register_scheme(ctx: &WebContext, incognito: bool) {
             Some((mime, bytes)) => {
                 let len = bytes.len() as i64;
                 let stream = gtk::gio::MemoryInputStream::from_bytes(&glib::Bytes::from_owned(bytes));
-                req.finish(&stream, len, Some(mime));
+                // Module scripts (the PDF viewer's PDF.js) are loaded with a CORS
+                // check, so BrowserCraft's pages allow their own origin.
+                let resp = webkit2gtk::URISchemeResponse::new(&stream, len);
+                resp.set_content_type(mime);
+                let headers = soup::MessageHeaders::new(soup::MessageHeadersType::Response);
+                headers.append("Access-Control-Allow-Origin", &format!("browsercraft://{host}"));
+                resp.set_http_headers(headers);
+                req.finish_with_response(&resp);
             }
             None => {
                 let mut e = glib::Error::new(gtk::gio::IOErrorEnum::NotFound, "not found");
@@ -56,11 +65,11 @@ fn register_scheme(ctx: &WebContext, incognito: bool) {
         }
     });
     if let Some(sm) = ctx.security_manager() {
-        // Web pages cannot load Suppa's own pages.
-        sm.register_uri_scheme_as_local("suppa");
-        sm.register_uri_scheme_as_secure("suppa");
-        // Suppa's pages load their own files (lang.json) with fetch().
-        sm.register_uri_scheme_as_cors_enabled("suppa");
+        // Web pages cannot load BrowserCraft's own pages.
+        sm.register_uri_scheme_as_local("browsercraft");
+        sm.register_uri_scheme_as_secure("browsercraft");
+        // BrowserCraft's pages load their own files (lang.json) with fetch().
+        sm.register_uri_scheme_as_cors_enabled("browsercraft");
     }
     ctx.connect_download_started(move |_, dl| crate::downloads::on_started(dl, incognito));
 }
@@ -71,7 +80,7 @@ fn main_context() -> WebContext {
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
         .unwrap_or_else(std::env::temp_dir)
-        .join("SuppaBrowser");
+        .join("BrowserCraft");
     let dm = WebsiteDataManager::builder()
         .base_data_directory(data.to_string_lossy().as_ref())
         .base_cache_directory(cache.to_string_lossy().as_ref())
@@ -123,8 +132,8 @@ pub fn build(app_: &gtk::Application, launch: Launch) {
     let ctx = main_context();
 
     let window = gtk::ApplicationWindow::new(app_);
-    window.set_title("Suppa");
-    window.set_icon_name(Some("suppa"));
+    window.set_title("BrowserCraft");
+    window.set_icon_name(Some("browsercraft"));
     // No system title bar: the bar is the title bar. An empty, hidden title bar
     // widget keeps GTK's own resize borders and shadow around the window.
     let titlebar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
@@ -196,7 +205,7 @@ pub fn build(app_: &gtk::Application, launch: Launch) {
                 tabs::restore(urls, active);
                 crate::groups::restore(&settings::load_session_meta());
                 if crashed {
-                    util::log("Suppa did not close normally last time - tabs restored");
+                    util::log("BrowserCraft did not close normally last time - tabs restored");
                 }
             }
         }
@@ -650,7 +659,7 @@ pub fn command(cmd: u16) {
         }
         CMD_SLEEP_NOW => tabs::unload_all_background(),
         CMD_CLEAR_DATA => clear_data(),
-        CMD_OPEN_LOG => util::open_path(&util::data_dir().join("suppa.log")),
+        CMD_OPEN_LOG => util::open_path(&util::data_dir().join("browsercraft.log")),
         CMD_OPEN_SCRIPTS => util::open_path(scripts::dir()),
         CMD_OPEN_DATA_DIR => util::open_path(&util::data_dir()),
         CMD_ABOUT => about(),
@@ -683,7 +692,7 @@ fn feedback(bug: bool) {
             "Bug: ",
             "bug",
             format!(
-                "**What happened**\n\n\n**What I expected**\n\n\n**Steps to see it**\n1. \n2. \n\n**Screenshot** (if it helps)\n\n---\nSuppa {ver} · {} · {os} ({})",
+                "**What happened**\n\n\n**What I expected**\n\n\n**Steps to see it**\n1. \n2. \n\n**Screenshot** (if it helps)\n\n---\nBrowserCraft {ver} · {} · {os} ({})",
                 engine_version(),
                 std::env::consts::ARCH
             ),
@@ -692,7 +701,7 @@ fn feedback(bug: bool) {
         ("Feature: ", "enhancement", "**What I would like**\n\n\n**Why it would help**\n\n".to_string())
     };
     let url = format!(
-        "https://github.com/Un1que0ff/suppa-browser/issues/new?labels={labels}&title={}&body={}",
+        "https://github.com/Un1que0ff/BrowserCraft/issues/new?labels={labels}&title={}&body={}",
         util::url_encode(title),
         util::url_encode(&body)
     );
@@ -702,7 +711,7 @@ fn feedback(bug: bool) {
 fn about() {
     let n = app::with(|s| s.tabs.len()).unwrap_or(0);
     popup::message(&format!(
-        "About Suppa Browser\n\nVersion: {}\nPlatform: Linux ({})\nEngine: {}\nAd blocker: {}\nOpen tabs: {}\nData folder: {}\n\nMade by Un1que0ff\nhttps://github.com/Un1que0ff/suppa-browser",
+        "About BrowserCraft\n\nVersion: {}\nPlatform: Linux ({})\nEngine: {}\nAd blocker: {}\nOpen tabs: {}\nData folder: {}\n\nMade by Un1que0ff\nhttps://github.com/Un1que0ff/BrowserCraft",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::ARCH,
         engine_version(),
@@ -735,7 +744,7 @@ fn clear_data() {
 
 /// Update button: save tabs, close, and start again so every file in the
 /// scripts folder (and a rebuilt binary) is loaded fresh. If the Rust code
-/// changed, it is rebuilt first (in the background; Suppa keeps working).
+/// changed, it is rebuilt first (in the background; BrowserCraft keeps working).
 fn do_update() {
     if app::with(|s| s.building).unwrap_or(false) {
         return;
@@ -776,7 +785,7 @@ pub fn restart() {
     }
 }
 
-/// `--restart <pid>`: wait until the previous Suppa has ended.
+/// `--restart <pid>`: wait until the previous BrowserCraft has ended.
 pub fn wait_for_previous(pid: &str) {
     let p = PathBuf::from("/proc").join(pid);
     for _ in 0..100 {
@@ -799,13 +808,16 @@ fn apps_dir() -> PathBuf {
 
 /// Writes the desktop entry (menu item) and the icon.
 pub fn install_desktop_entry() {
-    let icon = util::data_dir().join("suppa.svg");
+    write_desktop_entry(&scripts::exe_path());
+}
+
+fn write_desktop_entry(exe: &std::path::Path) {
+    let icon = util::data_dir().join("browsercraft.svg");
     let _ = std::fs::write(&icon, crate::icon::svg());
-    let exe = scripts::exe_path();
     let entry = format!(
-        "[Desktop Entry]\nType=Application\nName=Suppa Browser\nGenericName=Web Browser\nComment=Tiny, fast, private web browser\n\
+        "[Desktop Entry]\nType=Application\nName=BrowserCraft\nGenericName=Web Browser\nComment=Tiny, fast, private web browser\n\
          Exec=\"{}\" %U\nIcon={}\nTerminal=false\nCategories=Network;WebBrowser;\n\
-         MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;\nStartupWMClass=suppa\n\
+         MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;\nStartupWMClass=browsercraft\n\
          Actions=new-private;\n\n[Desktop Action new-private]\nName=New incognito window\nExec=\"{}\" --window --incognito\n",
         exe.display(),
         icon.display(),
@@ -813,7 +825,7 @@ pub fn install_desktop_entry() {
     );
     let dir = apps_dir();
     let _ = std::fs::create_dir_all(&dir);
-    let _ = std::fs::write(dir.join("suppa.desktop"), entry);
+    let _ = std::fs::write(dir.join("browsercraft.desktop"), entry);
     let _ = std::process::Command::new("update-desktop-database").arg(&dir).status();
 }
 
@@ -821,24 +833,103 @@ pub fn is_default_browser() -> bool {
     std::process::Command::new("xdg-settings")
         .args(["get", "default-web-browser"])
         .output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim() == "suppa.desktop")
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim() == "browsercraft.desktop")
         .unwrap_or(false)
 }
 
 fn make_default() {
     install_desktop_entry();
     let ok = std::process::Command::new("xdg-settings")
-        .args(["set", "default-web-browser", "suppa.desktop"])
+        .args(["set", "default-web-browser", "browsercraft.desktop"])
         .status()
         .map(|s| s.success())
         .unwrap_or(false);
     for mime in ["x-scheme-handler/http", "x-scheme-handler/https", "text/html"] {
-        let _ = std::process::Command::new("xdg-mime").args(["default", "suppa.desktop", mime]).status();
+        let _ = std::process::Command::new("xdg-mime").args(["default", "browsercraft.desktop", mime]).status();
     }
     popup::message(if ok {
-        "Suppa is your default browser\n\nLinks from other programs now open in Suppa."
+        "BrowserCraft is your default browser\n\nLinks from other programs now open in BrowserCraft."
     } else {
-        "Suppa could not be made the default browser\n\nChoose Suppa Browser as the web browser in your desktop's settings (Default Applications)."
+        "BrowserCraft could not be made the default browser\n\nChoose BrowserCraft as the web browser in your desktop's settings (Default Applications)."
     });
     crate::settings_page::broadcast();
+}
+
+// ---- Suppa Browser (the name before 0.15) --------------------------------------------------
+
+fn share_dir() -> PathBuf {
+    std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local").join("share")))
+        .unwrap_or_default()
+}
+
+/// At start: BrowserCraft was called Suppa Browser before 0.15.
+///  * Started from Suppa's old program folder (its updater put this version
+///    there): the program and its scripts go to BrowserCraft's own folder, with
+///    a menu entry and a `browsercraft` command; Suppa's entry and command go.
+///  * Next start, from the new folder: the old program folder is removed.
+///  * If Suppa was the default browser, BrowserCraft is now.
+pub fn migrate_old_install() {
+    let share = share_dir();
+    let (old, new) = (share.join("suppa-browser"), share.join("browsercraft"));
+    let here = scripts::exe_dir();
+    let canon = |p: &std::path::Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+    let home_bin = std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local").join("bin")).unwrap_or_default();
+    if old.is_dir() && canon(&here) == canon(&old) {
+        let exe = new.join("browsercraft");
+        let _ = std::fs::create_dir_all(&new);
+        if std::fs::copy(scripts::exe_path(), &exe).is_ok() {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755));
+            copy_tree(&old.join("scripts"), &new.join("scripts"));
+            write_desktop_entry(&exe);
+            let _ = std::fs::create_dir_all(&home_bin);
+            let _ = std::fs::remove_file(home_bin.join("browsercraft"));
+            let _ = std::os::unix::fs::symlink(&exe, home_bin.join("browsercraft"));
+            let _ = std::fs::write(new.join(".from-suppa"), "");
+            util::log("Suppa Browser's program folder copied to BrowserCraft's");
+        }
+    } else if old.is_dir() && canon(&here) == canon(&new) && new.join(".from-suppa").exists() {
+        let _ = std::fs::remove_dir_all(&old);
+        let _ = std::fs::remove_file(new.join(".from-suppa"));
+    }
+    // Suppa's menu entry and command (they point to the old folder).
+    let apps = apps_dir();
+    if apps.join("suppa.desktop").exists() {
+        let was_default = std::process::Command::new("xdg-settings")
+            .args(["get", "default-web-browser"])
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim() == "suppa.desktop")
+            .unwrap_or(false);
+        let _ = std::fs::remove_file(apps.join("suppa.desktop"));
+        if !apps.join("browsercraft.desktop").exists() {
+            install_desktop_entry();
+        }
+        if was_default {
+            let _ = std::process::Command::new("xdg-settings").args(["set", "default-web-browser", "browsercraft.desktop"]).status();
+            for mime in ["x-scheme-handler/http", "x-scheme-handler/https", "text/html"] {
+                let _ = std::process::Command::new("xdg-mime").args(["default", "browsercraft.desktop", mime]).status();
+            }
+        }
+        let _ = std::process::Command::new("update-desktop-database").arg(&apps).status();
+    }
+    let old_cmd = home_bin.join("suppa");
+    if std::fs::symlink_metadata(&old_cmd).is_ok_and(|m| m.file_type().is_symlink()) {
+        let _ = std::fs::remove_file(old_cmd);
+    }
+}
+
+fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
+    let Ok(rd) = std::fs::read_dir(from) else { return };
+    let _ = std::fs::create_dir_all(to);
+    for e in rd.flatten() {
+        let (src, dest) = (e.path(), to.join(e.file_name()));
+        if src.is_dir() {
+            copy_tree(&src, &dest);
+        } else if !dest.exists() {
+            let _ = std::fs::copy(&src, &dest);
+        }
+    }
 }

@@ -54,7 +54,7 @@ fn file_mtime() -> u128 {
         .unwrap_or(0)
 }
 
-/// Window activated: another Suppa window may have changed saved.json.
+/// Window activated: another BrowserCraft window may have changed saved.json.
 pub fn reload_if_changed() {
     let loaded = SAVED.with(|c| c.borrow().is_some());
     if loaded && file_mtime() != LOADED_AT.with(|t| t.get()) {

@@ -1,7 +1,7 @@
 // Chrome extensions via WebView2's browser-extension API.
 //
 //  * Install from the Chrome Web Store: open the extension's page, then
-//    Ext -> "Install extension from this page". Suppa downloads the .crx,
+//    Ext -> "Install extension from this page". BrowserCraft downloads the .crx,
 //    unpacks it and loads it.
 //  * Load unpacked: pick a folder that contains manifest.json.
 //  * The extension's popup / options page opens in a tab.
@@ -313,7 +313,7 @@ pub fn command(cmd: u16) {
 
 fn remove(id: String, handle: ICoreWebView2BrowserExtension, folder: Option<String>) {
     let name = app::with(|s| s.extensions.iter().find(|e| e.id == id).map(|e| e.name.clone())).flatten().unwrap_or_default();
-    crate::popup::confirm(&format!("Remove \"{name}\"?"), "The extension and its settings are removed from Suppa.", "Remove", "Cancel", move || {
+    crate::popup::confirm(&format!("Remove \"{name}\"?"), "The extension and its settings are removed from BrowserCraft.", "Remove", "Cancel", move || {
         remove_now(id, handle, folder)
     });
 }
@@ -322,7 +322,7 @@ fn remove_now(id: String, handle: ICoreWebView2BrowserExtension, folder: Option<
     util::log(&format!("extension removed by the user: {id}"));
     unsafe {
         let _ = handle.Remove(&BrowserExtensionRemoveCompletedHandler::create(Box::new(move |_| {
-            // Delete the files only if Suppa unpacked them itself.
+            // Delete the files only if BrowserCraft unpacked them itself.
             if let Some(f) = &folder {
                 let p = PathBuf::from(f);
                 if p.starts_with(util::sub_dir("extensions")) {
@@ -402,7 +402,7 @@ fn add_folder(folder: PathBuf, from_store: bool) {
                 crate::popup::show(
                     "ext-done",
                     vec![
-                        crate::popup::Item::new(0, format!("✓  Added \"{name}\" to Suppa")).enabled(false),
+                        crate::popup::Item::new(0, format!("✓  Added \"{name}\" to BrowserCraft")).enabled(false),
                         crate::popup::Item::new(0, "Open its popup or options from ≡ → Extensions").enabled(false),
                         crate::popup::Item::sep(),
                         crate::popup::Item::new(1, "OK"),
@@ -457,7 +457,7 @@ fn install_from_current_page() {
     install_id(id);
 }
 
-/// "Add to Suppa" clicked on the Chrome Web Store: themed confirmation first.
+/// "Add to BrowserCraft" clicked on the Chrome Web Store: themed confirmation first.
 pub fn ask_install(id: String, name: String, anchor: windows::Win32::Foundation::POINT) {
     use crate::popup::{self, Item};
     let valid = id.len() == 32 && id.bytes().all(|b| (b'a'..=b'p').contains(&b));
@@ -476,13 +476,13 @@ pub fn ask_install(id: String, name: String, anchor: windows::Win32::Foundation:
     .unwrap_or(false);
     let items = if already {
         vec![
-            Item::new(0, format!("{name} is already added to Suppa")).enabled(false),
+            Item::new(0, format!("{name} is already added to BrowserCraft")).enabled(false),
             Item::sep(),
             Item::new(2, "OK"),
         ]
     } else {
         vec![
-            Item::new(0, format!("Add {name} to Suppa?")).enabled(false),
+            Item::new(0, format!("Add {name} to BrowserCraft?")).enabled(false),
             Item::new(0, "It can read and change data on the websites you visit").enabled(false),
             Item::sep(),
             Item::new(1, "Add extension").hot(true),

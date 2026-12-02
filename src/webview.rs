@@ -23,7 +23,7 @@ use crate::{adblock, extensions, newtab, popup, shortcuts, tabs, ui, util};
 ///  * process-per-site: all tabs of one site share one process (big RAM saving
 ///    with several tabs of the same site)
 ///  * no-pings: no <a ping> tracking requests
-///  * Chromium background services Suppa doesn't use are off (translate,
+///  * Chromium background services BrowserCraft doesn't use are off (translate,
 ///    optimization hints, cast/media router, domain reliability reports)
 const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,msEdgeShoppingUI,msEdgeEnhanceImagesEnabled,msEdgeTranslate,\
 Translate,OptimizationHints,OptimizationGuideModelDownloading,MediaRouter,DialMediaRouteProvider,InterestFeedContentSuggestions \
@@ -340,15 +340,28 @@ fn configure(wv: &ICoreWebView2) {
             &HSTRING::from(adblock::COLLECTOR_SCRIPT),
             None::<&ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>,
         );
-        // Chrome Web Store: "Add to Suppa" uses Suppa's own installer (scripts\webstore.js).
+        // Chrome Web Store: "Add to BrowserCraft" uses BrowserCraft's own installer (scripts\webstore.js).
         let _ = wv.AddScriptToExecuteOnDocumentCreated(
             &HSTRING::from(crate::scripts::read_text("webstore.js")),
             None::<&ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>,
         );
-        // Media info + this tab's own volume (scripts\media.js), and Suppa's
+        // Media info + this tab's own volume (scripts\media.js), and BrowserCraft's
         // address / card / password filling (scripts\forms.js).
         let _ = wv.AddScriptToExecuteOnDocumentCreated(
             &HSTRING::from(crate::scripts::read_text("media.js")),
+            None::<&ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>,
+        );
+        // Flash content through Ruffle (scripts\flash.js): loads Ruffle only on a page
+        // with Flash content, when Settings -> Play Flash content is on.
+        let flash = app::with(|s| s.settings.flash).unwrap_or(true);
+        let _ = wv.AddScriptToExecuteOnDocumentCreated(
+            &HSTRING::from(format!("window.__bcFlashOn = {flash};\n{}", crate::scripts::read_text("flash.js"))),
+            None::<&ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>,
+        );
+        // Unlock Google search results (scripts\unlocked.js): only acts on Google's
+        // result pages, and only when the setting is on (it asks first).
+        let _ = wv.AddScriptToExecuteOnDocumentCreated(
+            &HSTRING::from(crate::scripts::read_text("unlocked.js")),
             None::<&ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>,
         );
         if app::with(|s| s.settings.fill_forms).unwrap_or(true) {
@@ -657,7 +670,7 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
                 if page_message(id, &sender, &url, &msg) {
                     return Ok(());
                 }
-                // "Add to Suppa" on the Chrome Web Store (only trusted from that site).
+                // "Add to BrowserCraft" on the Chrome Web Store (only trusted from that site).
                 if let Some(rest) = msg.strip_prefix("suppa-ext-install:") {
                     if util::host_of(&url) == "chromewebstore.google.com" && url.starts_with("https://") {
                         if let Ok(v) = serde_json::from_str::<serde_json::Value>(rest) {
@@ -1032,11 +1045,20 @@ fn on_resource_requested(id: u32, args: &ICoreWebView2WebResourceRequestedEventA
     }
 }
 
-/// Messages of Suppa's own page scripts (media.js, forms.js, youtube.js).
+/// Messages of BrowserCraft's own page scripts (media.js, forms.js, youtube.js).
 /// Returns true when the message was one of them.
 fn page_message(id: u32, sender: &ICoreWebView2, url: &str, msg: &str) -> bool {
     if let Some(json) = msg.strip_prefix("suppa-translate:") {
         crate::translate::on_message(id, json);
+        return true;
+    }
+    // Unlock Google search results (scripts\unlocked.js).
+    if msg == "suppa-unlock-hello" {
+        crate::unlock::on_hello(sender, url);
+        return true;
+    }
+    if let Some(json) = msg.strip_prefix("suppa-unlock:") {
+        crate::unlock::on_notices(id, url, json);
         return true;
     }
     if let Some(name) = msg.strip_prefix("suppa-key:") {
@@ -1119,7 +1141,7 @@ thread_local! {
     static LAST_SKIP: std::cell::RefCell<Vec<(u32, Instant)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// YouTube's "Skip" button ignores clicks made by scripts, so Suppa clicks it
+/// YouTube's "Skip" button ignores clicks made by scripts, so BrowserCraft clicks it
 /// like a real mouse would (DevTools protocol, x/y in the page's CSS pixels).
 fn trusted_click(id: u32, wv: &ICoreWebView2, x: f64, y: f64) {
     if x < 0.0 || y < 0.0 {

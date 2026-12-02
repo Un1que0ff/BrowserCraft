@@ -309,11 +309,11 @@ fn setup(c: ICoreWebView2Controller) {
     });
 }
 
-/// Serves https://suppa.ui/* (bar, menus) from the scripts folder.
+/// Serves https://browsercraft.ui/* (bar, menus) from the scripts folder.
 pub fn serve_ui_files(wv: &ICoreWebView2) {
     let mut token = 0i64;
     unsafe {
-        let _ = wv.AddWebResourceRequestedFilter(w!("https://suppa.ui/*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+        let _ = wv.AddWebResourceRequestedFilter(w!("https://browsercraft.ui/*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
         let _ = wv.add_WebResourceRequested(
             &WebResourceRequestedEventHandler::create(Box::new(|_, args| {
                 let Some(args) = args else { return Ok(()) };
@@ -501,6 +501,11 @@ fn on_message(json: &str) {
             let i = num("index") as usize;
             util::post(hwnd, WM_APP_CLOSE_TAB_INDEX, i, 0);
         }
+        // Middle-click on Back / Forward.
+        "history_tab" => {
+            let dir = if num("dir") < 0.0 { -1 } else { 1 };
+            crate::tabs::open_history_entry(dir);
+        }
         "run" => {
             if let Some(cmd) = command_for(&s_str("name")) {
                 util::post(hwnd, WM_APP_COMMAND, cmd as usize, 0);
@@ -665,10 +670,10 @@ pub fn apply_icon(hwnd: HWND) {
     }
 }
 
-/// Suppa's shortcuts (desktop, Start menu, pinned to the taskbar) get the icon
+/// BrowserCraft's shortcuts (desktop, Start menu, pinned to the taskbar) get the icon
 /// for the Windows theme (white on a dark taskbar, black on a light one), and
 /// Windows is told to refresh its icon cache. Only shortcuts that point to this
-/// Suppa.exe are touched, and only when their icon is not the right one yet.
+/// BrowserCraft.exe are touched, and only when their icon is not the right one yet.
 /// Runs in the background (Shell calls can be slow).
 pub fn update_shortcut_icons() {
     let index = if windows_system_light() { 1 } else { 0 };
@@ -734,7 +739,7 @@ pub fn update_shortcut_icons() {
     });
 }
 
-/// Windows switched light / dark: the icon follows, and so does Suppa's theme
+/// Windows switched light / dark: the icon follows, and so does BrowserCraft's theme
 /// when it is set to "System".
 pub fn on_windows_theme_changed() {
     apply_icon(app::hwnd());
@@ -907,8 +912,8 @@ pub fn sync_now() {
             }
         }
         let title = match t {
-            Some(t) if !t.title.is_empty() => format!("{} - Suppa", t.title),
-            _ => "Suppa".to_string(),
+            Some(t) if !t.title.is_empty() => format!("{} - BrowserCraft", t.title),
+            _ => "BrowserCraft".to_string(),
         };
         unsafe {
             let _ = SetWindowTextW(s.hwnd, &HSTRING::from(title));

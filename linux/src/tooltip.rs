@@ -1,4 +1,4 @@
-// Tooltips of the bar (a tab's full name, button names) in Suppa's own colours
+// Tooltips of the bar (a tab's full name, button names) in BrowserCraft's own colours
 // and font instead of the desktop's: a small borderless window under the mouse.
 use std::cell::RefCell;
 
@@ -31,11 +31,17 @@ fn create() -> Option<()> {
     label.set_max_width_chars(60);
     label.set_xalign(0.0);
     let css = gtk::CssProvider::new();
-    window.style_context().add_provider(&css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
-    label.style_context().add_provider(&css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
-    window.style_context().add_class("suppa-tip");
-    window.add(&label);
-    label.show();
+    // The colours, border and padding are on a box around the label (GTK
+    // ignores padding on the window itself).
+    let frame = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    for w in [window.upcast_ref::<gtk::Widget>(), frame.upcast_ref(), label.upcast_ref()] {
+        w.style_context().add_provider(&css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+    }
+    window.style_context().add_class("suppa-tipwin");
+    frame.style_context().add_class("suppa-tip");
+    frame.add(&label);
+    window.add(&frame);
+    frame.show_all();
     TIP.with(|t| *t.borrow_mut() = Some(Tip { window, label, css }));
     Some(())
 }
@@ -60,12 +66,14 @@ pub fn show(text: &str, at: POINT) {
         let Some(t) = t.as_ref() else { return };
         let _ = t.css.load_from_data(
             format!(
-                ".suppa-tip {{ background: {panel}; border: 1px solid {border}; border-radius: 6px; padding: 5px 9px; }} \
+                ".suppa-tipwin {{ background: {panel}; }} .suppa-tip {{ background: {panel}; border: 1px solid {border}; padding: 5px 9px; }} \
                  label {{ color: {fg}; font-family: {family}; font-size: {px}px; }}"
             )
             .as_bytes(),
         );
         t.label.set_text(text);
+        // Short texts stay on one line (a wrapping label would fold them to its minimum width).
+        t.label.set_line_wrap(text.chars().count() > 60);
         t.window.resize(1, 1);
         let (_, nat) = t.window.preferred_size();
         let wa = gtk::gdk::Display::default()
@@ -78,6 +86,7 @@ pub fn show(text: &str, at: POINT) {
         if y + nat.height > wa.1 + wa.3 {
             y = at.y - nat.height - 34;
         }
+        t.window.resize(nat.width.max(1), nat.height.max(1));
         t.window.move_(x, y);
         t.window.show();
     });

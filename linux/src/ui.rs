@@ -1,5 +1,5 @@
 // The bar (tabs, address bar, saved tabs): scripts/ui.html in a WebKit view,
-// the same page as on Windows. It talks to Suppa with
+// the same page as on Windows. It talks to BrowserCraft with
 // window.chrome.webview.postMessage(...) and gets messages through the
 // "message" event; BRIDGE_JS provides that API on Linux.
 use std::cell::Cell;
@@ -13,10 +13,10 @@ use crate::app::{self, *};
 use crate::popup::POINT;
 use crate::{settings, tabs, util};
 
-/// window.chrome.webview for Suppa's own pages (suppa://...), like WebView2 has.
+/// window.chrome.webview for BrowserCraft's own pages (browsercraft://...), like WebView2 has.
 /// Web pages don't get it (sites check window.chrome to detect Chrome).
 pub const BRIDGE_JS: &str = r#"(function(){
-if(location.protocol!=='suppa:'||(window.chrome&&window.chrome.webview))return;
+if(location.protocol!=='browsercraft:'||(window.chrome&&window.chrome.webview))return;
 var L=[];window.chrome=window.chrome||{};
 window.chrome.webview={
  postMessage:function(m){window.webkit.messageHandlers.suppa.postMessage(typeof m==='string'?m:JSON.stringify(m));},
@@ -203,6 +203,8 @@ fn on_message(json: &str) {
         "navigate" => tabs::navigate_active(&s_str("text")),
         "activate" => tabs::activate(num("index") as usize),
         "close" => tabs::close_tab(num("index") as usize),
+        // Middle-click on Back / Forward.
+        "history_tab" => tabs::open_history_entry(if num("dir") < 0.0 { -1 } else { 1 }),
         "run" => {
             if let Some(cmd) = command_for(&s_str("name")) {
                 crate::window::command(cmd);
@@ -337,13 +339,13 @@ pub fn system_dark() -> bool {
     }
     let theme = get("gtk-theme");
     if theme.is_empty() {
-        // No GNOME settings: Suppa's own default.
+        // No GNOME settings: BrowserCraft's own default.
         return true;
     }
     theme.contains("dark")
 }
 
-/// The desktop switched light / dark: Suppa follows when its theme is "System".
+/// The desktop switched light / dark: BrowserCraft follows when its theme is "System".
 pub fn follow_system_theme() {
     let changed = app::with(|s| {
         if !s.settings.theme_system {
@@ -424,8 +426,8 @@ pub fn sync_now() {
         let back = view.as_ref().map(|v| v.can_go_back()).unwrap_or(false);
         let fwd = view.as_ref().map(|v| v.can_go_forward()).unwrap_or(false);
         let title = match t {
-            Some(t) if !t.title.is_empty() => format!("{} - Suppa", t.title),
-            _ => "Suppa".to_string(),
+            Some(t) if !t.title.is_empty() => format!("{} - BrowserCraft", t.title),
+            _ => "BrowserCraft".to_string(),
         };
         s.window.set_title(&title);
         json!({

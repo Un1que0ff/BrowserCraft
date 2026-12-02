@@ -1,8 +1,8 @@
-Suppa Browser - scripts folder
+BrowserCraft - scripts folder
 =============================
 
-Everything in this folder is loaded when Suppa starts. Edit any file, then press
-"Update" in the browser (it lights up when it sees a change). Suppa saves your
+Everything in this folder is loaded when BrowserCraft starts. Edit any file, then press
+"Update" in the browser (it lights up when it sees a change). BrowserCraft saves your
 tabs, closes and reopens with the new files.
 
   ui.html / ui.css / ui.js   the top bar (tabs, buttons, address bar, colours)
@@ -13,4 +13,4 @@ tabs, closes and reopens with the new files.
                              - files starting with "_" are ignored
   filters\*.txt              your own ad-block rules (EasyList / uBlock syntax)
 
-If you delete this folder, Suppa recreates the default files next to Suppa.exe.
+If you delete this folder, BrowserCraft recreates the default files next to BrowserCraft.exe.

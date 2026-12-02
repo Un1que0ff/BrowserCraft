@@ -1,5 +1,5 @@
 // Player button and per-tab sound, like on Windows.
-//  * scripts/media.js runs in every page: it tells Suppa what the page plays
+//  * scripts/media.js runs in every page: it tells BrowserCraft what the page plays
 //    (title, artist, cover, position) and gives each tab its own volume.
 //  * The player button next to the download button opens a popup with a card
 //    per tab that plays: cover or a live video preview, play / pause, previous /

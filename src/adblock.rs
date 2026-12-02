@@ -223,7 +223,7 @@ pub fn document_script(url: &str) -> String {
         let res = engine.url_cosmetic_resources(url);
         let css = css_rules(res.hide_selectors.iter());
         let host = util::host_of(url);
-        // YouTube: Suppa's own ad skipper as well (scripts\youtube.js).
+        // YouTube: BrowserCraft's own ad skipper as well (scripts\youtube.js).
         let yt = if is_youtube(&host) { crate::scripts::youtube_script() } else { "" };
         if css.is_empty() && res.injected_script.is_empty() && yt.is_empty() {
             return String::new();

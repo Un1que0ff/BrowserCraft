@@ -83,7 +83,7 @@ fn password(hwnd: HWND, reason: &str) -> bool {
     use windows::Win32::Security::*;
     unsafe {
         let msg = HSTRING::from(reason);
-        let caption = HSTRING::from("Suppa");
+        let caption = HSTRING::from("BrowserCraft");
         let info = CREDUI_INFOW {
             cbSize: std::mem::size_of::<CREDUI_INFOW>() as u32,
             hwndParent: hwnd,
