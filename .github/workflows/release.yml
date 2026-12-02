@@ -31,7 +31,7 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
       - name: Rust
         run: rustup toolchain install stable --profile minimal && rustup default stable && rustup target add x86_64-pc-windows-msvc
-      - name: Build BrowserCraft.exe
+      - name: Build BrowserCraft.exe and BrowserCraftSetup.exe
         shell: pwsh
         run: |
           # Same flags as build.bat: static C runtime, no local folder paths in the exe.
@@ -39,9 +39,6 @@ jobs:
           $env:CARGO_ENCODED_RUSTFLAGS = $f -join [char]0x1f
           cargo build --release
           if ($LASTEXITCODE) { exit 1 }
-      - name: Build BrowserCraftSetup.exe
-        shell: pwsh
-        run: |
           Push-Location installer
           $f = @('-Ctarget-feature=+crt-static', ('--remap-path-prefix=' + (Split-Path (Get-Location).Path) + '=.'))
           $env:CARGO_ENCODED_RUSTFLAGS = $f -join [char]0x1f

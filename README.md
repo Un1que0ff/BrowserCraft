@@ -44,8 +44,6 @@ Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is al
 - **Safer and tidier** - a warning before sites without HTTPS (BrowserCraft tries the secure address first), desktop notifications for websites and finished downloads, and your choice of interface font and text size.
 - **Linux too** - the same browser on GTK + WebKitGTK with history, downloads, the player, Save video, Translate and self-updates ([Linux](#linux)).
 - **PDF and Flash** - PDFs open right in the tab (Windows: the engine's viewer; Linux: [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0)), and old Flash games and animations play again with [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0).
-- **Site permissions** - camera, microphone, location, notifications and pop-ups are asked per site and remembered (Allow / Block); Settings → Privacy → Site permissions lists and changes them. Video calls (Meet, Discord, Zoom) work on Linux too. Pop-ups a page opens by itself are blocked until you allow them for that site.
-- **Reader mode and tab search** - `F9` turns an article into clean text in your theme and font (with Translate page too); `Ctrl+Shift+A` finds any open tab, recently closed tab or page from your history as you type.
 - **Hackable** - the whole interface is plain HTML/CSS/JS in a folder next to the exe; edit it and press **Update**.
 
 ---
@@ -131,7 +129,6 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 - **Tab groups**: drag a tab and **hold it over the middle of another tab** → they become a group (or the tab joins that tab's group). Each group has a coloured label: click it to collapse/expand, right-click to rename, change colour, ungroup or close the group. Grouped tabs are tinted with the group's colour. Right-click a tab → *Add to new group / Remove from group / Ungroup*. Groups are saved with the session.
 - **New window**: drag a tab out of the window and let go - it opens in a new window (same logins and extensions).
 - **Incognito**: `Ctrl+Shift+N` - a separate private profile; nothing is saved.
-- **Tab search**: `Ctrl+Shift+A` (≡ → Search tabs and history) - type a few letters to find open tabs, recently closed tabs and pages from your history; arrow keys and Enter (or click) switch to the tab or open the page. Without typing, the previous tab is chosen, so `Ctrl+Shift+A`, `Enter` switches back and forth.
 - **Crash recovery**: open tabs and groups are saved 2 seconds after every change and always come back after a crash.
 
 ### Saved tabs (bookmarks)
@@ -191,8 +188,6 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 - **Notifications**: websites can ask to show notifications (as Windows or desktop notifications), and BrowserCraft tells you when a download finishes while it is in the background. Settings → Privacy turns them off.
 - **Font and text size** for the bar, menus, Settings and BrowserCraft's pages: Settings → Appearance → Text (any font installed on your PC).
 - **Unlock Google search results** (Settings → Start and search, off by default): on Google's result pages no hidden "similar results", no personalised results and no silent query changes, a **Web only** button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The idea comes from [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/); BrowserCraft has its own code for it.
-- **Reader mode** (`F9`, ≡ → Reader mode): the article of the page as clean text in your theme, without menus, ads and sidebars, with its reading time; serif or sans-serif font and A− / A+ (also Settings → Start and search → Reader mode). `Esc` or `F9` goes back. Translate page works on it too. The article is found by [Readability](https://github.com/mozilla/readability) by [Mozilla](https://github.com/mozilla), the same as Firefox's Reader View.
-- **Site permissions**: when a site wants your camera, microphone, location or notifications, or opens a pop-up by itself (not after a click), BrowserCraft asks - **Allow** or **Block**, remembered for that site. **Settings → Privacy → Site permissions** lists every site with Ask / Allow / Block for each, lets you add a site, remove one or forget them all. Incognito tabs keep their answers until BrowserCraft closes.
 
 ### History and downloads
 - **History** (`Ctrl+H`, ≡ → History): every page opened in a normal tab, grouped by day, with search; delete single pages, the last hour or everything. The first start copies the history the engine already had. Incognito tabs are never recorded.
@@ -239,7 +234,6 @@ The same keys as Chrome, Edge and Firefox. `F1` (≡ → Help and feedback → K
 | `Alt+F`, `Alt+E`, `F10` | Open the ≡ menu |
 | `F11` | Full screen |
 | `Ctrl+H` / `Ctrl+J` / `Shift+Esc` | History / downloads / task manager |
-| `Ctrl+Shift+A` / `F9` | Search open tabs, closed tabs and history / Reader mode |
 | `Ctrl+Shift+M` / `Ctrl+Shift+G` | Player / copy a new strong password |
 | `Ctrl+O` / `Ctrl+U` | Open a file / page source |
 | `Ctrl+Shift+Delete` | Clear browsing data |
@@ -266,10 +260,7 @@ The same keys as Chrome, Edge and Firefox. `F1` (≡ → Help and feedback → K
 
 **Build it yourself:** double-click **`build.bat`**. It installs anything missing (Rust, the Microsoft C++ Build Tools, the WebView2 runtime), then builds `dist\BrowserCraft.exe` (with the `scripts` folder next to it) and `dist\BrowserCraftSetup.exe`.
 
-### Tests
-
-Every push runs [Tests](.github/workflows/tests.yml) on GitHub: unit tests on Windows and Linux, the program's self-test on real Windows (its interface and a page load in WebView2) and on Linux, the setup updating a Suppa Browser installation and uninstalling (`tests/windows/setup-test.ps1`), and the interface pages in Chromium (`tests/pages/run.js`). Run the page tests yourself with `npm install playwright && npx playwright install chromium && node tests/pages/run.js`; `BrowserCraft.exe --self-test result.txt` (Linux: `browsercraft --self-test result.txt`) checks a build.
-
+**Code signing (optional):** with a code-signing certificate, `build.bat` signs `BrowserCraft.exe` and `BrowserCraftSetup.exe` so Windows SmartScreen trusts them. Set one of these in your environment before running it (never in a file in the project): `BROWSERCRAFT_SIGN_THUMBPRINT` (a certificate in your Windows certificate store), `BROWSERCRAFT_SIGN_PFX` + `BROWSERCRAFT_SIGN_PASSWORD` (a `.pfx` file), or `BROWSERCRAFT_SIGN_ARGS` (your own `signtool` arguments, e.g. for Azure Trusted Signing). It needs `signtool.exe` from the Windows SDK. Without them the build is unsigned, as before.
 ### Linux
 
 BrowserCraft for Linux is the same browser on **GTK + WebKitGTK** (the engine of GNOME Web) instead of WebView2. It uses the same `scripts` folder, so the bar, menus, Settings, themes, layouts, saved tabs, tab groups, ad blocker, cookie-popup handling, incognito tabs, crash recovery and the Update button work the same way.
@@ -282,11 +273,11 @@ BrowserCraft for Linux is the same browser on **GTK + WebKitGTK** (the engine of
 sh install.sh
 ```
 
-It installs for your user only (no root): the program in `~/.local/share/browsercraft`, a `browsercraft` command in `~/.local/bin` and a menu entry with the icon. `sh install.sh --uninstall` removes it; your settings and tabs stay in `~/.local/share/BrowserCraft`.
+It installs for your user only (no root): the program in `~/.local/share/suppa-browser`, a `suppa` command in `~/.local/bin` and a menu entry with the icon. `sh install.sh --uninstall` removes it; your settings and tabs stay in `~/.local/share/BrowserCraft`.
 
-**Build it yourself:** `sh linux/build.sh` installs what is missing (Rust, the WebKitGTK development files), then builds `dist/linux/` with `browsercraft`, `scripts/` and `install.sh`.
+**Build it yourself:** `sh linux/build.sh` installs what is missing (Rust, the WebKitGTK development files), then builds `dist/linux/` with `suppa`, `scripts/` and `install.sh`.
 
-Not in the Linux version (yet): Chrome extensions (WebKitGTK has no extension support), Dropbox sync, backup and bookmark import, the setup program (`install.sh` installs it; after that BrowserCraft updates itself), freezing background tabs (they are unloaded after the set time instead) and the interface tint. It has history, downloads with progress and a stop button, the player with a volume for each tab, Save video / MP3, PDF files in the tab, Flash, Translate, **passwords, addresses and cards** (saved when you sign in, filled with the key button; encrypted, with the key in your desktop keyring - GNOME Keyring / KWallet - or in a file only you can read), the HTTPS warning, desktop notifications, all five languages, font and text size, and updates from GitHub. On Wayland desktops BrowserCraft runs through XWayland so its menus can be placed exactly.
+Not in the Linux version (yet): Chrome extensions (WebKitGTK has no extension support), saved passwords and form filling (addresses and payments), backup and bookmark import, the setup program (`install.sh` installs it; after that BrowserCraft updates itself), freezing background tabs (they are unloaded after the set time instead) and the interface tint. Since 0.14 it has history, downloads with progress and a stop button, the player with a volume for each tab, Save video / MP3, Translate, the HTTPS warning, desktop notifications, all five languages, font and text size, and updates from GitHub. On Wayland desktops BrowserCraft runs through XWayland so its menus can be placed exactly.
 
 ---
 
@@ -308,7 +299,6 @@ Everything in `scripts\` next to `BrowserCraft.exe` can be edited:
 | `unlocked.js` | Unlock Google search results (off by default) |
 | `flash.js` | Flash content through Ruffle |
 | `pdf.html`, `pdfjs\` | the PDF viewer on Linux (PDF.js by Mozilla) |
-| `reader.js`, `readability\` | Reader mode (Readability by Mozilla finds the article) |
 | `webstore.js` | the Chrome Web Store "Add to BrowserCraft" helper |
 | `newtab.html` | the optional BrowserCraft start page (search and most-used sites) |
 | `history.html`, `downloads.html` | the History and Downloads pages |
@@ -345,8 +335,6 @@ When a file changes, the **≡** button becomes **Update ≡** - click Update an
 | `src/i18n.rs` | Interface language for menus and dialogs (`scripts/i18n.js` translates the pages; both use `scripts/lang.json`) |
 | `src/media.rs` / `src/savemedia.rs` | Player button and popup, per-tab volume (`scripts/media.js`) / Save video and Save as MP3 |
 | `src/translate.rs` / `src/translate_core.rs` | Translate a selection / translate a page in place (shared with Linux: collects the text, asks Google, puts the words back) |
-| `src/permissions.rs` | Site permissions: camera, microphone, location, notifications and pop-ups per site (`permissions.json`), shared with Linux |
-| `src/reader.rs` / `src/tabsearch.rs` | Reader mode (`scripts/reader.js`) / tab search (`Ctrl+Shift+A`), shared with Linux |
 | `src/notify.rs` / `src/tooltip.rs` | Windows notifications / tooltips in BrowserCraft's own colours |
 | `src/scripts.rs` | The scripts folder, change detection, rebuild |
 | `src/default_browser.rs`, `src/shortcuts.rs`, `src/menu.rs`, `src/util.rs` | Default browser, shortcuts, ≡ menu, helpers |
@@ -373,10 +361,7 @@ BrowserCraft is made by [Un1que0ff](https://github.com/Un1que0ff). It builds on,
 - [WebKitGTK](https://webkitgtk.org/) (the engine on Linux), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) – [yt-dlp](https://github.com/yt-dlp), [FFmpeg](https://ffmpeg.org/) ([FFmpeg-Builds](https://github.com/yt-dlp/FFmpeg-Builds)) – Save video / Save as MP3 (downloaded when you first use it)
-- [aes-gcm](https://github.com/RustCrypto/AEADs) – [RustCrypto](https://github.com/RustCrypto) (MIT / Apache-2.0), [libsecret](https://gitlab.gnome.org/GNOME/libsecret) `secret-tool` – [GNOME](https://www.gnome.org/) – passwords on Linux
-- [Playwright](https://github.com/microsoft/playwright) – [Microsoft](https://github.com/microsoft) (Apache-2.0) – the automated page tests
 - [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – the PDF viewer on Linux
-- [Readability](https://github.com/mozilla/readability) – [Mozilla](https://github.com/mozilla) (Apache-2.0) – Reader mode
 - [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – Ruffle contributors – Flash content
 - [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – the idea behind *Unlock Google search results* (BrowserCraft has its own code for it)
 - [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – services used by Translate and Unlock Google search results

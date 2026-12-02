@@ -510,27 +510,6 @@ pub fn message(text: &str) {
     show("message", items, POINT::default(), false, |_| {});
 }
 
-/// A site asks for a permission (camera, location...): Allow or Block, both
-/// remembered by the caller. `on_answer(None)`: closed without an answer
-/// (denied this time only).
-pub fn ask_permission(title: &str, text: &str, on_answer: impl FnOnce(Option<bool>) + 'static) {
-    let (title, text) = (crate::i18n::tr(title), crate::i18n::tr(text));
-    let items = vec![
-        Item::heading(&title),
-        Item::text(&text),
-        Item::sep(),
-        Item::new(1, crate::i18n::tr("Allow")).hot(true),
-        Item::new(2, crate::i18n::tr("Block")),
-    ];
-    show("dialog-permission", items, POINT::default(), false, move |pick| {
-        on_answer(match pick {
-            Some(1) => Some(true),
-            Some(2) => Some(false),
-            _ => None,
-        })
-    });
-}
-
 /// Yes / no question in the themed dialog.
 pub fn confirm(title: &str, text: &str, yes: &str, no: &str, on_answer: impl FnOnce(bool) + 'static) {
     let (title, text, yes, no) = (crate::i18n::tr(title), crate::i18n::tr(text), crate::i18n::tr(yes), crate::i18n::tr(no));

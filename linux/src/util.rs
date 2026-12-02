@@ -7,11 +7,6 @@ use std::path::{Path, PathBuf};
 pub fn data_dir() -> PathBuf {
     static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
-        // Tests (CI): a separate, throwaway profile.
-        if let Some(d) = std::env::var_os("BROWSERCRAFT_DATA_DIR").map(PathBuf::from).filter(|d| d.is_absolute()) {
-            let _ = std::fs::create_dir_all(&d);
-            return d;
-        }
         let base = std::env::var_os("XDG_DATA_HOME")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())

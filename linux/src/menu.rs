@@ -50,7 +50,6 @@ pub fn show_main() {
         Item::cmd(CMD_NEW_INCOGNITO, tr("New incognito tab")).glyph("incognito").key("Ctrl+Shift+N"),
         Item::cmd(CMD_REOPEN_TAB, tr("Reopen closed tab")).glyph("reopen").key("Ctrl+Shift+T").enabled(closed),
         Item::sep(),
-        Item::cmd(CMD_TAB_SEARCH, tr("Search tabs and history")).glyph("search").key("Ctrl+Shift+A"),
         Item::cmd(CMD_HISTORY, tr("History")).glyph("history").key("Ctrl+H"),
         Item::cmd(CMD_DOWNLOADS, tr("Downloads")).glyph("downloads").key("Ctrl+J"),
         Item::cmd(CMD_PLAYER, tr("Player")).glyph("music").key("Ctrl+Shift+M"),
@@ -76,7 +75,6 @@ pub fn show_main() {
         )
         .glyph("page"),
         Item::cmd(CMD_TRANSLATE_PAGE, tr("Translate page")).glyph("translate"),
-        Item::cmd(CMD_READER, tr("Reader mode")).glyph("reader").key("F9"),
         Item::cmd(CMD_FULLSCREEN, tr("Full screen")).glyph("fullscreen").key("F11"),
         Item::sep(),
         Item::sub(tr("Ad blocker"), adblock_items()).glyph("shield"),
@@ -147,7 +145,7 @@ pub fn show_main() {
 /// ≡ -> Help -> Keyboard shortcuts (F1).
 pub fn show_shortcuts() {
     use crate::i18n::tr;
-    const KEYS: [(&str, &str); 37] = [
+    const KEYS: [(&str, &str); 35] = [
         ("Ctrl+T / Ctrl+N", "New tab"),
         ("Ctrl+Shift+N", "New incognito tab"),
         ("Ctrl+W / Ctrl+F4", "Close tab"),
@@ -167,8 +165,6 @@ pub fn show_shortcuts() {
         ("Alt+Home", "Home page"),
         ("Ctrl+D", "Save the page to the saved tabs bar"),
         ("Ctrl+Shift+B", "Show / hide the saved tabs bar"),
-        ("Ctrl+Shift+A", "Search open tabs, closed tabs and history"),
-        ("F9", "Reader mode"),
         ("Ctrl+H", "History"),
         ("Ctrl+J", "Downloads"),
         ("Ctrl+Shift+M", "Player (what plays in your tabs)"),
