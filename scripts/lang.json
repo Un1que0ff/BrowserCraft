@@ -444,8 +444,6 @@
   "Downloading the update…": "Загрузка обновления…",
   "The page was not translated": "Страница не переведена",
   "Google Translate did not answer. Check your internet connection and try again.": "Google Переводчик не ответил. Проверьте подключение к интернету и попробуйте снова.",
-  "Back (Alt+Left) - middle-click: in a new tab": "Назад (Alt+Влево) — средняя кнопка: в новой вкладке",
-  "Forward (Alt+Right) - middle-click: in a new tab": "Вперёд (Alt+Вправо) — средняя кнопка: в новой вкладке",
   "Middle-click Back / Forward": "Средняя кнопка по «Назад» / «Вперёд»",
   "The previous / next page in a new tab": "Предыдущая / следующая страница в новой вкладке"
  },
@@ -887,8 +885,6 @@
   "Downloading the update…": "Update wird heruntergeladen…",
   "The page was not translated": "Die Seite wurde nicht übersetzt",
   "Google Translate did not answer. Check your internet connection and try again.": "Google Übersetzer hat nicht geantwortet. Prüfe deine Internetverbindung und versuche es erneut.",
-  "Back (Alt+Left) - middle-click: in a new tab": "Zurück (Alt+Links) – Mittelklick: in neuem Tab",
-  "Forward (Alt+Right) - middle-click: in a new tab": "Vorwärts (Alt+Rechts) – Mittelklick: in neuem Tab",
   "Middle-click Back / Forward": "Mittelklick auf Zurück / Vorwärts",
   "The previous / next page in a new tab": "Vorherige / nächste Seite in neuem Tab"
  },
@@ -1330,8 +1326,6 @@
   "Downloading the update…": "Descargando la actualización…",
   "The page was not translated": "La página no se tradujo",
   "Google Translate did not answer. Check your internet connection and try again.": "Google Traductor no respondió. Comprueba tu conexión a internet e inténtalo de nuevo.",
-  "Back (Alt+Left) - middle-click: in a new tab": "Atrás (Alt+Izquierda): clic central, en una pestaña nueva",
-  "Forward (Alt+Right) - middle-click: in a new tab": "Adelante (Alt+Derecha): clic central, en una pestaña nueva",
   "Middle-click Back / Forward": "Clic central en Atrás / Adelante",
   "The previous / next page in a new tab": "La página anterior / siguiente en una pestaña nueva"
  },
@@ -1773,8 +1767,6 @@
   "Downloading the update…": "正在下载更新…",
   "The page was not translated": "页面未翻译",
   "Google Translate did not answer. Check your internet connection and try again.": "Google 翻译没有响应。请检查网络连接后重试。",
-  "Back (Alt+Left) - middle-click: in a new tab": "后退 (Alt+Left) - 中键单击：在新标签页中打开",
-  "Forward (Alt+Right) - middle-click: in a new tab": "前进 (Alt+Right) - 中键单击：在新标签页中打开",
   "Middle-click Back / Forward": "中键单击 后退 / 前进",
   "The previous / next page in a new tab": "在新标签页中打开上一页 / 下一页"
  }
