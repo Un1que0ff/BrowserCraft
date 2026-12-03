@@ -113,7 +113,6 @@
 | Только при включённых **подсказках поиска при вводе** (Настройки → Запуск и поиск, включено по умолчанию), пока вы печатаете в адресной строке | служба подсказок вашего поисковика (suggestqueries.google.com, duckduckgo.com, api.bing.com, search.brave.com) | то, что вы уже набрали, чтобы подсказать запросы (вкладки и история подсказываются только на вашем компьютере) |
 | При первом запуске, затем раз в 4 дня, при включённых **чистых ссылках** | raw.githubusercontent.com | загрузить правила ClearURLs (какие части адреса следящие) |
 | Только когда вы пользуетесь **переводом** или **«Перевести страницу»** | translate.googleapis.com, translate.google.com | выделенный текст или текст страницы отправляется в Google Переводчик для перевода |
-| Только при включённой **разблокировке результатов Google**, на странице результатов, где Google сообщает об удалении | lumendatabase.org | прочитать публичные уведомления об авторских правах, на которые ссылается Google, чтобы показать удалённые сайты |
 | Только на странице с Flash, при включённом **Воспроизводить Flash** | cdn.jsdelivr.net | загрузить Ruffle (эмулятор Flash, фиксированная версия, проверяется по хешу) |
 | Только при первом использовании **Сохранить видео / MP3** (сначала спрашивается), затем проверка обновления yt-dlp не чаще раза в неделю при сохранении | github.com | скачать yt-dlp и FFmpeg в папку данных BrowserCraft (`tools\`) |
 
@@ -197,7 +196,7 @@
 - **Сайты без HTTPS**: адрес `http://` сначала пробуется как `https://`; если у сайта нет защищённой версии, BrowserCraft спрашивает, открывать ли его (*Продолжить* / *Закрыть*). Адреса в вашей локальной сети (роутер, NAS) не вызывают предупреждения. Настройки → Конфиденциальность.
 - **Уведомления**: сайты могут попросить разрешение показывать уведомления (как уведомления Windows или рабочего стола), а BrowserCraft сообщает о завершённой загрузке, когда он в фоне. Отключаются в Настройки → Конфиденциальность.
 - **Шрифт и размер текста** панели, меню, Настроек и страниц BrowserCraft: Настройки → Внешний вид → Текст (любой шрифт, установленный на компьютере).
-- **Разблокировать результаты поиска Google** (Настройки → Запуск и поиск, по умолчанию выключено): на страницах результатов Google — без скрытых «похожих результатов», без персонализации и без тихой замены запроса, кнопка **Web only** (без AI Overview), а внизу — сайты, удалённые Google по жалобам на авторские права (DMCA), со ссылками на Wayback Machine и archive.ph. Идея взята из [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/); у BrowserCraft свой код. Lumen сначала просит пройти проверку на бота: пока вы её не прошли, BrowserCraft даёт ссылки на запросы; откройте один и пройдите проверку, и сайты снова будут в списке (BrowserCraft читает уведомления с пропуском вашего браузера, пока Lumen не попросит снова). **Только веб** — переключатель рядом с поисковой строкой Google (в цвете акцента, с пояснением при наведении): когда он включён, каждый поиск показывает только веб-результаты без AI Overview и без рекламы, пока вы его не выключите; BrowserCraft это запоминает.
+- **Только веб** в Google (Настройки → Запуск и поиск): кнопка рядом с поисковой строкой Google (в акцентном цвете, с пояснением при наведении) переключает на простые веб-результаты, без AI Overview и без рекламы. BrowserCraft запоминает выбор: пока он включён, каждый поиск Google показывает только веб-результаты, пока вы его не выключите. Идея кнопки взята из [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) от [momenbasel](https://github.com/momenbasel); код у BrowserCraft свой.
 - **Режим чтения** (`F9`, ≡ → Режим чтения): статья страницы чистым текстом в вашей теме, без меню, рекламы и боковых панелей, со временем чтения; шрифт с засечками или без и A− / A+ (также Настройки → Запуск и поиск → Режим чтения). `Esc` или `F9` возвращает к странице. Перевод страницы работает и здесь. Статью находит [Readability](https://github.com/mozilla/readability) от [Mozilla](https://github.com/mozilla) — то же, что в режиме чтения Firefox.
 - **Разрешения сайтов**: когда сайту нужны камера, микрофон, местоположение или уведомления, или он сам (не после щелчка) открывает всплывающее окно, BrowserCraft спрашивает — **Разрешить** или **Блокировать**, и ответ запоминается для этого сайта. **Настройки → Конфиденциальность → Разрешения сайтов** показывает все сайты с выбором Спрашивать / Разрешить / Блокировать для каждого, позволяет добавить сайт, удалить его или забыть все. Вкладки инкогнито помнят ответы до закрытия BrowserCraft.
 
@@ -313,7 +312,7 @@ sh install.sh
 | `forms.js` | кнопка-ключ в формах: адреса, карты, PayPal, пароли |
 | `media.js` | данные для плеера и громкость каждой вкладки |
 | `text.js` | шрифт и размер текста интерфейса |
-| `unlocked.js` | разблокировка результатов поиска Google (по умолчанию выключена) |
+| `webonly.js` | кнопка «Только веб» в Google |
 | `flash.js` | Flash через Ruffle |
 | `pdf.html`, `pdfjs\` | просмотр PDF в Linux (PDF.js от Mozilla) |
 | `reader.js`, `readability\` | режим чтения (статью находит Readability от Mozilla) |
@@ -385,8 +384,8 @@ BrowserCraft создан [Un1que0ff](https://github.com/Un1que0ff). Он пос
 - [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – просмотр PDF в Linux
 - [Readability](https://github.com/mozilla/readability) – [Mozilla](https://github.com/mozilla) (Apache-2.0) – режим чтения
 - [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – участники Ruffle – Flash
-- [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – идея функции *Разблокировать результаты поиска Google* (у BrowserCraft свой код)
-- [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – сервисы, которые используют перевод и разблокировка результатов Google
+- [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel) – идея кнопки *Только веб* в Google (код у BrowserCraft свой)
+- [Google Translate](https://translate.google.com/) – используется переводом
 
 ## Лицензия
 

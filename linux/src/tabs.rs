@@ -57,8 +57,8 @@ pub fn add_scripts(ucm: &UserContentManager, incognito: bool) {
     // Flash content through Ruffle (scripts/flash.js): only on pages with Flash, when on.
     let flash = app::with(|s| s.settings.flash).unwrap_or(true);
     add(&format!("window.__bcFlashOn = {flash};\n{}", crate::scripts::read_text("flash.js")), true, false);
-    // Unlock Google search results: acts on Google's result pages only, when on.
-    add(&crate::scripts::read_text("unlocked.js"), false, true);
+    // "Web only" on Google: acts on Google's result pages only.
+    add(&crate::scripts::read_text("webonly.js"), false, true);
     let _ = incognito; // private tabs run your user scripts too, like on Windows
     for code in crate::scripts::user_scripts() {
         add(&code, false, false);
@@ -120,7 +120,6 @@ fn make_view(id: u32, incognito: bool, related: Option<&WebView>) -> Option<WebV
 fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
     view.connect_title_notify(move |v| {
         let title = v.title().map(|t| t.to_string()).unwrap_or_default();
-        crate::unlock::on_title(id, &v.uri().map(|u| u.to_string()).unwrap_or_default(), &title);
         let r = app::with(|s| {
             let t = s.tab_mut(id)?;
             t.title = title.clone();
@@ -406,26 +405,21 @@ fn on_page_message(view: &WebView, id: u32, text: &str) {
             return;
         }
     }
-    if text == "suppa-unlock-hello" {
-        crate::unlock::on_hello(view, &uri);
+    // "Web only" on Google (scripts/webonly.js): its colours and the remembered choice.
+    if text == "suppa-webonly-hello" {
+        if crate::webonly::is_google(&uri) {
+            let js = app::with(|s| crate::webonly::start_js(&s.accent, &s.settings)).unwrap_or_default();
+            run_js(view, &js);
+        }
         return;
     }
-    // Unlock Google: the "Web only" button switched (remembered for every search).
-    if let Some(v) = text.strip_prefix("suppa-unlock-webonly:") {
+    // The "Web only" button switched (remembered for every search).
+    if let Some(v) = text.strip_prefix("suppa-webonly:") {
         app::with(|s| {
-            if crate::unlock_core::set_web_only(&mut s.settings, v) {
+            if crate::webonly::set(&mut s.settings, v) {
                 crate::settings::save(&s.settings);
             }
         });
-        return;
-    }
-    // The Lumen tab read the notices (after you passed Lumen's bot check).
-    if let Some(json) = text.strip_prefix("suppa-lumen:") {
-        crate::unlock::on_lumen_pages(id, &uri, json);
-        return;
-    }
-    if let Some(json) = text.strip_prefix("suppa-unlock:") {
-        crate::unlock::on_notices(id, &uri, json);
         return;
     }
     if let Some(json) = text.strip_prefix("suppa-translate:") {

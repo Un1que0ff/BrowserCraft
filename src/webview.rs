@@ -358,10 +358,9 @@ fn configure(wv: &ICoreWebView2) {
             &HSTRING::from(format!("window.__bcFlashOn = {flash};\n{}", crate::scripts::read_text("flash.js"))),
             None::<&ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>,
         );
-        // Unlock Google search results (scripts\unlocked.js): only acts on Google's
-        // result pages, and only when the setting is on (it asks first).
+        // "Web only" on Google (scripts\webonly.js): only acts on Google's result pages.
         let _ = wv.AddScriptToExecuteOnDocumentCreated(
-            &HSTRING::from(crate::scripts::read_text("unlocked.js")),
+            &HSTRING::from(crate::scripts::read_text("webonly.js")),
             None::<&ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>,
         );
         if app::with(|s| s.settings.fill_forms).unwrap_or(true) {
@@ -501,7 +500,6 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
             &DocumentTitleChangedEventHandler::create(Box::new(move |sender, _| {
                 let Some(sender) = sender else { return Ok(()) };
                 let title = get_str(|p| sender.DocumentTitle(p));
-                crate::unlock::on_title(id, &get_str(|p| sender.Source(p)), &title);
                 let page = app::with(|s| {
                     let mut page = None;
                     if let Some(t) = s.tab_mut(id) {
@@ -977,14 +975,6 @@ fn on_resource_requested(id: u32, args: &ICoreWebView2WebResourceRequestedEventA
     unsafe {
         let Ok(req) = args.Request() else { return };
         let uri = get_str(|p| req.Uri(p));
-        // Unlock Google: the languages header the browser sends to Lumen (its
-        // bot check pass is only valid with the same one).
-        if uri.contains("lumendatabase.org/") {
-            if let Ok(h) = req.Headers() {
-                let v = get_str(|p| h.GetHeader(windows::core::w!("Accept-Language"), p));
-                crate::unlock_core::note_language_header(&uri, &v);
-            }
-        }
         let mut ctx = COREWEBVIEW2_WEB_RESOURCE_CONTEXT::default();
         let _ = args.ResourceContext(&mut ctx);
         let r = app::with(|s| {
@@ -1091,27 +1081,23 @@ fn page_message(id: u32, sender: &ICoreWebView2, url: &str, msg: &str) -> bool {
         });
         return true;
     }
-    // Unlock Google search results (scripts\unlocked.js).
-    if msg == "suppa-unlock-hello" {
-        crate::unlock::on_hello(sender, url);
+    // "Web only" on Google (scripts\webonly.js): its colours and the remembered choice.
+    if msg == "suppa-webonly-hello" {
+        if crate::webonly::is_google(url) {
+            let js = app::with(|s| crate::webonly::start_js(&s.ui.accent, &s.settings)).unwrap_or_default();
+            unsafe {
+                let _ = sender.ExecuteScript(&HSTRING::from(js), None::<&ICoreWebView2ExecuteScriptCompletedHandler>);
+            }
+        }
         return true;
     }
-    // Unlock Google: the "Web only" button switched (remembered for every search).
-    if let Some(v) = msg.strip_prefix("suppa-unlock-webonly:") {
+    // The "Web only" button switched (remembered for every search).
+    if let Some(v) = msg.strip_prefix("suppa-webonly:") {
         app::with(|s| {
-            if crate::unlock_core::set_web_only(&mut s.settings, v) {
+            if crate::webonly::set(&mut s.settings, v) {
                 crate::settings::save(&s.settings);
             }
         });
-        return true;
-    }
-    // The Lumen tab read the notices (after you passed Lumen's bot check).
-    if let Some(json) = msg.strip_prefix("suppa-lumen:") {
-        crate::unlock::on_lumen_pages(id, url, json);
-        return true;
-    }
-    if let Some(json) = msg.strip_prefix("suppa-unlock:") {
-        crate::unlock::on_notices(id, url, json);
         return true;
     }
     if let Some(name) = msg.strip_prefix("suppa-key:") {

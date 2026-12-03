@@ -186,7 +186,6 @@ pub fn send_state(wv: &ICoreWebView2) {
             m.insert("show_donate".into(), st.show_donate.into());
             m.insert("notifications".into(), st.notifications.into());
             m.insert("http_warning".into(), st.http_warning.into());
-            m.insert("google_unlocked".into(), st.google_unlocked.into());
             m.insert("google_web_only".into(), st.google_web_only.into());
             m.insert("search_suggestions".into(), st.search_suggestions.into());
             m.insert("clean_links".into(), st.clean_links.into());
@@ -353,7 +352,6 @@ fn set(key: &str, v: &serde_json::Value) {
             "show_donate" => st.show_donate = b,
             "notifications" => st.notifications = b,
             "http_warning" => st.http_warning = b,
-            "google_unlocked" => st.google_unlocked = b,
             "google_web_only" => st.google_web_only = b,
             "search_suggestions" => st.search_suggestions = b,
             "clean_links" => st.clean_links = b,

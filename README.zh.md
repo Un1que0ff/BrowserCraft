@@ -113,7 +113,6 @@ BrowserCraft 自身发起的连接只有这些：
 | 仅在开启 **输入时显示搜索建议**（设置 → 启动和搜索，默认开启）且你在地址栏中输入时 | 你的搜索引擎的建议服务（suggestqueries.google.com、duckduckgo.com、api.bing.com、search.brave.com） | 你已输入的内容，用于建议搜索（标签页和历史记录只在你的电脑上建议） |
 | 首次启动，之后每 4 天一次，开启 **干净链接** 时 | raw.githubusercontent.com | 下载 ClearURLs 规则（网址中哪些部分用于跟踪） |
 | 仅在你使用 **翻译** 或 **翻译页面** 时 | translate.googleapis.com、translate.google.com | 所选文本或页面文本会发送给 Google 翻译进行翻译 |
-| 仅在开启 **解锁 Google 搜索结果** 时，且 Google 结果页显示有结果被删除 | lumendatabase.org | 读取 Google 链接的公开版权通知，以列出被删除的网站 |
 | 仅在含有 Flash 内容的页面上，且开启了 **播放 Flash 内容** | cdn.jsdelivr.net | 加载 Ruffle（Flash 模拟器，固定版本，用哈希校验） |
 | 仅在第一次使用**保存视频 / MP3** 时（会先询问你），之后保存内容时最多每周一次检查 yt-dlp 更新 | github.com | 将 yt-dlp 和 FFmpeg 下载到 BrowserCraft 的数据文件夹（`tools\`） |
 
@@ -197,7 +196,7 @@ BrowserCraft 自身发起的连接只有这些：
 - **没有 HTTPS 的网站**：`http://` 地址会先尝试 `https://`；如果网站没有安全版本，BrowserCraft 会在打开前询问（*继续* / *关闭*）。本地网络中的地址（路由器、NAS）不会提醒。设置 → 隐私。
 - **通知**：网站可以请求显示通知（以 Windows 或桌面通知的形式），BrowserCraft 在后台时也会在下载完成时通知你。可在 设置 → 隐私 中关闭。
 - **字体和文字大小**：工具栏、菜单、设置和 BrowserCraft 页面的字体与文字大小，在 设置 → 外观 → 文字 中设置（可选电脑上已安装的任意字体）。
-- **解锁 Google 搜索结果**（设置 → 启动和搜索，默认关闭）：在 Google 结果页上不隐藏“相似结果”、不个性化结果、不悄悄改写搜索词，提供 **Web only** 按钮（无 AI 概览），并在底部列出 Google 因版权（DMCA）投诉而删除的网站，附 Wayback Machine 和 archive.ph 链接。创意来自 [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/)；BrowserCraft 使用自己的代码实现。 Lumen 会先要求通过机器人检查：在你通过之前，BrowserCraft 会列出这些请求的链接；打开其中一个并通过检查后，网站列表会重新显示（BrowserCraft 使用你浏览器的通行凭证读取通知，直到 Lumen 再次要求）。 **仅网页** 是 Google 搜索框旁的一个开关（使用你的强调色，悬停时显示说明）：开启后，每次搜索都只显示网页结果，没有 AI 概览和广告，直到你关闭它；BrowserCraft 会记住这个选择。
+- Google 的 **仅网页**（设置 → 启动和搜索）：Google 搜索框旁的按钮（使用你的强调色，悬停时有说明）切换为纯网页结果，没有 AI 概览，也没有广告。BrowserCraft 会记住这个选择：开启期间，每次 Google 搜索都只显示网页结果，直到你关闭它。按钮的想法来自 [momenbasel](https://github.com/momenbasel) 的 [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked)；BrowserCraft 使用自己的代码。
 - **阅读模式**（`F9`，≡ → 阅读模式）：以你的主题将页面文章显示为干净的文本，没有菜单、广告和侧栏，并显示阅读时间；可选衬线或无衬线字体及 A− / A+（也在 设置 → 启动和搜索 → 阅读模式）。`Esc` 或 `F9` 返回页面。翻译页面在这里同样可用。文章由 [Mozilla](https://github.com/mozilla) 的 [Readability](https://github.com/mozilla/readability) 找出，与 Firefox 的阅读视图相同。
 - **网站权限**：当网站想使用你的摄像头、麦克风、位置或通知，或自行（非点击后）打开弹出窗口时，BrowserCraft 会询问——**允许** 或 **阻止**，并为该网站记住。**设置 → 隐私 → 网站权限** 列出每个网站及每项权限的 询问 / 允许 / 阻止，可添加网站、删除网站或全部忘记。无痕标签页的回答保留到 BrowserCraft 关闭。
 
@@ -313,7 +312,7 @@ Linux 版（暂时）没有：Chrome 扩展（WebKitGTK 不支持扩展）、Dro
 | `forms.js` | 表单中的钥匙按钮：地址、银行卡、PayPal、密码 |
 | `media.js` | 播放器所需的数据和每个标签页的音量 |
 | `text.js` | 界面字体和文字大小 |
-| `unlocked.js` | 解锁 Google 搜索结果（默认关闭） |
+| `webonly.js` | Google 上的“仅网页”按钮 |
 | `flash.js` | 通过 Ruffle 播放 Flash 内容 |
 | `pdf.html`、`pdfjs\` | Linux 上的 PDF 查看器（Mozilla 的 PDF.js） |
 | `reader.js`、`readability\` | 阅读模式（由 Mozilla 的 Readability 找出文章） |
@@ -385,8 +384,8 @@ BrowserCraft 由 [Un1que0ff](https://github.com/Un1que0ff) 制作。它基于、
 - [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – Linux 上的 PDF 查看器
 - [Readability](https://github.com/mozilla/readability) – [Mozilla](https://github.com/mozilla) (Apache-2.0) – 阅读模式
 - [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – Ruffle 贡献者 – Flash 内容
-- [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – *解锁 Google 搜索结果* 功能的创意（BrowserCraft 使用自己的代码实现）
-- [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – 翻译和解锁 Google 搜索结果所用的服务
+- [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel) – Google 上 *仅网页* 按钮的想法（BrowserCraft 使用自己的代码）
+- [Google Translate](https://translate.google.com/) – 用于翻译
 
 ## 许可证
 

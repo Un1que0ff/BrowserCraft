@@ -113,7 +113,6 @@ Die einzigen Verbindungen, die BrowserCraft selbst aufbaut:
 | Nur mit **Suchvorschläge beim Tippen** an (Einstellungen → Start und Suche, standardmäßig an), während du in die Adressleiste tippst | der Vorschlagsdienst deiner Suchmaschine (suggestqueries.google.com, duckduckgo.com, api.bing.com, search.brave.com) | das bisher Getippte, um Suchen vorzuschlagen (Tabs und Verlauf werden nur auf deinem Computer vorgeschlagen) |
 | Beim ersten Start, dann alle 4 Tage, mit **Saubere Links** an | raw.githubusercontent.com | die ClearURLs-Regeln laden (welche Adressteile Tracking sind) |
 | Nur wenn du **Übersetzen** oder **Seite übersetzen** verwendest | translate.googleapis.com, translate.google.com | der markierte Text oder der Text der Seite wird zum Übersetzen an Google Übersetzer gesendet |
-| Nur mit eingeschaltetem **Google-Suchergebnisse entsperren**, auf einer Google-Ergebnisseite, die entfernte Ergebnisse meldet | lumendatabase.org | die öffentlichen Urheberrechtsmitteilungen lesen, auf die Google verweist, um die entfernten Seiten anzuzeigen |
 | Nur auf einer Seite mit Flash-Inhalten, wenn **Flash-Inhalte abspielen** an ist | cdn.jsdelivr.net | Ruffle laden (den Flash-Emulator, eine feste Version, per Hash geprüft) |
 | Nur beim ersten Mal **Video / MP3 speichern** (du wirst vorher gefragt), danach höchstens einmal pro Woche beim Speichern eine Update-Prüfung von yt-dlp | github.com | yt-dlp und FFmpeg in BrowserCrafts Datenordner (`tools\`) herunterladen |
 
@@ -197,7 +196,7 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 - **Seiten ohne HTTPS**: Eine `http://`-Adresse wird zuerst als `https://` versucht; hat die Seite keine sichere Version, fragt BrowserCraft vor dem Öffnen (*Weiter* / *Schließen*). Adressen im eigenen Netzwerk (Router, NAS) werden nicht gemeldet. Einstellungen → Datenschutz.
 - **Benachrichtigungen**: Websites können anfragen, Benachrichtigungen zu zeigen (als Windows- bzw. Desktop-Benachrichtigungen), und BrowserCraft meldet fertige Downloads, wenn es im Hintergrund ist. Abschalten unter Einstellungen → Datenschutz.
 - **Schriftart und Textgröße** von Leiste, Menüs, Einstellungen und BrowserCrafts Seiten: Einstellungen → Aussehen → Text (jede auf dem PC installierte Schrift).
-- **Google-Suchergebnisse entsperren** (Einstellungen → Start und Suche, standardmäßig aus): auf Googles Ergebnisseiten keine ausgeblendeten „ähnlichen Ergebnisse“, keine personalisierten Ergebnisse und keine stillen Suchänderungen, eine **Web only**-Schaltfläche (ohne AI Overview), und unten die Seiten, die Google nach Urheberrechtsbeschwerden (DMCA) entfernt hat, mit Links zu Wayback Machine und archive.ph. Die Idee stammt von [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/); BrowserCraft hat dafür eigenen Code. Lumen lässt Besucher zuerst eine Bot-Prüfung bestehen: bis du sie bestanden hast, verlinkt BrowserCraft die Anträge; öffne einen und bestehe die Prüfung, dann werden die Websites wieder aufgelistet (BrowserCraft liest die Mitteilungen mit dem Pass deines Browsers, bis Lumen erneut fragt). **Nur Web** ist ein Schalter neben Googles Suchfeld (in deiner Akzentfarbe, mit Erklärung beim Darüberfahren): an, zeigt jede Suche nur Webergebnisse ohne AI Overview und ohne Werbung, bis du ihn ausschaltest; BrowserCraft merkt ihn sich.
+- **Nur Web** bei Google (Einstellungen → Start und Suche): eine Schaltfläche neben Googles Suchfeld (in deiner Akzentfarbe, mit Erklärung beim Darüberfahren) schaltet auf reine Web-Ergebnisse um, ohne AI Overview und ohne Werbung. BrowserCraft merkt es sich: solange es an ist, zeigt jede Google-Suche nur Web-Ergebnisse, bis du es ausschaltest. Die Idee der Schaltfläche stammt aus [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) von [momenbasel](https://github.com/momenbasel); BrowserCraft hat dafür eigenen Code.
 - **Lesemodus** (`F9`, ≡ → Lesemodus): der Artikel der Seite als sauberer Text in deinem Design, ohne Menüs, Werbung und Seitenleisten, mit Lesezeit; Serifen- oder serifenlose Schrift und A− / A+ (auch Einstellungen → Start und Suche → Lesemodus). `Esc` oder `F9` führt zurück. Seite übersetzen funktioniert auch hier. Den Artikel findet [Readability](https://github.com/mozilla/readability) von [Mozilla](https://github.com/mozilla), wie in der Leseansicht von Firefox.
 - **Website-Berechtigungen**: Wenn eine Website Kamera, Mikrofon, Standort oder Benachrichtigungen möchte oder von selbst (nicht nach einem Klick) ein Pop-up öffnet, fragt BrowserCraft – **Erlauben** oder **Blockieren**, für diese Website gemerkt. **Einstellungen → Datenschutz → Website-Berechtigungen** listet jede Website mit Fragen / Erlauben / Blockieren für jede Berechtigung; du kannst eine Website hinzufügen, entfernen oder alle vergessen. Inkognito-Tabs behalten ihre Antworten, bis BrowserCraft geschlossen wird.
 
@@ -313,7 +312,7 @@ Alles in `scripts\` neben `BrowserCraft.exe` lässt sich bearbeiten:
 | `forms.js` | die Schlüssel-Schaltfläche in Formularen: Adressen, Karten, PayPal, Passwörter |
 | `media.js` | Daten für den Player und die Lautstärke pro Tab |
 | `text.js` | Schriftart und Textgröße der Oberfläche |
-| `unlocked.js` | Google-Suchergebnisse entsperren (standardmäßig aus) |
+| `webonly.js` | die Schaltfläche „Nur Web“ bei Google |
 | `flash.js` | Flash-Inhalte über Ruffle |
 | `pdf.html`, `pdfjs\` | der PDF-Betrachter unter Linux (PDF.js von Mozilla) |
 | `reader.js`, `readability\` | der Lesemodus (Readability von Mozilla findet den Artikel) |
@@ -385,8 +384,8 @@ BrowserCraft stammt von [Un1que0ff](https://github.com/Un1que0ff). Es baut auf d
 - [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – der PDF-Betrachter unter Linux
 - [Readability](https://github.com/mozilla/readability) – [Mozilla](https://github.com/mozilla) (Apache-2.0) – Lesemodus
 - [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – Ruffle-Mitwirkende – Flash-Inhalte
-- [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – die Idee hinter *Google-Suchergebnisse entsperren* (BrowserCraft hat dafür eigenen Code)
-- [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – Dienste, die Übersetzen und das Entsperren der Google-Ergebnisse nutzen
+- [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel) – die Idee hinter der Schaltfläche *Nur Web* bei Google (BrowserCraft hat eigenen Code dafür)
+- [Google Translate](https://translate.google.com/) – genutzt von Übersetzen
 
 ## Lizenz
 

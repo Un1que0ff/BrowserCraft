@@ -18,7 +18,7 @@ const DEFAULTS: [(&str, &str); 26] = [
     ("readability/LICENSE.md", include_str!("../../scripts/readability/LICENSE.md")),
     ("flash.js", include_str!("../../scripts/flash.js")),
     ("pdf.html", include_str!("../../scripts/pdf.html")),
-    ("unlocked.js", include_str!("../../scripts/unlocked.js")),
+    ("webonly.js", include_str!("../../scripts/webonly.js")),
     ("text.js", include_str!("../../scripts/text.js")),
     ("i18n.js", include_str!("../../scripts/i18n.js")),
     ("lang.json", include_str!("../../scripts/lang.json")),
