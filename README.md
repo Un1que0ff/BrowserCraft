@@ -130,6 +130,7 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 - **Sort**: drag a tab left/right - the others slide aside. Smooth open/close animations; tabs only shrink when the row is full.
 - **Tab groups**: drag a tab and **hold it over the middle of another tab** → they become a group (or the tab joins that tab's group). Each group has a coloured label: click it to collapse/expand, right-click to rename, change colour, ungroup or close the group. Grouped tabs are tinted with the group's colour. Right-click a tab → *Add to new group / Remove from group / Ungroup*. Groups are saved with the session.
 - **New window**: drag a tab out of the window and let go - it opens in a new window (same logins and extensions).
+- **All windows come back**: every window (tabs dragged out into their own windows, also on other monitors) keeps its tabs, place and size. Closing the main window closes BrowserCraft with all its windows, and next time (or after an update) each one reopens where it was. Closing just an extra window forgets it.
 - **Incognito**: `Ctrl+Shift+N` - a separate private profile; nothing is saved.
 - **Tab search**: `Ctrl+Shift+A` (≡ → Search tabs and history) - type a few letters to find open tabs, recently closed tabs and pages from your history; arrow keys and Enter (or click) switch to the tab or open the page. Without typing, the previous tab is chosen, so `Ctrl+Shift+A`, `Enter` switches back and forth.
 - **Crash recovery**: open tabs and groups are saved 2 seconds after every change and always come back after a crash.

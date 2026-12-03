@@ -120,6 +120,7 @@ fn make_view(id: u32, incognito: bool, related: Option<&WebView>) -> Option<WebV
 fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
     view.connect_title_notify(move |v| {
         let title = v.title().map(|t| t.to_string()).unwrap_or_default();
+        crate::unlock::on_title(id, &v.uri().map(|u| u.to_string()).unwrap_or_default(), &title);
         let r = app::with(|s| {
             let t = s.tab_mut(id)?;
             t.title = title.clone();

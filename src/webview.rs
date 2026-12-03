@@ -492,6 +492,7 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
             &DocumentTitleChangedEventHandler::create(Box::new(move |sender, _| {
                 let Some(sender) = sender else { return Ok(()) };
                 let title = get_str(|p| sender.DocumentTitle(p));
+                crate::unlock::on_title(id, &get_str(|p| sender.Source(p)), &title);
                 let page = app::with(|s| {
                     let mut page = None;
                     if let Some(t) = s.tab_mut(id) {

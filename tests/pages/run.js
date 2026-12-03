@@ -178,6 +178,34 @@ async function test(name, fn) {
     assert.deepEqual(p.errors, []);
   });
 
+  await test('Google Unlocked: icon buttons next to the search box (accent, hover text), Lumen, retry', async () => {
+    const p = await page();
+    const tabs = '<div role="navigation"><div role="list"><div role="listitem"><a href="/search?q=x">All</a></div><div role="listitem"><a href="/search?q=x&udm=2">Images</a></div><div role="listitem"><a href="/search?q=x&udm=7">Videos</a></div></div></div>';
+    await p.route('https://www.google.com/**', (r) => r.fulfill({ contentType: 'text/html', headers: { 'Content-Security-Policy': "require-trusted-types-for 'script'" }, body: '<form role="search" style="width:600px;height:46px"><textarea name="q"></textarea></form>' + tabs + '<div id="center_col"><div id="search">results</div><div id="botstuff"><a href="https://lumendatabase.org/notices/12345">Lumen</a></div></div>' }));
+    await p.addInitScript(() => { window.__sent = []; window.chrome = { webview: { postMessage: (m) => window.__sent.push(m) } }; });
+    await p.addInitScript({ content: read('unlocked.js') });
+    await p.goto('https://www.google.com/search?q=x&filter=0&pws=0&nfpr=1&bc_unlocked=1');
+    await p.evaluate(() => window.__bcUnlock({ accent: '#ff9a3c', ink: '#1c1c1c' }));
+    // A round icon button right of the search box, in the accent colour, with a hover text.
+    const box = await p.locator('form').boundingBox();
+    const btn = await p.locator('#bc-webonly').boundingBox();
+    assert.ok(btn.x >= box.x + box.width && btn.x < box.x + box.width + 60 && btn.width === 40, JSON.stringify([box, btn]));
+    assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('bc-unlock-tools')).color), 'rgb(255, 154, 60)');
+    await p.hover('#bc-webonly');
+    assert.ok((await p.locator('#bc-unlock-tip').textContent()).includes('Web only'));
+    // Lumen asks for its bot check: a shield button that opens the request in a new tab.
+    await p.evaluate(() => window.__bcUnlockShow([], { botCheck: true, notices: ['https://lumendatabase.org/notices/12345'] }));
+    assert.equal(await p.getAttribute('#bc-lumen', 'target'), '_blank');
+    assert.equal(await p.getAttribute('#bc-lumen', 'href'), 'https://lumendatabase.org/notices/12345');
+    assert.equal(await p.getAttribute('#bc-unlocked a', 'target'), '_blank');
+    // Passed the check: BrowserCraft asks again; the notes go and the notices are sent once more.
+    const before = (await p.evaluate(() => window.__sent)).filter((m) => m.startsWith('suppa-unlock:')).length;
+    await p.evaluate(() => window.__bcUnlockRetry());
+    assert.equal(await p.locator('#bc-lumen, #bc-unlocked').count(), 0);
+    assert.equal((await p.evaluate(() => window.__sent)).filter((m) => m.startsWith('suppa-unlock:')).length, before + 1);
+    assert.deepEqual(p.errors, []);
+  });
+
   await test('Flash: Ruffle is requested only when Flash content appears', async () => {
     const p = await page();
     const cdn = [];

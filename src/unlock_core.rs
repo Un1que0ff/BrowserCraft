@@ -50,6 +50,9 @@ pub struct Found {
     /// Lumen answered every notice with its bot check instead.
     pub bot_check: bool,
 }
+/// The Google tab whose notices met Lumen's bot check: once you pass it in a
+/// tab, that tab closes and this one reads the notices again.
+static WAITING: Mutex<Option<u32>> = Mutex::new(None);
 static RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Hosts whose pages may use this (Google's result pages in every country).
@@ -152,6 +155,9 @@ pub fn request(tab: u32, notices: Vec<String>, with: Fetch, get: fn(&str, &Fetch
         }
         sites.truncate(60);
         let bot_check = checks > 0 && checks == job.notices.len();
+        if bot_check {
+            *WAITING.lock().unwrap_or_else(|e| e.into_inner()) = Some(job.tab);
+        }
         let found = Found { sites, notices: job.notices, bot_check };
         DONE.lock().unwrap_or_else(|e| e.into_inner()).push((job.tab, found));
         wake();
@@ -167,6 +173,34 @@ pub fn take_done() -> Vec<(u32, Found)> {
 pub fn show_js(f: &Found) -> String {
     let info = serde_json::json!({ "notices": f.notices, "botCheck": f.bot_check });
     format!("window.__bcUnlockShow && window.__bcUnlockShow({}, {info})", serde_json::Value::from(f.sites.clone()))
+}
+
+/// Starts Unlock Google in a result page, with BrowserCraft's accent colour
+/// (`shown`: the accent the bar shows now) for its buttons.
+pub fn start_js(shown: &str, st: &crate::settings::Settings) -> String {
+    let accent = if shown.starts_with('#') && shown.len() == 7 { shown.to_string() } else { crate::settings::page_accent(&st.accent) };
+    let accent = if accent.starts_with('#') && accent.len() == 7 { accent } else { "#5b9dff".to_string() };
+    let ink = crate::settings::ink_for(&accent, &st.on_accent);
+    format!("window.__bcUnlock && window.__bcUnlock({})", serde_json::json!({ "accent": accent, "ink": ink }))
+}
+
+/// A tab now shows a real Lumen notice (you passed the bot check there): the
+/// Google tab that was waiting for it, if any (not the same tab).
+pub fn passed_check(tab: u32, url: &str, title: &str) -> Option<u32> {
+    let rest = url.strip_prefix("https://lumendatabase.org/notices/").or_else(|| url.strip_prefix("https://www.lumendatabase.org/notices/"))?;
+    let id = rest.split(['?', '#', '/']).next().unwrap_or("");
+    let real = !id.is_empty() && id.chars().all(|c| c.is_ascii_digit()) && !title.trim().is_empty() && !is_bot_check(title) && !title.to_lowercase().contains("bot");
+    if !real {
+        return None;
+    }
+    let mut w = WAITING.lock().unwrap_or_else(|e| e.into_inner());
+    match *w {
+        Some(g) if g != tab => {
+            *w = None;
+            Some(g)
+        }
+        _ => None,
+    }
 }
 
 /// Lumen's bot check page (Anubis) instead of the notice.
@@ -203,6 +237,16 @@ pub fn sites_in_notice(html: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn passing_the_check() {
+        *WAITING.lock().unwrap() = Some(7);
+        assert_eq!(passed_check(9, "https://lumendatabase.org/notices/123", "Making sure you're not a bot!"), None);
+        assert_eq!(passed_check(9, "https://evil.test/notices/123", "DMCA"), None);
+        assert_eq!(passed_check(7, "https://lumendatabase.org/notices/123", "DMCA (Copyright) Complaint to Google"), None); // the Google tab itself
+        assert_eq!(passed_check(9, "https://lumendatabase.org/notices/123", "DMCA (Copyright) Complaint to Google"), Some(7));
+        assert_eq!(passed_check(9, "https://lumendatabase.org/notices/123", "DMCA (Copyright) Complaint to Google"), None); // only once
+    }
 
     #[test]
     fn cookie_headers() {

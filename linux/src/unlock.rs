@@ -8,7 +8,8 @@ use crate::{app, tabs};
 pub fn on_hello(view: &WebView, url: &str) {
     let on = app::with(|s| s.settings.google_unlocked).unwrap_or(false);
     if on && crate::unlock_core::is_google(url) {
-        tabs::run_js(view, "window.__bcUnlock && window.__bcUnlock()");
+        let js = app::with(|s| crate::unlock_core::start_js(&s.accent, &s.settings)).unwrap_or_default();
+        tabs::run_js(view, &js);
     }
 }
 
@@ -80,4 +81,22 @@ fn on_done() {
             tabs::run_js(&v, &crate::unlock_core::show_js(&found));
         }
     }
+}
+
+/// A tab's title changed: if it is a Lumen notice you just got to by passing
+/// Lumen's bot check, that tab closes and the Google tab waiting for it comes
+/// back and reads the notices again (now with Lumen's pass).
+pub fn on_title(id: u32, url: &str, title: &str) {
+    let Some(google) = crate::unlock_core::passed_check(id, url, title) else { return };
+    app::later(move || {
+        if let Some(i) = app::with(|s| s.tab_index(id)).flatten() {
+            tabs::close_tab(i);
+        }
+        if let Some(gi) = app::with(|s| s.tab_index(google)).flatten() {
+            tabs::activate(gi);
+            if let Some(v) = app::with(|s| s.tab(google).and_then(|t| t.view.clone())).flatten() {
+                tabs::run_js(&v, "window.__bcUnlockRetry && window.__bcUnlockRetry()");
+            }
+        }
+    });
 }
