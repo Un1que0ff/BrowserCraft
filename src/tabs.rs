@@ -508,6 +508,11 @@ pub fn session_urls() -> (Vec<String>, usize, Vec<String>) {
 
 /// Saves the open tabs (and their groups) to session.txt.
 pub fn save_session_now() {
+    // An extra window: into its own file (windows\<id>.txt).
+    if app::with(|s| s.secondary).unwrap_or(false) {
+        crate::window::save_window(true);
+        return;
+    }
     let (urls, active, meta) = session_urls();
     crate::settings::save_session(&urls, active, &meta);
 }

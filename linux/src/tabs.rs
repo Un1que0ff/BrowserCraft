@@ -203,7 +203,7 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
             LoadEvent::Finished => {
                 // Automated test (--self-test): a page loaded in the engine.
                 if crate::selftest::page_loaded(true, &uri) {
-                    app::later(crate::window::close_window);
+                    app::later(|| crate::window::close_window(false));
                 }
                 app::with(|s| {
                     if let Some(t) = s.tab_mut(id) {
@@ -568,7 +568,7 @@ pub fn close_tab(idx: usize) {
     let Some(Some((empty, active, view))) = r else { return };
     drop(view);
     if empty {
-        crate::window::close_window();
+        crate::window::close_window(false);
         return;
     }
     activate(active);

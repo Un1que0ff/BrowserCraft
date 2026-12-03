@@ -16,9 +16,15 @@ use crate::{adblock, scripts, settings, tabs, ui, util};
 /// What this process was started with.
 pub struct Launch {
     pub urls: Vec<String>,
-    /// Extra window (a tab dragged out): no session restore / save.
+    /// Extra window (a tab dragged out, or reopened): its own session file.
     pub secondary: bool,
     pub incognito: bool,
+    /// `--session <id>`: the extra window reopened from windows/<id>.txt.
+    pub session_id: String,
+    /// `--geometry x,y,w,h`: where the extra window goes.
+    pub geometry: Option<(i32, i32, i32, i32)>,
+    /// `--restart`: started by an update; the tabs always come back.
+    pub restarted: bool,
 }
 
 // ---- Web contexts (profile) ---------------------------------------------------------------
@@ -139,14 +145,20 @@ pub fn build(app_: &gtk::Application, launch: Launch) {
     let titlebar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     titlebar.set_no_show_all(true);
     window.set_titlebar(Some(&titlebar));
-    match settings.window {
-        Some((l, t, r, b)) if !launch.secondary => {
+    // An extra window reopened from the last time: its tabs, place and size.
+    let reopened = if launch.secondary && !launch.session_id.is_empty() { settings::load_window_session(&launch.session_id) } else { None };
+    match (settings.window, launch.geometry) {
+        (_, Some((x, y, w, h))) if launch.secondary => {
+            window.set_default_size(w, h);
+            window.move_(x, y);
+        }
+        (Some((l, t, r, b)), _) if !launch.secondary => {
             window.set_default_size(r - l, b - t);
             window.move_(l, t);
         }
         _ => window.set_default_size(1280, 820),
     }
-    if settings.maximized && !launch.secondary {
+    if (settings.maximized && !launch.secondary) || reopened.as_ref().is_some_and(|w| w.maximized) {
         window.maximize();
     }
 
@@ -179,6 +191,7 @@ pub fn build(app_: &gtk::Application, launch: Launch) {
         groups: Vec::new(),
         next_group: 1,
         secondary: launch.secondary,
+        session_id: if launch.secondary && launch.session_id.is_empty() { settings::new_window_id() } else { launch.session_id.clone() },
         settings,
         fullscreen: false,
         maximized: false,
@@ -190,7 +203,7 @@ pub fn build(app_: &gtk::Application, launch: Launch) {
     adblock::start(false);
 
     // First tabs: links from the command line, else the last session.
-    let restore = app::with(|s| s.settings.restore_session).unwrap_or(true) || crashed;
+    let restore = app::with(|s| s.settings.restore_session).unwrap_or(true) || crashed || launch.restarted;
     if launch.incognito {
         for u in &launch.urls {
             tabs::new_incognito_url(u.clone());
@@ -199,6 +212,12 @@ pub fn build(app_: &gtk::Application, launch: Launch) {
             tabs::new_incognito();
         }
     } else {
+        if let Some(w) = &reopened {
+            if !w.urls.is_empty() {
+                tabs::restore(w.urls.clone(), w.active);
+                crate::groups::restore(&w.meta);
+            }
+        }
         if !launch.secondary && restore {
             let (urls, active) = settings::load_session();
             if !urls.is_empty() {
@@ -220,11 +239,24 @@ pub fn build(app_: &gtk::Application, launch: Launch) {
     ui::layout();
     popup::preload();
     start_timers();
+    // Asked to quit (the main window closed, or signing out): close, keeping
+    // an extra window for next time.
+    glib::unix_signal_add_local(15, || {
+        on_terminate();
+        glib::ControlFlow::Break
+    });
+    if launch.secondary {
+        save_window(true);
+    } else {
+        // The extra windows of last time (where they were), or forgotten if
+        // tabs are not restored.
+        reopen_windows(restore);
+    }
 }
 
 fn connect_window(window: &gtk::ApplicationWindow) {
     window.connect_delete_event(|_, _| {
-        close_window();
+        close_window(false);
         glib::Propagation::Stop
     });
     window.connect_window_state_event(|_, ev| {
@@ -308,10 +340,26 @@ pub fn set_fullscreen(on: bool) {
 }
 
 /// Saves everything and closes this window (the program ends with it).
-pub fn close_window() {
+/// An extra window keeps its tabs and place for next time when BrowserCraft
+/// closes as a whole (`keep`: the main window closed, an update, signing
+/// out), and is forgotten when you close just it. The main window closing
+/// closes the extra windows too (they come back with it next time).
+pub fn close_window(keep: bool) {
     popup::close();
     crate::tooltip::hide();
-    save_session_now();
+    match app::with(|s| (s.secondary, s.session_id.clone())) {
+        Some((true, id)) => {
+            if keep {
+                save_window(false);
+            } else {
+                settings::remove_window_session(&id);
+            }
+        }
+        _ => {
+            close_other_windows();
+            save_session_now();
+        }
+    }
     crate::history::save();
     let r = app::with(|s| {
         if !s.secondary {
@@ -358,6 +406,11 @@ pub fn save_session_soon() {
 }
 
 fn save_session_now() {
+    // An extra window: into its own file (windows/<id>.txt).
+    if app::with(|s| s.secondary).unwrap_or(false) {
+        save_window(true);
+        return;
+    }
     app::with(|s| {
         if s.secondary {
             return;
@@ -523,7 +576,7 @@ pub fn command(cmd: u16) {
                 if max { w.unmaximize() } else { w.maximize() }
             }
         }
-        CMD_CLOSE_WINDOW => close_window(),
+        CMD_CLOSE_WINDOW => close_window(false),
         CMD_MENU => crate::menu::show_main(),
         CMD_ADBLOCK_MENU => crate::menu::show_adblock(),
         CMD_SETTINGS => {
@@ -653,7 +706,7 @@ pub fn command(cmd: u16) {
                 }
             }
         }
-        CMD_CLOSE_ALL => close_window(),
+        CMD_CLOSE_ALL => close_window(false),
         CMD_VIEW_SOURCE => {
             if let Some(url) = app::with(|s| s.active_tab().map(|t| t.url.clone())).flatten() {
                 if util::is_web_url(&url) {
@@ -779,13 +832,15 @@ fn do_update() {
 }
 
 pub fn restart() {
+    // The extra windows save and close first, so the new BrowserCraft reopens them.
+    close_other_windows();
     save_session_now();
     let exe = scripts::exe_path();
     let pid = std::process::id().to_string();
+    // The new process always reopens the tabs (--restart), without changing
+    // the "restore tabs" setting.
     if std::process::Command::new(exe).args(["--restart", &pid]).spawn().is_ok() {
-        // The session is restored by the new process.
-        app::with(|s| s.settings.restore_session = true);
-        close_window();
+        close_window(true);
     }
 }
 
@@ -934,6 +989,96 @@ fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
             copy_tree(&src, &dest);
         } else if !dest.exists() {
             let _ = std::fs::copy(&src, &dest);
+        }
+    }
+}
+
+// ---- extra windows: saved, closed with BrowserCraft, reopened -----------------------------
+
+/// Saves this extra window's tabs and place (windows/<id>.txt). `open`: it
+/// keeps running (its process is noted, so it is not opened twice).
+pub fn save_window(open: bool) {
+    let r = app::with(|s| {
+        let mut urls = Vec::new();
+        let mut meta = crate::groups::session_meta_groups(s);
+        let mut active = 0;
+        for (i, t) in s.tabs.iter().enumerate() {
+            if t.incognito || t.url.is_empty() {
+                continue;
+            }
+            if i == s.active {
+                active = urls.len();
+            }
+            if t.group != 0 {
+                meta.push(format!("#tabgroup\t{}\t{}", urls.len(), t.group));
+            }
+            urls.push(t.url.clone());
+        }
+        let (x, y) = s.window.position();
+        let (w, h) = s.window.size();
+        settings::WindowSession {
+            id: s.session_id.clone(),
+            rect: (x, y, w, h),
+            maximized: s.maximized,
+            pid: if open { std::process::id() } else { 0 },
+            urls,
+            active,
+            meta,
+        }
+    });
+    if let Some(w) = r {
+        settings::save_window_session(&w);
+    }
+}
+
+/// The process `pid` is this program (an open extra window).
+fn is_our_process(pid: u32) -> bool {
+    let me = std::fs::read_link("/proc/self/exe").ok();
+    let it = std::fs::read_link(format!("/proc/{pid}/exe")).ok();
+    pid != 0 && pid != std::process::id() && me.is_some() && me == it
+}
+
+/// The main window closes: the extra windows save themselves and close too
+/// (asked with SIGTERM; waited for, at most 5 s, so a restart finds their files).
+fn close_other_windows() {
+    let open: Vec<u32> = settings::window_sessions().into_iter().map(|w| w.pid).filter(|p| is_our_process(*p)).collect();
+    for pid in &open {
+        let _ = std::process::Command::new("kill").args(["-TERM", &pid.to_string()]).status();
+    }
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while open.iter().any(|p| is_our_process(*p)) && std::time::Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+}
+
+/// An extra window asked to close with BrowserCraft (SIGTERM: the main window
+/// closed, or you sign out): it saves itself for next time and closes.
+pub fn on_terminate() {
+    let secondary = app::with(|s| s.secondary).unwrap_or(false);
+    close_window(secondary);
+}
+
+/// At start (main window): the extra windows of last time come back, each where
+/// it was (also on another monitor), with its tabs. Ones still open are left alone.
+pub fn reopen_windows(restore: bool) {
+    for w in settings::window_sessions() {
+        if is_our_process(w.pid) {
+            continue; // still open
+        }
+        if !restore {
+            settings::remove_window_session(&w.id);
+            continue;
+        }
+        let (x, y, cx, cy) = w.rect;
+        let r = std::process::Command::new(scripts::exe_path())
+            .arg("--window")
+            .arg("--session")
+            .arg(&w.id)
+            .arg("--geometry")
+            .arg(format!("{x},{y},{cx},{cy}"))
+            .spawn();
+        if let Err(e) = r {
+            util::log(&format!("could not reopen a window: {e}"));
         }
     }
 }

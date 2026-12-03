@@ -92,12 +92,23 @@ fn main() {
     // Our own options; everything else (links, files) goes to GTK.
     let mut secondary = false;
     let mut incognito = false;
+    let mut session_id = String::new();
+    let mut geometry: Option<(i32, i32, i32, i32)> = None;
+    let mut restarted = false;
     let mut rest = vec![std::env::args().next().unwrap_or_else(|| "browsercraft".into())];
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
             "--window" => secondary = true,
             "--incognito" => incognito = true,
+            // An extra window reopened from the last time: its file and its place.
+            "--session" => session_id = args.next().filter(|i| settings::valid_window_id(i)).unwrap_or_default(),
+            "--geometry" => {
+                let n: Vec<i32> = args.next().map(|g| g.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_default();
+                if n.len() == 4 {
+                    geometry = Some((n[0], n[1], n[2], n[3]));
+                }
+            }
             // Automated test: the built-in start page, then close (see selftest.rs).
             "--self-test" => {
                 let _ = args.next();
@@ -106,6 +117,7 @@ fn main() {
                 rest.push(tabs::NEWTAB_URL.to_string());
             }
             "--restart" => {
+                restarted = true;
                 if let Some(pid) = args.next() {
                     window::wait_for_previous(&pid);
                 }
@@ -133,6 +145,7 @@ fn main() {
     let app_ = gtk::Application::new(Some(APP_ID), flags);
     let launch_urls = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
     let started = std::rc::Rc::new(std::cell::Cell::new(false));
+    let session_id2 = session_id.clone();
     {
         let started = started.clone();
         let urls = launch_urls.clone();
@@ -150,7 +163,7 @@ fn main() {
             }
             updater::note_version();
             notify::register(a);
-            window::build(a, window::Launch { urls: urls.borrow_mut().drain(..).collect(), secondary, incognito });
+            window::build(a, window::Launch { urls: urls.borrow_mut().drain(..).collect(), secondary, incognito, session_id: session_id.clone(), geometry, restarted });
         });
     }
     {
@@ -172,7 +185,7 @@ fn main() {
             }
             updater::note_version();
             notify::register(a);
-            window::build(a, window::Launch { urls: list, secondary, incognito });
+            window::build(a, window::Launch { urls: list, secondary, incognito, session_id: session_id2.clone(), geometry, restarted });
         });
     }
     app_.run_with_args(&rest);

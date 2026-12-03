@@ -26,10 +26,12 @@ pub fn run() {
         // Command line:
         //   --restart <pid>          started by the Update button (wait for the old copy)
         //   --window x,y,w,h <url>   a tab dragged out of a window (extra window)
+        //   --session <id>           that extra window's tabs (windows\<id>.txt), when reopened
         //   --incognito              that tab is incognito
         //   <url or file>            open this
         let args: Vec<String> = std::env::args().collect();
         let (mut restarted, mut restart_pid, mut new_window, mut incognito, mut arg_url) = (false, None, None, false, None);
+        let mut session_id = String::new();
         let mut it = args.iter().skip(1);
         while let Some(a) = it.next() {
             match a.as_str() {
@@ -42,6 +44,7 @@ pub fn run() {
                     new_window = Some(if n.len() == 4 { (n[0], n[1], n[2], n[3]) } else { (100, 100, 1200, 800) });
                 }
                 "--incognito" => incognito = true,
+                "--session" => session_id = it.next().cloned().filter(|i| settings::valid_window_id(i)).unwrap_or_default(),
                 // Automated test: open the built-in start page (no network needed).
                 "--self-test" => {
                     let _ = it.next();
@@ -150,6 +153,7 @@ pub fn run() {
             groups: Vec::new(),
             next_group: 1,
             secondary,
+            session_id: if secondary && session_id.is_empty() { settings::new_window_id() } else { session_id.clone() },
             settings,
             extensions: Vec::new(),
             extensions_loaded: false,
@@ -186,6 +190,20 @@ pub fn run() {
         if restore {
             crate::groups::restore(&settings::load_session_meta());
         }
+        // An extra window reopened from the last time: its own tabs and groups.
+        let reopened = if secondary && !session_id.is_empty() { settings::load_window_session(&session_id) } else { None };
+        if let Some(w) = &reopened {
+            for u in &w.urls {
+                tabs::add_lazy(u.clone());
+            }
+            app::with(|s| {
+                s.active = w.active.min(s.tabs.len().saturating_sub(1));
+                for t in s.tabs.iter_mut() {
+                    t.recorded = t.url.clone();
+                }
+            });
+            crate::groups::restore(&w.meta);
+        }
         if let Some(u) = arg_url {
             let url = app::with(|s| util::normalize_input(&u, s.settings.search_base())).unwrap_or(u);
             tabs::add_lazy(url);
@@ -211,7 +229,8 @@ pub fn run() {
         if let Some((x, y, w, h)) = new_window {
             // Extra window: where the tab was dropped, same size as the window it came from.
             let _ = SetWindowPos(hwnd, None, x, y, w, h, SWP_NOZORDER);
-            let _ = ShowWindow(hwnd, SW_SHOWNORMAL);
+            let max = reopened.as_ref().is_some_and(|w| w.maximized);
+            let _ = ShowWindow(hwnd, if max { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL });
             let _ = SetForegroundWindow(hwnd);
             placed = true;
         } else if let Some((l, t, r, b)) = saved_rect {
@@ -238,6 +257,13 @@ pub fn run() {
 
         adblock::start(hwnd, false);
         webview::create_environment(hwnd);
+        // The extra windows of last time (on their monitors), or forgotten if
+        // tabs are not restored.
+        if !secondary {
+            reopen_windows(restore);
+        } else {
+            save_window(true);
+        }
 
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
@@ -425,10 +451,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
             }
             WM_APP_UI_SYNC => {
                 ui::sync_now();
-                // Tabs changed: save them 2 s after the last change (crash safety).
-                if !app::with(|s| s.secondary).unwrap_or(true) {
-                    SetTimer(Some(hwnd), TIMER_SESSION, 2_000, None);
-                }
+                // Tabs changed: save them 2 s after the last change (crash safety;
+                // an extra window into its own file).
+                SetTimer(Some(hwnd), TIMER_SESSION, 2_000, None);
                 LRESULT(0)
             }
             WM_APP_CLOSE_TAB_INDEX => {
@@ -480,8 +505,20 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 LRESULT(0)
             }
             WM_CLOSE => {
-                shutdown();
+                // wParam CLOSE_KEEP: BrowserCraft closes as a whole (this extra window comes back next time).
+                shutdown(wp.0 == CLOSE_KEEP);
                 let _ = DestroyWindow(hwnd);
+                LRESULT(0)
+            }
+            WM_ENDSESSION => {
+                // Windows signs out or shuts down: every window comes back next time.
+                if wp.0 != 0 {
+                    if app::with(|s| s.secondary).unwrap_or(false) {
+                        save_window(true);
+                    } else {
+                        tabs::save_session_now();
+                    }
+                }
                 LRESULT(0)
             }
             WM_DESTROY => {
@@ -828,7 +865,7 @@ pub fn restart_now() {
 /// Saves the tabs, closes and starts again.
 fn restart() {
     let hwnd = app::hwnd();
-    shutdown();
+    shutdown(true);
     if let Err(e) = scripts::spawn_restart() {
         util::message_box(hwnd, &format!("Could not restart: {e}"), MB_ICONERROR); // window is closing: a native box is safest here
         return;
@@ -891,17 +928,25 @@ fn windows_version() -> String {
     format!("{} (build {build}.{ubr})", if name.is_empty() { "10/11".to_string() } else { name })
 }
 
-fn shutdown() {
+/// Closing. An extra window keeps its tabs and place in windows\<id>.txt when
+/// BrowserCraft closes as a whole (`keep`), and is forgotten when you close
+/// just it. The main window closing closes the extra windows too (they come
+/// back with it next time) and keeps the session, window position and settings.
+fn shutdown(keep: bool) {
     crate::notify::remove();
-    // An extra window only closes its tabs; the main window keeps the session,
-    // window position and settings.
     if app::with(|s| s.secondary).unwrap_or(false) {
+        if keep {
+            save_window(false);
+        } else if let Some(id) = app::with(|s| s.session_id.clone()) {
+            settings::remove_window_session(&id);
+        }
         let ctrls = app::with(|s| s.tabs.iter_mut().filter_map(|t| t.controller.take()).collect::<Vec<_>>()).unwrap_or_default();
         for c in ctrls {
             let _ = unsafe { c.Close() };
         }
         return;
     }
+    close_other_windows();
     crate::history::save();
     let (urls, active, meta) = tabs::session_urls();
     let ctrls = app::with(|s| {
@@ -929,5 +974,123 @@ fn shutdown() {
     let _ = std::fs::remove_file(util::data_dir().join("running.lock"));
     for c in ctrls {
         let _ = unsafe { c.Close() };
+    }
+}
+
+// ---- extra windows: saved, closed with BrowserCraft, reopened -----------------------------
+
+/// Saves this extra window's tabs and place (windows\<id>.txt). `open`: it
+/// keeps running (its process is noted, so it is not opened twice).
+pub fn save_window(open: bool) {
+    let (urls, active, meta) = tabs::session_urls();
+    let Some((id, hwnd, full)) = app::with(|s| (s.session_id.clone(), s.hwnd, s.fullscreen.as_ref().map(|f| f.1))) else { return };
+    let mut wp = WINDOWPLACEMENT { length: std::mem::size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+    let have = match full {
+        Some(saved) => {
+            wp = saved;
+            true
+        }
+        None => unsafe { GetWindowPlacement(hwnd, &mut wp).is_ok() },
+    };
+    if !have {
+        return;
+    }
+    let r = wp.rcNormalPosition;
+    let maximized = wp.showCmd == SW_SHOWMAXIMIZED.0 as u32 || (wp.showCmd == SW_SHOWMINIMIZED.0 as u32 && (wp.flags.0 & WPF_RESTORETOMAXIMIZED.0) != 0);
+    settings::save_window_session(&settings::WindowSession {
+        id,
+        rect: (r.left, r.top, r.right - r.left, r.bottom - r.top),
+        maximized,
+        pid: if open { std::process::id() } else { 0 },
+        urls,
+        active,
+        meta,
+    });
+}
+
+/// This program's other windows (extra windows; not another copy of BrowserCraft elsewhere).
+fn other_windows() -> Vec<HWND> {
+    let me = app::hwnd();
+    let exe = scripts::exe_path().to_string_lossy().to_lowercase();
+    let mut out = Vec::new();
+    unsafe {
+        let mut after: Option<HWND> = None;
+        while let Ok(h) = FindWindowExW(None, after, w!("BrowserCraftWindow"), windows::core::PCWSTR::null()) {
+            if h.is_invalid() {
+                break;
+            }
+            if h != me && window_exe(h).is_some_and(|p| p == exe) {
+                out.push(h);
+            }
+            after = Some(h);
+        }
+    }
+    out
+}
+
+fn window_exe(h: HWND) -> Option<String> {
+    let mut pid = 0u32;
+    unsafe {
+        GetWindowThreadProcessId(h, Some(&mut pid));
+    }
+    process_exe(pid)
+}
+
+/// The program file of a running process (lower case), if it runs.
+fn process_exe(pid: u32) -> Option<String> {
+    use windows::Win32::System::Threading::{GetExitCodeProcess, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
+    if pid == 0 {
+        return None;
+    }
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut code = 0u32;
+        let alive = GetExitCodeProcess(h, &mut code).is_ok() && code == 259; // STILL_ACTIVE
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
+        let _ = windows::Win32::Foundation::CloseHandle(h);
+        (alive && ok).then(|| String::from_utf16_lossy(&buf[..len as usize]).to_lowercase())
+    }
+}
+
+/// The main window closes: the extra windows save themselves and close too
+/// (each answers before this goes on, so a restart finds their files).
+fn close_other_windows() {
+    for h in other_windows() {
+        unsafe {
+            let mut res = 0usize;
+            let _ = SendMessageTimeoutW(h, WM_CLOSE, WPARAM(CLOSE_KEEP), LPARAM(0), SMTO_ABORTIFHUNG, 5000, Some(&mut res));
+        }
+    }
+}
+
+/// At start (main window): the extra windows of last time come back, each where
+/// it was (also on another monitor), with its tabs. Ones still open are left alone.
+fn reopen_windows(restore: bool) {
+    let exe = scripts::exe_path().to_string_lossy().to_lowercase();
+    for w in settings::window_sessions() {
+        if w.pid != 0 && process_exe(w.pid).is_some_and(|p| p == exe) {
+            continue; // still open (BrowserCraft's main window had crashed)
+        }
+        if !restore {
+            settings::remove_window_session(&w.id);
+            continue;
+        }
+        let (x, y, cx, cy) = w.rect;
+        // Only onto a monitor that is still connected; else where Windows puts new windows.
+        let rc = RECT { left: x, top: y, right: x + cx, bottom: y + cy };
+        let on_screen = unsafe { !windows::Win32::Graphics::Gdi::MonitorFromRect(&rc, windows::Win32::Graphics::Gdi::MONITOR_DEFAULTTONULL).is_invalid() };
+        let (x, y) = if on_screen { (x, y) } else { (120, 120) };
+        let r = std::process::Command::new(scripts::exe_path())
+            .arg("--window")
+            .arg(format!("{x},{y},{cx},{cy}"))
+            .arg("--session")
+            .arg(&w.id)
+            .current_dir(scripts::exe_dir())
+            .spawn();
+        if let Err(e) = r {
+            util::log(&format!("could not reopen a window: {e}"));
+        }
     }
 }

@@ -394,7 +394,9 @@ fn close_suppa(dir: &Path) -> bool {
         }
         for h in open {
             unsafe {
-                let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0));
+                // 0xBC: BrowserCraft closes as a whole, so every window (also extra
+                // windows on other monitors) comes back after the update.
+                let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0xBC), LPARAM(0));
             }
         }
         asked = true;

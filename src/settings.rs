@@ -676,6 +676,143 @@ pub fn save_session(urls: &[String], active: usize, meta: &[String]) {
     let _ = std::fs::write(data_dir().join("session.txt"), out);
 }
 
+/// An extra window's own session (windows/<id>.txt in the data folder): where
+/// it was, its tabs and tab groups. The main window's is session.txt.
+/// `pid` is the process while the window is open, 0 once it closed with
+/// BrowserCraft (to be reopened next time).
+pub struct WindowSession {
+    pub id: String,
+    /// x, y, width, height of the window when not maximized.
+    pub rect: (i32, i32, i32, i32),
+    pub maximized: bool,
+    pub pid: u32,
+    pub urls: Vec<String>,
+    pub active: usize,
+    pub meta: Vec<String>,
+}
+
+fn windows_dir() -> std::path::PathBuf {
+    data_dir().join("windows")
+}
+
+/// A window id as used in file names: 1-32 hex digits.
+pub fn valid_window_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 32 && id.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+/// A new, unique window id.
+pub fn new_window_id() -> String {
+    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    format!("{:x}{:05x}", t as u64, std::process::id() & 0xfffff)
+}
+
+fn window_text(w: &WindowSession) -> String {
+    let (x, y, cx, cy) = w.rect;
+    let mut out = format!("#bcwindow {x},{y},{cx},{cy},{},{}\n{}\n", w.maximized as u8, w.pid, w.active);
+    for u in &w.urls {
+        out.push_str(u);
+        out.push('\n');
+    }
+    for m in &w.meta {
+        out.push_str(m);
+        out.push('\n');
+    }
+    out
+}
+
+fn parse_window(id: &str, text: &str) -> Option<WindowSession> {
+    let mut lines = text.lines();
+    let head = lines.next()?.strip_prefix("#bcwindow ")?;
+    let n: Vec<i64> = head.split(',').map(|x| x.trim().parse().unwrap_or(0)).collect();
+    if n.len() < 6 {
+        return None;
+    }
+    let active = lines.next().and_then(|l| l.trim().parse().ok()).unwrap_or(0);
+    let mut urls = Vec::new();
+    let mut meta = Vec::new();
+    for l in lines.map(str::trim).filter(|l| !l.is_empty()) {
+        if l.starts_with('#') { meta.push(l.to_string()) } else { urls.push(legacy_url(l)) }
+    }
+    let active = active.min(urls.len().saturating_sub(1));
+    let rect = (n[0] as i32, n[1] as i32, (n[2] as i32).max(200), (n[3] as i32).max(150));
+    Some(WindowSession { id: id.to_string(), rect, maximized: n[4] != 0, pid: n[5].max(0) as u32, urls, active, meta })
+}
+
+/// Saves an extra window; one without tabs to keep is forgotten instead.
+pub fn save_window_session(w: &WindowSession) {
+    if !valid_window_id(&w.id) {
+        return;
+    }
+    if w.urls.is_empty() {
+        remove_window_session(&w.id);
+        return;
+    }
+    let dir = windows_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join(format!("{}.txt", w.id));
+    let tmp = dir.join(format!("{}.tmp", w.id));
+    if std::fs::write(&tmp, window_text(w)).is_ok() {
+        let _ = std::fs::rename(&tmp, &path);
+    }
+}
+
+pub fn load_window_session(id: &str) -> Option<WindowSession> {
+    if !valid_window_id(id) {
+        return None;
+    }
+    parse_window(id, &std::fs::read_to_string(windows_dir().join(format!("{id}.txt"))).ok()?)
+}
+
+/// Every saved extra window.
+pub fn window_sessions() -> Vec<WindowSession> {
+    let Ok(rd) = std::fs::read_dir(windows_dir()) else { return Vec::new() };
+    let mut out: Vec<WindowSession> = rd
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().to_string();
+            let id = name.strip_suffix(".txt")?.to_string();
+            load_window_session(&id)
+        })
+        .collect();
+    out.sort_by(|a, b| a.id.cmp(&b.id));
+    out
+}
+
+/// The window was closed by itself (not with BrowserCraft): not reopened.
+pub fn remove_window_session(id: &str) {
+    if valid_window_id(id) {
+        let _ = std::fs::remove_file(windows_dir().join(format!("{id}.txt")));
+    }
+}
+
+#[cfg(test)]
+mod window_tests {
+    use super::*;
+
+    #[test]
+    fn window_file_round_trip() {
+        let w = WindowSession {
+            id: "abc123".into(),
+            rect: (2560, -20, 1280, 1400),
+            maximized: true,
+            pid: 0,
+            urls: vec!["https://a.test/".into(), "https://b.test/x".into()],
+            active: 1,
+            meta: vec!["#group\t1\tWork\t#ff0000\t0".into(), "#tabgroup\t0\t1".into()],
+        };
+        let back = parse_window("abc123", &window_text(&w)).unwrap();
+        assert_eq!(back.rect, (2560, -20, 1280, 1400)); // a monitor left of / above the main one
+        assert!(back.maximized);
+        assert_eq!(back.urls, w.urls);
+        assert_eq!(back.active, 1);
+        assert_eq!(back.meta, w.meta);
+        assert!(parse_window("x", "1\nhttps://a.test/").is_none()); // not a window file
+        assert!(valid_window_id("19c3f2a0b1"));
+        assert!(!valid_window_id("../x") && !valid_window_id(""));
+        assert!(valid_window_id(&new_window_id()));
+    }
+}
+
 #[cfg(test)]
 mod legacy_tests {
     #[test]

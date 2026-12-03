@@ -189,7 +189,7 @@ fn on_message(json: &str) {
         "ready" => {
             crate::selftest::bar_ready();
             if crate::selftest::finish_if_ready() {
-                app::later(crate::window::close_window);
+                app::later(|| crate::window::close_window(false));
             }
             let first = app::with(|s| !std::mem::replace(&mut s.bar_ready, true)).unwrap_or(false);
             if first {

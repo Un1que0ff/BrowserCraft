@@ -30,6 +30,10 @@ pub const WM_APP_FILES_CHANGED: u32 = WM_APP + 10;
 pub const WM_APP_LATER: u32 = WM_APP + 11;
 /// The notification-area icon / a Windows notification was clicked.
 pub const WM_APP_TRAY: u32 = WM_APP + 12;
+/// WM_CLOSE with this wParam: BrowserCraft closes as a whole (the main window
+/// closed, an update, the setup): an extra window keeps its session to be
+/// reopened. A plain WM_CLOSE on an extra window forgets it.
+pub const CLOSE_KEEP: usize = 0xBC;
 
 pub const TIMER_SLEEP: usize = 1;
 /// Checks the scripts folder for changes (lights up the Update button).
@@ -270,9 +274,10 @@ pub struct State {
     /// Tab groups and the next free group id.
     pub groups: Vec<Group>,
     pub next_group: u32,
-    /// Extra window made by dragging a tab out: it doesn't restore or save the
-    /// session or the window position (the main window does that).
+    /// Extra window (a tab dragged out, or reopened from the last session):
+    /// it keeps its own session in windows/<session_id>.txt, not session.txt.
     pub secondary: bool,
+    pub session_id: String,
     pub settings: Settings,
     pub extensions: Vec<Ext>,
     pub extensions_loaded: bool,
