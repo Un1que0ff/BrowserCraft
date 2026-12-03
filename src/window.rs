@@ -256,6 +256,11 @@ pub fn run() {
         scripts::start_watcher(hwnd);
 
         adblock::start(hwnd, false);
+        // Clean links: the ClearURLs rules (downloaded every 4 days).
+        crate::cleanurl::start(util::sub_dir("filters"), |url, dest| {
+            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
+            util::download(url, dest)
+        });
         webview::create_environment(hwnd);
         // The extra windows of last time (on their monitors), or forgotten if
         // tabs are not restored.

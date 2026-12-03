@@ -173,10 +173,13 @@
   // Filled with the accent colour while on.
   function webOnly(url) {
     if (document.getElementById('bc-webonly')) return;
+    // Always there (Google adds its own udm=... to more and more pages); on
+    // only for plain web results. Off -> web results; on -> back to normal.
     const p = url.searchParams;
-    if (p.has('tbm') || (p.has('udm') && p.get('udm') !== '14')) return;   // Images, Videos, News...
-    const on = p.get('udm') === '14';
+    // Google's own "Web" tab is udm=web now (it was udm=14).
+    const on = p.get('udm') === '14' || p.get('udm') === 'web';
     const u = new URL(url.toString());
+    u.searchParams.delete('tbm');
     if (on) u.searchParams.delete('udm'); else u.searchParams.set('udm', '14');
     const text = on
       ? 'Web only is on: plain web results, without AI Overview and ads, for every search. Click to turn it off (BrowserCraft remembers it)'

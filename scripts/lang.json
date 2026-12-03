@@ -554,7 +554,9 @@
   "Web only": "Только веб",
   "Search suggestions while typing": "Подсказки поиска при вводе",
   "The address bar suggests open tabs, pages from your history and searches. The searches come from your search engine, so what you type is sent to it while you type. Tabs and history never leave your computer": "Адресная строка подсказывает открытые вкладки, страницы из истории и поисковые запросы. Запросы приходят от вашей поисковой системы, поэтому то, что вы вводите, отправляется ей во время ввода. Вкладки и история не покидают ваш компьютер",
-  "Switch to tab": "Перейти на вкладку"
+  "Switch to tab": "Перейти на вкладку",
+  "Clean links": "Чистые ссылки",
+  "Tracking parts are taken out of addresses before a page opens (utm_..., fbclid, gclid, Google's ei / ved...), and tracking redirects go straight to their target. The address bar shows the clean address": "Следящие части убираются из адресов до открытия страницы (utm_..., fbclid, gclid, у Google ei / ved...), а следящие перенаправления ведут сразу на цель. В адресной строке виден чистый адрес"
  },
  "de": {
   "Settings": "Einstellungen",
@@ -1104,7 +1106,9 @@
   "Web only": "Nur Web",
   "Search suggestions while typing": "Suchvorschläge beim Tippen",
   "The address bar suggests open tabs, pages from your history and searches. The searches come from your search engine, so what you type is sent to it while you type. Tabs and history never leave your computer": "Die Adressleiste schlägt offene Tabs, Seiten aus dem Verlauf und Suchen vor. Die Suchen kommen von deiner Suchmaschine, daher wird das Getippte schon beim Tippen an sie gesendet. Tabs und Verlauf verlassen deinen Computer nie",
-  "Switch to tab": "Zum Tab wechseln"
+  "Switch to tab": "Zum Tab wechseln",
+  "Clean links": "Saubere Links",
+  "Tracking parts are taken out of addresses before a page opens (utm_..., fbclid, gclid, Google's ei / ved...), and tracking redirects go straight to their target. The address bar shows the clean address": "Tracking-Teile werden vor dem Öffnen einer Seite aus Adressen entfernt (utm_..., fbclid, gclid, bei Google ei / ved...), und Tracking-Weiterleitungen führen direkt zum Ziel. Die Adressleiste zeigt die saubere Adresse"
  },
  "es": {
   "Settings": "Ajustes",
@@ -1654,7 +1658,9 @@
   "Web only": "Solo web",
   "Search suggestions while typing": "Sugerencias de búsqueda al escribir",
   "The address bar suggests open tabs, pages from your history and searches. The searches come from your search engine, so what you type is sent to it while you type. Tabs and history never leave your computer": "La barra de direcciones sugiere pestañas abiertas, páginas del historial y búsquedas. Las búsquedas vienen de tu buscador, así que lo que escribes se le envía mientras escribes. Las pestañas y el historial nunca salen de tu ordenador",
-  "Switch to tab": "Cambiar a la pestaña"
+  "Switch to tab": "Cambiar a la pestaña",
+  "Clean links": "Enlaces limpios",
+  "Tracking parts are taken out of addresses before a page opens (utm_..., fbclid, gclid, Google's ei / ved...), and tracking redirects go straight to their target. The address bar shows the clean address": "Las partes de rastreo se quitan de las direcciones antes de abrir una página (utm_..., fbclid, gclid, en Google ei / ved...), y las redirecciones de rastreo van directo a su destino. La barra de direcciones muestra la dirección limpia"
  },
  "zh": {
   "Settings": "设置",
@@ -2204,6 +2210,8 @@
   "Web only": "仅网页",
   "Search suggestions while typing": "输入时显示搜索建议",
   "The address bar suggests open tabs, pages from your history and searches. The searches come from your search engine, so what you type is sent to it while you type. Tabs and history never leave your computer": "地址栏会建议打开的标签页、历史记录中的页面和搜索内容。搜索建议来自你的搜索引擎，因此你输入的内容会在输入时发送给它。标签页和历史记录不会离开你的电脑",
-  "Switch to tab": "切换到标签页"
+  "Switch to tab": "切换到标签页",
+  "Clean links": "干净链接",
+  "Tracking parts are taken out of addresses before a page opens (utm_..., fbclid, gclid, Google's ei / ved...), and tracking redirects go straight to their target. The address bar shows the clean address": "在页面打开前从网址中去掉跟踪部分（utm_...、fbclid、gclid、Google 的 ei / ved...），跟踪跳转直接前往目标。地址栏显示干净的网址"
  }
 }

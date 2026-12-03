@@ -19,6 +19,8 @@
 //   ../src/settings.rs, history.rs, i18n.rs  shared with Windows
 mod adblock;
 mod app;
+#[path = "../../src/cleanurl.rs"]
+mod cleanurl;
 mod downloads;
 mod fileicon;
 #[path = "../../src/filter_lists.rs"]

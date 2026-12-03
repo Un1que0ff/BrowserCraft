@@ -109,10 +109,22 @@ pub fn on_done() {
 }
 
 /// A tab's title changed: if it is a Lumen notice you just got to by passing
-/// Lumen's bot check, that tab closes and the Google tab waiting for it comes
-/// back and reads the notices again (now with Lumen's pass).
+/// Lumen's bot check, that tab reads the waiting Google tab's notices itself
+/// (the browser with your pass); `on_lumen_pages` gets them.
 pub fn on_title(id: u32, url: &str, title: &str) {
-    let Some(google) = crate::unlock_core::passed_check(id, url, title) else { return };
+    if crate::unlock_core::passed_check(id, url, title).is_none() {
+        return;
+    }
+    let Some(js) = crate::unlock_core::read_in_tab_js(id) else { return };
+    if let Some(wv) = app::with(|s| s.tab(id).and_then(|t| t.webview.clone())).flatten() {
+        exec(&wv, &js);
+    }
+}
+
+/// `suppa-lumen:{pages}` from that Lumen tab: it closes, and the Google tab
+/// comes back with the removed sites.
+pub fn on_lumen_pages(id: u32, url: &str, json: &str) {
+    let Some((google, found)) = crate::unlock_core::on_lumen_pages(id, url, json) else { return };
     app::later(move || {
         if let Some(i) = app::with(|s| s.tab_index(id)).flatten() {
             crate::tabs::close_tab(i);
@@ -120,7 +132,8 @@ pub fn on_title(id: u32, url: &str, title: &str) {
         if let Some(gi) = app::with(|s| s.tab_index(google)).flatten() {
             crate::tabs::activate(gi);
             if let Some(wv) = app::with(|s| s.tab(google).and_then(|t| t.webview.clone())).flatten() {
-                exec(&wv, "window.__bcUnlockRetry && window.__bcUnlockRetry()");
+                exec(&wv, "['bc-unlocked','bc-lumen'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();})");
+                exec(&wv, &crate::unlock_core::show_js(&found));
             }
         }
     });

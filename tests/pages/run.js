@@ -254,11 +254,15 @@ async function test(name, fn) {
     await Promise.all([p.waitForNavigation(), p.click('#bc-webonly')]);
     assert.ok((await p.evaluate(() => window.__sent)).includes('suppa-unlock-webonly:0') || !p.url().includes('udm=14'));
     assert.ok(!p.url().includes('udm=14'));
-    // Images (udm=2) are left alone, even when Web only is on.
+    // Google's own Web tab (udm=web) counts as on.
+    await p.goto('https://www.google.com/search?q=x&udm=web&filter=0&pws=0&nfpr=1&bc_unlocked=1');
+    await p.evaluate(() => window.__bcUnlock({ webOnly: true }));
+    assert.equal(await p.getAttribute('#bc-webonly', 'aria-pressed'), 'true');
+    // Images (udm=2) are left alone, even when Web only is on; the button is still there.
     await p.goto('https://www.google.com/search?q=x&udm=2&filter=0&pws=0&nfpr=1&bc_unlocked=1');
     await p.evaluate(() => window.__bcUnlock({ webOnly: true }));
-    assert.ok(p.url().includes('udm=2'));
-    assert.equal(await p.locator('#bc-webonly').count(), 0);
+    assert.ok(p.url().includes('udm=2'));   // not turned into web results by itself
+    assert.equal(await p.getAttribute('#bc-webonly', 'aria-pressed'), 'false');   // the button is there, off
     assert.deepEqual(p.errors, []);
   });
 

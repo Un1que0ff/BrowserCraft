@@ -1,6 +1,6 @@
 [package]
 name = "browsercraft"
-version = "0.17.1"
+version = "0.17.2"
 edition = "2024"
 build = "build.rs"
 
@@ -9,6 +9,7 @@ name = "BrowserCraft"
 path = "src/main.rs"
 
 [dependencies]
+regex = "1"
 # Brave's ad-block engine (EasyList / uBlock syntax, cosmetic filters, scriptlets)
 adblock = "0.13.6"
 # WebView2 (Edge Chromium already installed in Windows) COM bindings

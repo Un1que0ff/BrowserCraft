@@ -201,6 +201,8 @@ pub fn build(app_: &gtk::Application, launch: Launch) {
     connect_window(&window);
 
     adblock::start(false);
+    // Clean links: the ClearURLs rules (downloaded every 4 days).
+    crate::cleanurl::start(util::sub_dir("filters"), util::download);
 
     // First tabs: links from the command line, else the last session.
     let restore = app::with(|s| s.settings.restore_session).unwrap_or(true) || crashed || launch.restarted;

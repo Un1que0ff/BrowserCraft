@@ -1,6 +1,6 @@
 ﻿[package]
 name = "browsercraft-linux"
-version = "0.17.1"
+version = "0.17.2"
 edition = "2024"
 description = "BrowserCraft for Linux (GTK + WebKitGTK)"
 
@@ -9,6 +9,7 @@ name = "browsercraft"
 path = "src/main.rs"
 
 [dependencies]
+regex = "1"
 # Brave's ad-block engine (same as the Windows version) + conversion of the
 # network rules to WebKit content-blocker rules.
 adblock = { version = "0.13.6", features = ["content-blocking"] }
