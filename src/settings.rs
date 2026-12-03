@@ -44,6 +44,8 @@ pub struct Settings {
     pub http_warning: bool,
     /// Settings -> Start and search -> Unlock Google search results (scripts/unlocked.js).
     pub google_unlocked: bool,
+    /// Unlock Google: the "Web only" button is on (every Google search shows plain web results).
+    pub google_web_only: bool,
     /// Settings -> Start and search -> Play Flash content (Ruffle, scripts/flash.js).
     pub flash: bool,
     /// Ad blocker filter lists that are on (ids from filter_lists.rs).
@@ -357,6 +359,7 @@ impl Default for Settings {
             notifications: true,
             http_warning: true,
             google_unlocked: false,
+            google_web_only: false,
             flash: true,
             adblock_lists: crate::filter_lists::default_ids(),
             yt_skip: true,
@@ -497,6 +500,7 @@ pub fn load() -> Settings {
             "notifications" => s.notifications = v != "0",
             "http_warning" => s.http_warning = v != "0",
             "google_unlocked" => s.google_unlocked = v == "1",
+            "google_web_only" => s.google_web_only = v == "1",
             "flash" => s.flash = v != "0",
             "adblock_lists" => s.adblock_lists = v.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect(),
             "yt_skip" => s.yt_skip = v != "0",
@@ -593,6 +597,7 @@ pub fn save(s: &Settings) {
     out.push_str(&format!("show_donate={}\nnotifications={}\nhttp_warning={}\n", s.show_donate as u8, s.notifications as u8, s.http_warning as u8));
     out.push_str(&format!("google_unlocked={}\nflash={}\n", s.google_unlocked as u8, s.flash as u8));
     out.push_str(&format!("reader_font={}\nreader_size={}\n", s.reader_font, s.reader_size));
+    out.push_str(&format!("google_web_only={}\n", s.google_web_only as u8));
     out.push_str(&format!("adblock_lists={}\n", s.adblock_lists.join(",")));
     out.push_str(&format!("yt_skip={}\nyt_shorts={}\nspotify_ads={}\n", s.yt_skip as u8, s.yt_shorts as u8, s.spotify_ads as u8));
     out.push_str(&format!("ui_font={}\ntext_size={}\n", s.ui_font, s.text_size));

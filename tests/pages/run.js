@@ -206,6 +206,31 @@ async function test(name, fn) {
     assert.deepEqual(p.errors, []);
   });
 
+  await test('Google Unlocked: Web only is a remembered switch that also hides ads', async () => {
+    const p = await page();
+    await p.route('https://www.google.com/**', (r) => r.fulfill({ contentType: 'text/html', headers: { 'Content-Security-Policy': "require-trusted-types-for 'script'" },
+      body: '<form><textarea name="q"></textarea></form><div id="tads">Sponsored</div><div id="center_col"><div id="search">results</div></div>' }));
+    await p.addInitScript(() => { window.__sent = []; window.chrome = { webview: { postMessage: (m) => window.__sent.push(m) } }; });
+    await p.addInitScript({ content: read('unlocked.js') });
+    // Switched on (remembered): a search without udm becomes web only.
+    await p.goto('https://www.google.com/search?q=x');
+    await Promise.all([p.waitForNavigation(), p.evaluate(() => window.__bcUnlock({ accent: '#5b9dff', webOnly: true }))]);
+    assert.ok(p.url().includes('udm=14'));
+    await p.evaluate(() => window.__bcUnlock({ accent: '#5b9dff', webOnly: true }));
+    assert.equal(await p.getAttribute('#bc-webonly', 'aria-pressed'), 'true');
+    assert.equal(await p.locator('#tads').isVisible(), false);   // ads hidden
+    // Click: off, remembered, back to normal results.
+    await Promise.all([p.waitForNavigation(), p.click('#bc-webonly')]);
+    assert.ok((await p.evaluate(() => window.__sent)).includes('suppa-unlock-webonly:0') || !p.url().includes('udm=14'));
+    assert.ok(!p.url().includes('udm=14'));
+    // Images (udm=2) are left alone, even when Web only is on.
+    await p.goto('https://www.google.com/search?q=x&udm=2&filter=0&pws=0&nfpr=1&bc_unlocked=1');
+    await p.evaluate(() => window.__bcUnlock({ webOnly: true }));
+    assert.ok(p.url().includes('udm=2'));
+    assert.equal(await p.locator('#bc-webonly').count(), 0);
+    assert.deepEqual(p.errors, []);
+  });
+
   await test('Flash: Ruffle is requested only when Flash content appears', async () => {
     const p = await page();
     const cdn = [];

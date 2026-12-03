@@ -29,6 +29,7 @@
     ran = true;
     if (opt && /^#[0-9a-f]{6}$/i.test(opt.accent || '')) accent = opt.accent;
     if (opt && /^#[0-9a-f]{6}$/i.test(opt.ink || '')) ink = opt.ink;
+    webOnlyOn = !!(opt && opt.webOnly);
     const url = new URL(location.href);
     const p = url.searchParams;
     if (p.get('q') && !p.has('bc_unlocked')) {
@@ -36,6 +37,8 @@
       for (const [k, v] of [['filter', '0'], ['pws', '0'], ['nfpr', '1']]) {
         if (!p.has(k)) { p.set(k, v); changed = true; }
       }
+      // "Web only" switched on: plain web results (only on the "All" tab, not Images, Videos...).
+      if (webOnlyOn && !p.has('udm') && !p.has('tbm')) { p.set('udm', '14'); changed = true; }
       if (changed) {
         p.set('bc_unlocked', '1');   // only once per search
         location.replace(url.toString());
@@ -61,7 +64,7 @@
     const n = parseInt(hex.slice(1), 16);
     return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
   };
-  let tools = null, tip = null, ink = '#ffffff';
+  let tools = null, tip = null, ink = '#ffffff', webOnlyOn = false;
   function searchBox() {
     const q = document.querySelector('textarea[name="q"], input[name="q"]');
     return q && (q.closest('form') || q.parentElement);
@@ -147,12 +150,50 @@
     return b;
   }
 
-  // "Web only": plain web results (udm=14), no AI Overview.
+  // Google's ads in the results ("Sponsored" at the top and bottom, shopping
+  // and side ads): hidden while Web only is on.
+  const ADS = ['#tads', '#tadsb', '#bottomads', '#taw [data-text-ad]', 'div[data-text-ad]', '.commercial-unit-desktop-top',
+    '.commercial-unit-desktop-rhs', '.cu-container', '.pla-unit', 'div[data-pla]', '[aria-label="Ads"]', '[aria-label="Sponsored"]'];
+  function hideAds() {
+    // One rule per selector: one Google does not have can't cancel the others.
+    const css = ADS.map((x) => x + '{display:none!important}').join('\n');
+    try {
+      const sheet = new CSSStyleSheet();   // allowed by Google's page rules, unlike a <style> tag
+      sheet.replaceSync(css);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    } catch (e) {
+      const st = document.createElement('style');
+      st.textContent = css;
+      (document.head || document.documentElement).appendChild(st);
+    }
+  }
+
+  // "Web only" (udm=14: plain web results, no AI Overview) as a switch that
+  // BrowserCraft remembers: on, every Google search shows web results only.
+  // Filled with the accent colour while on.
   function webOnly(url) {
-    if (url.searchParams.get('udm') === '14' || document.getElementById('bc-webonly')) return;
+    if (document.getElementById('bc-webonly')) return;
+    const p = url.searchParams;
+    if (p.has('tbm') || (p.has('udm') && p.get('udm') !== '14')) return;   // Images, Videos, News...
+    const on = p.get('udm') === '14';
     const u = new URL(url.toString());
-    u.searchParams.set('udm', '14');
-    button('bc-webonly', 'web', u.toString(), 'Web only: plain web results, without AI Overview (BrowserCraft)');
+    if (on) u.searchParams.delete('udm'); else u.searchParams.set('udm', '14');
+    const text = on
+      ? 'Web only is on: plain web results, without AI Overview and ads, for every search. Click to turn it off (BrowserCraft remembers it)'
+      : 'Web only: plain web results, without AI Overview and ads. Click to turn it on for every search (BrowserCraft remembers it)';
+    const b = button('bc-webonly', 'web', u.toString(), text, {
+      onClick: () => {
+        toApp('suppa-unlock-webonly:' + (on ? '0' : '1'));
+        location.href = u.toString();
+      },
+    });
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (on) hideAds();
+    if (on) {
+      b.style.background = accent;
+      b.style.color = ink;
+      b.addEventListener('mouseleave', () => { b.style.background = accent; });
+    }
   }
 
   // Google's footer: "...we have removed N results... read more at LumenDatabase.org".

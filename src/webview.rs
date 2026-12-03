@@ -1079,6 +1079,15 @@ fn page_message(id: u32, sender: &ICoreWebView2, url: &str, msg: &str) -> bool {
         crate::unlock::on_hello(sender, url);
         return true;
     }
+    // Unlock Google: the "Web only" button switched (remembered for every search).
+    if let Some(v) = msg.strip_prefix("suppa-unlock-webonly:") {
+        app::with(|s| {
+            if crate::unlock_core::set_web_only(&mut s.settings, v) {
+                crate::settings::save(&s.settings);
+            }
+        });
+        return true;
+    }
     if let Some(json) = msg.strip_prefix("suppa-unlock:") {
         crate::unlock::on_notices(id, url, json);
         return true;

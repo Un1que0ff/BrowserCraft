@@ -181,7 +181,18 @@ pub fn start_js(shown: &str, st: &crate::settings::Settings) -> String {
     let accent = if shown.starts_with('#') && shown.len() == 7 { shown.to_string() } else { crate::settings::page_accent(&st.accent) };
     let accent = if accent.starts_with('#') && accent.len() == 7 { accent } else { "#5b9dff".to_string() };
     let ink = crate::settings::ink_for(&accent, &st.on_accent);
-    format!("window.__bcUnlock && window.__bcUnlock({})", serde_json::json!({ "accent": accent, "ink": ink }))
+    format!("window.__bcUnlock && window.__bcUnlock({})", serde_json::json!({ "accent": accent, "ink": ink, "webOnly": st.google_web_only }))
+}
+
+/// `suppa-unlock-webonly:1` / `:0` from a Google page: the "Web only" button
+/// was switched. Returns true when the setting changed (then save it).
+pub fn set_web_only(st: &mut crate::settings::Settings, value: &str) -> bool {
+    let on = value == "1";
+    if st.google_web_only == on {
+        return false;
+    }
+    st.google_web_only = on;
+    true
 }
 
 /// A tab now shows a real Lumen notice (you passed the bot check there): the
@@ -237,6 +248,15 @@ pub fn sites_in_notice(html: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn web_only_switch() {
+        let mut st = crate::settings::Settings::default();
+        assert!(set_web_only(&mut st, "1") && st.google_web_only);
+        assert!(!set_web_only(&mut st, "1")); // no change, nothing to save
+        assert!(set_web_only(&mut st, "0") && !st.google_web_only);
+        assert!(start_js("#ff9a3c", &st).contains("\"webOnly\":false"));
+    }
 
     #[test]
     fn passing_the_check() {

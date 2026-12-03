@@ -549,7 +549,9 @@
   "German sites": "Немецкие сайты",
   "Russian sites": "Русские сайты",
   "Spanish sites": "Испанские сайты",
-  "Chinese sites": "Китайские сайты"
+  "Chinese sites": "Китайские сайты",
+  "Every Google search shows plain web results, without AI Overview and ads (with Unlock Google search results on). The button next to Google's search box switches it too": "Каждый поиск Google показывает только веб-результаты, без AI Overview и рекламы (при включённой разблокировке результатов Google). Кнопка рядом с поисковой строкой Google тоже переключает это",
+  "Web only": "Только веб"
  },
  "de": {
   "Settings": "Einstellungen",
@@ -1094,7 +1096,9 @@
   "German sites": "Deutsche Websites",
   "Russian sites": "Russische Websites",
   "Spanish sites": "Spanische Websites",
-  "Chinese sites": "Chinesische Websites"
+  "Chinese sites": "Chinesische Websites",
+  "Every Google search shows plain web results, without AI Overview and ads (with Unlock Google search results on). The button next to Google's search box switches it too": "Jede Google-Suche zeigt nur Webergebnisse, ohne AI Overview und Werbung (wenn „Google-Suchergebnisse entsperren“ an ist). Die Schaltfläche neben Googles Suchfeld schaltet das ebenfalls",
+  "Web only": "Nur Web"
  },
  "es": {
   "Settings": "Ajustes",
@@ -1639,7 +1643,9 @@
   "German sites": "Sitios alemanes",
   "Russian sites": "Sitios rusos",
   "Spanish sites": "Sitios españoles",
-  "Chinese sites": "Sitios chinos"
+  "Chinese sites": "Sitios chinos",
+  "Every Google search shows plain web results, without AI Overview and ads (with Unlock Google search results on). The button next to Google's search box switches it too": "Cada búsqueda de Google muestra solo resultados web, sin AI Overview ni anuncios (con Desbloquear resultados de Google activado). El botón junto a la barra de búsqueda de Google también lo cambia",
+  "Web only": "Solo web"
  },
  "zh": {
   "Settings": "设置",
@@ -2184,6 +2190,8 @@
   "German sites": "德语网站",
   "Russian sites": "俄语网站",
   "Spanish sites": "西班牙语网站",
-  "Chinese sites": "中文网站"
+  "Chinese sites": "中文网站",
+  "Every Google search shows plain web results, without AI Overview and ads (with Unlock Google search results on). The button next to Google's search box switches it too": "每次 Google 搜索只显示网页结果，没有 AI 概览和广告（需开启“解锁 Google 搜索结果”）。Google 搜索框旁的按钮也可切换",
+  "Web only": "仅网页"
  }
 }
