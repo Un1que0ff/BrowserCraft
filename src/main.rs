@@ -36,6 +36,7 @@ mod adblock;
 mod app;
 mod auth;
 mod extensions;
+mod filter_lists;
 mod menu;
 mod backup;
 mod default_browser;

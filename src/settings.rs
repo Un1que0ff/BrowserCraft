@@ -46,6 +46,14 @@ pub struct Settings {
     pub google_unlocked: bool,
     /// Settings -> Start and search -> Play Flash content (Ruffle, scripts/flash.js).
     pub flash: bool,
+    /// Ad blocker filter lists that are on (ids from filter_lists.rs).
+    pub adblock_lists: Vec<String>,
+    /// YouTube: mute and skip ads that get through (scripts/youtube.js).
+    pub yt_skip: bool,
+    /// YouTube: hide Shorts.
+    pub yt_shorts: bool,
+    /// Spotify web player: block its ads (filter_lists.rs, scripts/spotify.js).
+    pub spotify_ads: bool,
     /// Reader mode (scripts/reader.js): "serif" or "sans", and the text size in px.
     pub reader_font: String,
     pub reader_size: i32,
@@ -350,6 +358,10 @@ impl Default for Settings {
             http_warning: true,
             google_unlocked: false,
             flash: true,
+            adblock_lists: crate::filter_lists::default_ids(),
+            yt_skip: true,
+            yt_shorts: false,
+            spotify_ads: true,
             reader_font: "serif".to_string(),
             reader_size: READER_SIZE.1,
             ui_font: String::new(),
@@ -486,6 +498,10 @@ pub fn load() -> Settings {
             "http_warning" => s.http_warning = v != "0",
             "google_unlocked" => s.google_unlocked = v == "1",
             "flash" => s.flash = v != "0",
+            "adblock_lists" => s.adblock_lists = v.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect(),
+            "yt_skip" => s.yt_skip = v != "0",
+            "yt_shorts" => s.yt_shorts = v == "1",
+            "spotify_ads" => s.spotify_ads = v != "0",
             "reader_font" => s.reader_font = if v == "sans" { "sans" } else { "serif" }.to_string(),
             "reader_size" => s.reader_size = clamp_row(v.parse().unwrap_or(READER_SIZE.1), READER_SIZE),
             "ui_font" => s.ui_font = v.to_string(),
@@ -577,6 +593,8 @@ pub fn save(s: &Settings) {
     out.push_str(&format!("show_donate={}\nnotifications={}\nhttp_warning={}\n", s.show_donate as u8, s.notifications as u8, s.http_warning as u8));
     out.push_str(&format!("google_unlocked={}\nflash={}\n", s.google_unlocked as u8, s.flash as u8));
     out.push_str(&format!("reader_font={}\nreader_size={}\n", s.reader_font, s.reader_size));
+    out.push_str(&format!("adblock_lists={}\n", s.adblock_lists.join(",")));
+    out.push_str(&format!("yt_skip={}\nyt_shorts={}\nspotify_ads={}\n", s.yt_skip as u8, s.yt_shorts as u8, s.spotify_ads as u8));
     out.push_str(&format!("ui_font={}\ntext_size={}\n", s.ui_font, s.text_size));
     out.push_str(&format!("sync_on={}\nsync_folder={}\n", s.sync_on as u8, s.sync_folder));
     out.push_str(&format!("download_dir={}\n", s.download_dir));

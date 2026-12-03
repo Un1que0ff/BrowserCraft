@@ -276,6 +276,58 @@ async function test(name, fn) {
     assert.deepEqual(p.errors, []);
   });
 
+  await test('settings: ad blocker lists and YouTube / Spotify switches', async () => {
+    const p = await own('settings.html');
+    await p.evaluate(() => { location.hash = '#privacy'; });
+    await p.evaluate(() => __send(Object.assign({ type: 'settings', platform: 'windows', lang: 'en', home: 'x', search: 0, engines: ['Google'], dark: true, accent: '#0078d4', windows_accent: '#0078d4', radius: 10, ui_scale: 100, on_accent: 'auto', tabs_pos: 'top', nav_pos: 'top', saved_pos: 'top', row_order: ['tabs', 'nav', 'saved'], theme: 'dark', tint: '#ff0000', tint_amount: 0, tab_corners: 'auto', corner_shape: 'round', icon_pack: 'line', colors: {}, palette: {}, adblock: true, cookies: true, cookie_mode: 'necessary', passwords: true, autofill: true, saved_bar: true, restore: true, auto_update: true, sleep: 5, discard: 30, allow: [], extensions: [], version: '0.0.0', engine: '1', scripts: 'x', data: 'y', fill_forms: true, offer_save: true, sync_on: false, dl_button: true, player_button: true, fonts: ['Arial'], ui_font: '', text_size: 100, show_donate: true, notifications: true, http_warning: true, google_unlocked: false, flash: true }, {
+      adblock_options: { yt_skip: true, yt_shorts: false, spotify_ads: true, lists: [
+        { id: 'easylist', name: 'EasyList', about: 'The main list of ads', group: 'ads', on: true },
+        { id: 'urlhaus', name: 'Malicious URL Blocklist', about: 'Sites that spread malware', group: 'safety', on: false },
+      ] } })));
+    await p.waitForTimeout(150);
+    assert.equal(await p.locator('#ab-lists h3').count(), 2);
+    assert.equal(await p.locator('#ab-lists input:checked').count(), 1);
+    await p.locator('#ab-lists label', { hasText: 'Malicious' }).locator('input').check();
+    await p.click('label.sw:has(#yt_shorts)');
+    const sets = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'set');
+    assert.ok(sets.some((m) => m.key === 'adblock_list' && m.value.id === 'urlhaus' && m.value.on === true), JSON.stringify(sets));
+    assert.ok(sets.some((m) => m.key === 'yt_shorts' && m.value === true));
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('Spotify: an ad is muted and skipped once, the sound comes back after it', async () => {
+    const p = await page();
+    await p.route('https://open.spotify.com/**', (r) => r.fulfill({ contentType: 'text/html', body:
+      '<div data-testid="now-playing-widget" aria-label="Now playing: Song"><div data-testid="context-item-info-title"><a href="/track/1">Song</a></div></div>'
+      + '<button data-testid="control-button-skip-forward" onclick="window.__skips=(window.__skips||0)+1">next</button>'
+      + '<div data-testid="ad-banner">AD</div>' }));
+    await p.addInitScript({ content: read('spotify.js') });
+    await p.goto('https://open.spotify.com/');
+    await p.evaluate(() => { const a = document.createElement('audio'); a.id = 'au'; document.body.appendChild(a); window.__a = a; });
+    assert.equal(await p.locator('[data-testid="ad-banner"]').isVisible(), false);
+    // An ad starts.
+    await p.evaluate(() => document.querySelector('[data-testid="now-playing-widget"]').setAttribute('aria-label', 'Advertisement'));
+    await p.waitForTimeout(800);
+    assert.equal(await p.evaluate(() => window.__a.muted), true);
+    assert.equal(await p.evaluate(() => window.__skips), 1);   // once, not every check
+    // The song is back.
+    await p.evaluate(() => document.querySelector('[data-testid="now-playing-widget"]').setAttribute('aria-label', 'Now playing: Song'));
+    await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(() => window.__a.muted), false);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('YouTube: Shorts hidden only when chosen', async () => {
+    for (const shorts of [false, true]) {
+      const p = await page();
+      await p.route('https://www.youtube.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<ytd-reel-shelf-renderer id="sh">Shorts</ytd-reel-shelf-renderer><p>video</p>' }));
+      await p.addInitScript({ content: `window.__bcYT = { skip: true, shorts: ${shorts} };\n` + read('youtube.js') });
+      await p.goto('https://www.youtube.com/');
+      assert.equal(await p.locator('#sh').isVisible(), !shorts);
+      assert.deepEqual(p.errors, []);
+    }
+  });
+
   await browser.close();
   console.log(failed ? `\n${failed} test(s) failed` : '\nall page tests passed');
   process.exit(failed ? 1 : 0);

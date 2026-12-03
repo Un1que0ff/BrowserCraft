@@ -106,7 +106,7 @@ The only connections BrowserCraft itself makes:
 
 | When | To | Why |
 |---|---|---|
-| First start, then every 4 days | easylist.to, ublockorigin.github.io, secure.fanboy.co.nz, raw.githubusercontent.com | download the ad-block filter lists |
+| First start, then every 4 days | easylist.to, ublockorigin.github.io, secure.fanboy.co.nz, raw.githubusercontent.com (and the lists you turn on: filters.adtidy.org, pgl.yoyo.org, malware-filter.gitlab.io, easylist-downloads.adblockplus.org) | download the ad-block filter lists |
 | Only when you click **Add to BrowserCraft** | clients2.google.com | download that extension from the Chrome Web Store |
 | Once a day (can be turned off in Settings → Update and files), and when you click **Check for updates** | api.github.com, github.com | read the newest BrowserCraft version number and its release notes; download the update when you click **Update now** |
 | What you type in the address bar | the search engine you chose (Google, DuckDuckGo, Bing, Brave) | your search |
@@ -145,6 +145,8 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 - Your own rules: `scripts\filters\*.txt` (uBlock / AdBlock syntax).
 - Cookie banners are answered automatically (many languages): **only necessary** cookies by default ("Reject all" / "Only necessary", or the banner's × when it has no such button), or **accept all** - Settings → Privacy. Turn off there too.
 - YouTube: video ads are muted, skipped to their end, and the **Skip** button is clicked with a real (trusted) mouse click, so you never have to press it.
+- **More filter lists**: Settings → Privacy → *Filter lists* turns on more lists by group: ads and trackers (uBlock Privacy and Unbreak, AdGuard Base and Tracking Protection, Peter Lowe's), annoyances (Fanboy's Annoyance and Social, AdGuard Annoyances), safety (uBlock Badware and Resource abuse, Malicious URL Blocklist) and regional lists (German, Russian, Spanish, Chinese). YouTube: *Skip YouTube ads that get through* and *Hide YouTube Shorts*.
+- **Spotify** (web player, on by default): its ad requests are blocked, an ad that still plays is muted and skipped, ad banners and "Upgrade" boxes are hidden (Settings → Privacy → *Block Spotify ads*). This is against Spotify's terms of use; the apps are not affected.
 
 ### Addresses, payments and passwords
 - **Settings → Addresses and payments**: add as many addresses (Home, Work, ...), payment cards and PayPal accounts as you like, or let BrowserCraft offer to save them when you send a form. Everything is encrypted for your Windows account (`vault.dat`).
@@ -369,6 +371,8 @@ BrowserCraft is made by [Un1que0ff](https://github.com/Un1que0ff). It builds on,
 
 - [adblock-rust](https://github.com/brave/adblock-rust) – the ad-block engine – [Brave](https://github.com/brave) (MPL-2.0)
 - [EasyList, EasyPrivacy](https://easylist.to/) ([easylist](https://github.com/easylist/easylist)), [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) ([Raymond Hill](https://github.com/gorhill) and contributors), [Fanboy's lists](https://www.fanboy.co.nz/) – the filter lists
+- Optional filter lists: [AdGuard filters](https://github.com/AdguardTeam/AdguardFilters) ([AdGuard](https://adguard.com/)), [Peter Lowe's list](https://pgl.yoyo.org/adservers/), [Malicious URL Blocklist](https://gitlab.com/malware-filter/urlhaus-filter) ([curbengh](https://gitlab.com/curbengh), data from [URLhaus](https://urlhaus.abuse.ch/)), [EasyList Germany, EasyList Spanish, EasyList China](https://easylist.to/), [RU AdList](https://easylist-downloads.adblockplus.org/advblock+cssfixes.txt) – the extra lists you can turn on
+- [Spotify Ad Skipper](https://github.com/devycx/spotify-ad-skipper) by [devycx](https://github.com/devycx) (after [simonwep](https://github.com/simonwep)'s original) and [Spotify Ad Shield](https://github.com/YASMANTH-VEMALA/spotify-ad-blocker) by Yasmanth Vemula (MIT) – which parts of Spotify's web player show an ad
 - [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (the engine on Windows), [webview2-com](https://github.com/wravery/webview2-rs) – [Bill Avery](https://github.com/wravery), [windows-rs](https://github.com/microsoft/windows-rs) – [Microsoft](https://github.com/microsoft)
 - [WebKitGTK](https://webkitgtk.org/) (the engine on Linux), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)

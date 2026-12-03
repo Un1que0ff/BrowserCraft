@@ -106,7 +106,7 @@ BrowserCraft 自身发起的连接只有这些：
 
 | 何时 | 连接到 | 用途 |
 |---|---|---|
-| 首次启动，之后每 4 天一次 | easylist.to、ublockorigin.github.io、secure.fanboy.co.nz、raw.githubusercontent.com | 下载广告过滤列表 |
+| 首次启动，之后每 4 天一次 | easylist.to、ublockorigin.github.io、secure.fanboy.co.nz、raw.githubusercontent.com（以及你启用的列表：filters.adtidy.org、pgl.yoyo.org、malware-filter.gitlab.io、easylist-downloads.adblockplus.org） | 下载广告过滤列表 |
 | 仅在你点击 **Add to BrowserCraft** 时 | clients2.google.com | 从 Chrome 网上应用店下载该扩展 |
 | 每天一次（可在 设置 → 更新和文件 中关闭），以及你点击**检查更新**时 | api.github.com、github.com | 读取最新的 BrowserCraft 版本号及其发行说明；在你点击**立即更新**时下载更新 |
 | 你在地址栏中输入的内容 | 你选择的搜索引擎（Google、DuckDuckGo、Bing、Brave） | 你的搜索 |
@@ -145,6 +145,8 @@ BrowserCraft 自身发起的连接只有这些：
 - 你自己的规则：`scripts\filters\*.txt`（uBlock / AdBlock 语法）。
 - 自动处理 Cookie 横幅（支持多种语言）：默认**仅必要** Cookie（“全部拒绝”/“仅必要”，若无此按钮则点横幅的 ×），或**全部接受**——设置 → 隐私。也可在那里关闭。
 - YouTube：视频广告会被静音、快进到结尾，并用真实（受信任）的鼠标点击按下**跳过**按钮，你无需自己点击。
+- **更多过滤列表**：设置 → 隐私 → *过滤列表* 可按组启用更多列表：广告和跟踪器（uBlock Privacy 和 Unbreak、AdGuard Base 和 Tracking Protection、Peter Lowe 列表）、烦扰元素（Fanboy Annoyance 和 Social、AdGuard Annoyances）、安全（uBlock Badware 和 Resource abuse、Malicious URL Blocklist）以及地区列表（德语、俄语、西班牙语、中文）。YouTube：*跳过漏网的 YouTube 广告* 和 *隐藏 YouTube Shorts*。
+- **Spotify**（网页播放器，默认开启）：拦截其广告请求，仍在播放的广告会被静音并跳过，隐藏广告横幅和“升级”框（设置 → 隐私 → *拦截 Spotify 广告*）。这违反 Spotify 使用条款；不影响应用程序。
 
 ### 地址、付款和密码
 - **设置 → 地址和付款**：添加任意数量的地址（家、公司……）、银行卡和 PayPal 账户，或让 BrowserCraft 在你提交表单时提示保存。所有内容都为你的 Windows 账户加密（`vault.dat`）。
@@ -366,6 +368,8 @@ BrowserCraft 由 [Un1que0ff](https://github.com/Un1que0ff) 制作。它基于、
 
 - [adblock-rust](https://github.com/brave/adblock-rust) – 广告拦截引擎 – [Brave](https://github.com/brave) (MPL-2.0)
 - [EasyList, EasyPrivacy](https://easylist.to/) ([easylist](https://github.com/easylist/easylist)), [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) ([Raymond Hill](https://github.com/gorhill) 及贡献者), [Fanboy's lists](https://www.fanboy.co.nz/) – 过滤列表
+- Optional filter lists: [AdGuard filters](https://github.com/AdguardTeam/AdguardFilters) ([AdGuard](https://adguard.com/)), [Peter Lowe's list](https://pgl.yoyo.org/adservers/), [Malicious URL Blocklist](https://gitlab.com/malware-filter/urlhaus-filter) ([curbengh](https://gitlab.com/curbengh), data from [URLhaus](https://urlhaus.abuse.ch/)), [EasyList Germany, EasyList Spanish, EasyList China](https://easylist.to/), [RU AdList](https://easylist-downloads.adblockplus.org/advblock+cssfixes.txt) – 可启用的额外列表
+- [Spotify Ad Skipper](https://github.com/devycx/spotify-ad-skipper) by [devycx](https://github.com/devycx) (after [simonwep](https://github.com/simonwep)'s original) and [Spotify Ad Shield](https://github.com/YASMANTH-VEMALA/spotify-ad-blocker) by Yasmanth Vemula (MIT) – Spotify 网页播放器中哪些部分显示广告
 - [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (Windows 上的引擎), [webview2-com](https://github.com/wravery/webview2-rs) – [Bill Avery](https://github.com/wravery), [windows-rs](https://github.com/microsoft/windows-rs) – [Microsoft](https://github.com/microsoft)
 - [WebKitGTK](https://webkitgtk.org/) (Linux 上的引擎), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)

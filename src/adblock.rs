@@ -4,7 +4,8 @@
 //  * Cosmetic filtering: per-site CSS + scriptlets injected at document start,
 //    plus generic hide rules computed from the page's classes/ids.
 //  * Filter lists are downloaded in the background, compiled once and cached
-//    as engine.dat (fast startup); refreshed every 4 days.
+//    as engine.dat (fast startup); refreshed every 4 days. Which lists:
+//    Settings -> Privacy -> Ad blocker (filter_lists.rs).
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::sync::Mutex;
@@ -19,15 +20,6 @@ use windows::Win32::Foundation::HWND;
 use crate::app::WM_APP_ADBLOCK_READY;
 use crate::util;
 
-// Add or remove lists here; the cache rebuilds automatically when this changes.
-const LISTS: [(&str, &str); 5] = [
-    ("easylist.txt", "https://easylist.to/easylist/easylist.txt"),
-    ("easyprivacy.txt", "https://easylist.to/easylist/easyprivacy.txt"),
-    ("ublock-filters.txt", "https://ublockorigin.github.io/uAssets/filters/filters.txt"),
-    // uBlock Origin's fast-moving fixes (YouTube changes its ads every few weeks)
-    ("ublock-quick-fixes.txt", "https://ublockorigin.github.io/uAssets/filters/quick-fixes.txt"),
-    ("cookie-banners.txt", "https://secure.fanboy.co.nz/fanboy-cookiemonster.txt"),
-];
 const RESOURCES: (&str, &str) = (
     "resources.json",
     "https://raw.githubusercontent.com/brave/adblock-resources/master/dist/resources.json",
@@ -44,6 +36,9 @@ thread_local! {
 /// Posts WM_APP_ADBLOCK_READY to `hwnd` when done.
 pub fn start(hwnd: HWND, force_update: bool) {
     let hwnd_raw = hwnd.0 as isize;
+    // The lists turned on (Settings -> Privacy -> Ad blocker) and BrowserCraft's own rules.
+    let (lists, builtin) = crate::app::with(|s| (crate::filter_lists::enabled(&s.settings.adblock_lists), crate::filter_lists::builtin_rules(&s.settings)))
+        .unwrap_or_else(|| (crate::filter_lists::enabled(&crate::filter_lists::default_ids()), String::new()));
     std::thread::spawn(move || {
         unsafe {
             let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
@@ -54,8 +49,11 @@ pub fn start(hwnd: HWND, force_update: bool) {
         let marker = dir.join("lists.ver");
         // Your own rules from scripts\filters\*.txt are part of the cache key,
         // so editing them rebuilds the engine on the next start.
-        let custom = crate::scripts::custom_filters();
-        let mut wanted: String = LISTS.iter().map(|(_, u)| *u).collect::<Vec<_>>().join("\n");
+        let mut custom = crate::scripts::custom_filters();
+        if !builtin.is_empty() {
+            custom.push(("browsercraft".to_string(), builtin));
+        }
+        let mut wanted: String = lists.iter().map(|l| l.url).collect::<Vec<_>>().join("\n");
         for (name, text) in &custom {
             let mut h: u64 = 0xcbf29ce484222325;
             for b in text.bytes() {
@@ -70,21 +68,23 @@ pub fn start(hwnd: HWND, force_update: bool) {
             // All lists download at the same time (one thread each).
             let bust = util::unix_now();
             std::thread::scope(|sc| {
-                for (file, url) in LISTS.iter().chain(std::iter::once(&RESOURCES)) {
-                    let (dir, file, url) = (&dir, *file, *url);
+                for (file, url) in lists.iter().map(|l| (l.file, l.url)).chain(std::iter::once(RESOURCES)) {
+                    let dir = &dir;
                     sc.spawn(move || {
                         unsafe {
                             let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
                         }
-                        let _ = util::download(&format!("{url}?_={bust}"), &dir.join(file));
+                        if let Err(e) = util::download(&crate::filter_lists::fresh_url(url, bust), &dir.join(file)) {
+                            util::log(&format!("adblock: {e}"));
+                        }
                     });
                 }
             });
 
             let mut set = FilterSet::new(false);
             let mut any = false;
-            for (file, _) in LISTS {
-                if let Ok(text) = std::fs::read_to_string(dir.join(file)) {
+            for l in &lists {
+                if let Ok(text) = std::fs::read_to_string(dir.join(l.file)) {
                     set.add_filter_list(text, ParseOptions::default());
                     any = true;
                 }
@@ -223,8 +223,8 @@ pub fn document_script(url: &str) -> String {
         let res = engine.url_cosmetic_resources(url);
         let css = css_rules(res.hide_selectors.iter());
         let host = util::host_of(url);
-        // YouTube: BrowserCraft's own ad skipper as well (scripts\youtube.js).
-        let yt = if is_youtube(&host) { crate::scripts::youtube_script() } else { "" };
+        // YouTube / Spotify: BrowserCraft's own scripts as well (scripts\youtube.js, spotify.js).
+        let yt = site_script(url);
         if css.is_empty() && res.injected_script.is_empty() && yt.is_empty() {
             return String::new();
         }
@@ -246,11 +246,31 @@ pub fn is_youtube(host: &str) -> bool {
     host == "youtube.com" || host.ends_with(".youtube.com")
 }
 
-/// The YouTube ad skipper for a page that has finished loading (in case the
-/// per-page script was registered too late for it; it runs only once per page).
-pub fn youtube_late_script(url: &str) -> Option<&'static str> {
-    (util::is_web_url(url) && is_youtube(&util::host_of(url)) && is_ready()).then(crate::scripts::youtube_script)
+/// The YouTube / Spotify scripts for a page that has finished loading (in case
+/// the per-page script was registered too late for it; they run only once per page).
+pub fn youtube_late_script(url: &str) -> Option<String> {
+    if !util::is_web_url(url) || !is_ready() {
+        return None;
+    }
+    Some(site_script(url)).filter(|s| !s.is_empty())
 }
+
+/// BrowserCraft's own scripts for some sites, run with the ad blocker
+/// (Settings -> Privacy -> Ad blocker): the YouTube ad skipper / Shorts
+/// hider and the Spotify ad blocker. Empty elsewhere.
+pub fn site_script(url: &str) -> String {
+    let host = util::host_of(url);
+    let opts = crate::app::with(|s| (crate::filter_lists::youtube_options(&s.settings), s.settings.spotify_ads));
+    let Some((yt_opts, spotify)) = opts else { return String::new() };
+    if is_youtube(&host) {
+        return format!("{yt_opts}{}", crate::scripts::youtube_script());
+    }
+    if spotify && crate::filter_lists::is_spotify(&host) {
+        return crate::scripts::spotify_script().to_string();
+    }
+    String::new()
+}
+
 
 /// Collects class names / ids once the DOM is ready and sends them to the host
 /// so generic "##.ad-banner" style rules can be applied.

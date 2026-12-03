@@ -188,6 +188,7 @@ pub fn send_state(wv: &ICoreWebView2) {
             m.insert("http_warning".into(), st.http_warning.into());
             m.insert("google_unlocked".into(), st.google_unlocked.into());
             m.insert("flash".into(), st.flash.into());
+            m.insert("adblock_options".into(), crate::filter_lists::settings_json(st));
             m.insert("reader_font".into(), st.reader_font.clone().into());
             m.insert("reader_size".into(), st.reader_size.into());
             m.insert("download_dir".into(), crate::downloads::folder().display().to_string().into());
@@ -220,6 +221,7 @@ fn set(key: &str, v: &serde_json::Value) {
     let mut theme_changed = false;
     let mut autofill_changed = false;
     let mut adblock_changed = false;
+    let mut lists_changed = false;
     let mut cookies_changed = false;
     let mut layout_changed = false;
     let mut sync_changed = false;
@@ -349,6 +351,24 @@ fn set(key: &str, v: &serde_json::Value) {
             "notifications" => st.notifications = b,
             "http_warning" => st.http_warning = b,
             "google_unlocked" => st.google_unlocked = b,
+            // Settings -> Privacy -> Ad blocker: a filter list on / off, YouTube and Spotify.
+            "adblock_list" => {
+                let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");
+                let on = v.get("on").and_then(|x| x.as_bool()).unwrap_or(false);
+                if crate::filter_lists::LISTS.iter().any(|l| l.id == id) {
+                    st.adblock_lists.retain(|x| x != id);
+                    if on {
+                        st.adblock_lists.push(id.to_string());
+                    }
+                    lists_changed = true;
+                }
+            }
+            "yt_skip" => st.yt_skip = b,
+            "yt_shorts" => st.yt_shorts = b,
+            "spotify_ads" => {
+                st.spotify_ads = b;
+                lists_changed = true;
+            }
             "flash" => st.flash = b,
             "reader_font" => st.reader_font = if text == "sans" { "sans" } else { "serif" }.to_string(),
             "reader_size" => st.reader_size = settings::clamp_row(n as i32, settings::READER_SIZE),
@@ -394,6 +414,10 @@ fn set(key: &str, v: &serde_json::Value) {
     });
     if theme_changed {
         ui::push_theme();
+    }
+    if lists_changed {
+        // The engine is rebuilt with the new lists (new ones are downloaded first).
+        crate::adblock::start(app::hwnd(), false);
     }
     if cookies_changed {
         webview::apply_cookie_setting();

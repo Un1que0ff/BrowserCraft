@@ -106,7 +106,7 @@
 
 | Когда | Куда | Зачем |
 |---|---|---|
-| При первом запуске, затем раз в 4 дня | easylist.to, ublockorigin.github.io, secure.fanboy.co.nz, raw.githubusercontent.com | загрузить списки фильтров рекламы |
+| При первом запуске, затем раз в 4 дня | easylist.to, ublockorigin.github.io, secure.fanboy.co.nz, raw.githubusercontent.com (и списки, которые вы включили: filters.adtidy.org, pgl.yoyo.org, malware-filter.gitlab.io, easylist-downloads.adblockplus.org) | загрузить списки фильтров рекламы |
 | Только когда вы нажимаете **Add to BrowserCraft** | clients2.google.com | скачать это расширение из Chrome Web Store |
 | Раз в день (отключается в Настройки → Обновления и файлы) и когда вы нажимаете **Проверить обновления** | api.github.com, github.com | узнать номер новейшей версии и её описание; скачать обновление, когда вы нажмёте **Обновить** |
 | То, что вы вводите в адресной строке | выбранный поисковик (Google, DuckDuckGo, Bing, Brave) | ваш поиск |
@@ -145,6 +145,8 @@
 - Свои правила: `scripts\filters\*.txt` (синтаксис uBlock / AdBlock).
 - На cookie-баннеры отвечается автоматически (на многих языках): по умолчанию **только необходимые** cookie («Отклонить все» / «Только необходимые» или × баннера, если такой кнопки нет), либо **принять все** — Настройки → Конфиденциальность. Там же можно отключить.
 - YouTube: видеореклама отключается по звуку, перематывается в конец, а кнопка **«Пропустить»** нажимается настоящим (доверенным) щелчком мыши, так что нажимать её не придётся.
+- **Больше списков фильтров**: Настройки → Конфиденциальность → *Списки фильтров* включает дополнительные списки по группам: реклама и трекеры (uBlock Privacy и Unbreak, AdGuard Base и Tracking Protection, список Питера Лоу), раздражители (Fanboy Annoyance и Social, AdGuard Annoyances), безопасность (uBlock Badware и Resource abuse, Malicious URL Blocklist) и региональные (немецкий, русский, испанский, китайский). YouTube: *Пропускать рекламу YouTube, которая прошла фильтры* и *Скрывать YouTube Shorts*.
+- **Spotify** (веб-плеер, включено по умолчанию): запросы рекламы блокируются, реклама, которая всё же играет, приглушается и пропускается, баннеры и окна «Перейти на Premium» скрываются (Настройки → Конфиденциальность → *Блокировать рекламу Spotify*). Это нарушает условия использования Spotify; приложения это не затрагивает.
 
 ### Адреса, платежи и пароли
 - **Настройки → Адреса и платежи**: добавляйте сколько угодно адресов (Дом, Работа, ...), платёжных карт и аккаунтов PayPal или позвольте BrowserCraft предложить их сохранить при отправке формы. Всё зашифровано для вашей учётной записи Windows (`vault.dat`).
@@ -366,6 +368,8 @@ BrowserCraft создан [Un1que0ff](https://github.com/Un1que0ff). Он пос
 
 - [adblock-rust](https://github.com/brave/adblock-rust) – движок блокировки рекламы – [Brave](https://github.com/brave) (MPL-2.0)
 - [EasyList, EasyPrivacy](https://easylist.to/) ([easylist](https://github.com/easylist/easylist)), [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) ([Raymond Hill](https://github.com/gorhill) и участники), [Fanboy's lists](https://www.fanboy.co.nz/) – списки фильтров
+- Optional filter lists: [AdGuard filters](https://github.com/AdguardTeam/AdguardFilters) ([AdGuard](https://adguard.com/)), [Peter Lowe's list](https://pgl.yoyo.org/adservers/), [Malicious URL Blocklist](https://gitlab.com/malware-filter/urlhaus-filter) ([curbengh](https://gitlab.com/curbengh), data from [URLhaus](https://urlhaus.abuse.ch/)), [EasyList Germany, EasyList Spanish, EasyList China](https://easylist.to/), [RU AdList](https://easylist-downloads.adblockplus.org/advblock+cssfixes.txt) – дополнительные списки, которые можно включить
+- [Spotify Ad Skipper](https://github.com/devycx/spotify-ad-skipper) by [devycx](https://github.com/devycx) (after [simonwep](https://github.com/simonwep)'s original) and [Spotify Ad Shield](https://github.com/YASMANTH-VEMALA/spotify-ad-blocker) by Yasmanth Vemula (MIT) – какие части веб-плеера Spotify показывают рекламу
 - [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (движок в Windows), [webview2-com](https://github.com/wravery/webview2-rs) – [Bill Avery](https://github.com/wravery), [windows-rs](https://github.com/microsoft/windows-rs) – [Microsoft](https://github.com/microsoft)
 - [WebKitGTK](https://webkitgtk.org/) (движок в Linux), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)

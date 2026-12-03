@@ -21,6 +21,8 @@ mod adblock;
 mod app;
 mod downloads;
 mod fileicon;
+#[path = "../../src/filter_lists.rs"]
+mod filter_lists;
 mod groups;
 #[path = "../../src/history.rs"]
 mod history;

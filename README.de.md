@@ -106,7 +106,7 @@ Die einzigen Verbindungen, die BrowserCraft selbst aufbaut:
 
 | Wann | Wohin | Wozu |
 |---|---|---|
-| Beim ersten Start, dann alle 4 Tage | easylist.to, ublockorigin.github.io, secure.fanboy.co.nz, raw.githubusercontent.com | die Werbefilterlisten herunterladen |
+| Beim ersten Start, dann alle 4 Tage | easylist.to, ublockorigin.github.io, secure.fanboy.co.nz, raw.githubusercontent.com (und die Listen, die du einschaltest: filters.adtidy.org, pgl.yoyo.org, malware-filter.gitlab.io, easylist-downloads.adblockplus.org) | die Werbefilterlisten herunterladen |
 | Nur wenn du **Add to BrowserCraft** klickst | clients2.google.com | diese Erweiterung aus dem Chrome Web Store herunterladen |
 | Einmal am Tag (abschaltbar unter Einstellungen → Updates und Dateien) und wenn du **Nach Updates suchen** klickst | api.github.com, github.com | die neueste Versionsnummer und ihre Versionshinweise lesen; das Update herunterladen, wenn du **Jetzt aktualisieren** klickst |
 | Was du in die Adressleiste tippst | die gewählte Suchmaschine (Google, DuckDuckGo, Bing, Brave) | deine Suche |
@@ -145,6 +145,8 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 - Eigene Regeln: `scripts\filters\*.txt` (uBlock- / AdBlock-Syntax).
 - Cookie-Banner werden automatisch beantwortet (viele Sprachen): standardmäßig **nur notwendige** Cookies („Alle ablehnen“ / „Nur notwendige“ oder das × des Banners, wenn es keine solche Schaltfläche hat) oder **alle akzeptieren** – Einstellungen → Datenschutz. Dort auch abschaltbar.
 - YouTube: Videowerbung wird stummgeschaltet, ans Ende gespult und die **Überspringen**-Schaltfläche mit einem echten (vertrauenswürdigen) Mausklick gedrückt, du musst sie also nie selbst drücken.
+- **Mehr Filterlisten**: Einstellungen → Datenschutz → *Filterlisten* schaltet weitere Listen nach Gruppen ein: Werbung und Tracker (uBlock Privacy und Unbreak, AdGuard Base und Tracking Protection, Peter Lowes Liste), Störendes (Fanboy Annoyance und Social, AdGuard Annoyances), Sicherheit (uBlock Badware und Resource abuse, Malicious URL Blocklist) und regionale Listen (Deutsch, Russisch, Spanisch, Chinesisch). YouTube: *YouTube-Werbung überspringen, die durchkommt* und *YouTube Shorts ausblenden*.
+- **Spotify** (Webplayer, standardmäßig an): Werbeanfragen werden blockiert, Werbung, die trotzdem läuft, wird stummgeschaltet und übersprungen, Werbebanner und „Upgrade“-Kästen werden ausgeblendet (Einstellungen → Datenschutz → *Spotify-Werbung blockieren*). Das verstößt gegen die Nutzungsbedingungen von Spotify; die Apps sind nicht betroffen.
 
 ### Adressen, Zahlungen und Passwörter
 - **Einstellungen → Adressen und Zahlungen**: beliebig viele Adressen (Zuhause, Arbeit, ...), Zahlungskarten und PayPal-Konten hinzufügen oder BrowserCraft beim Absenden eines Formulars das Speichern anbieten lassen. Alles ist für dein Windows-Konto verschlüsselt (`vault.dat`).
@@ -366,6 +368,8 @@ BrowserCraft stammt von [Un1que0ff](https://github.com/Un1que0ff). Es baut auf d
 
 - [adblock-rust](https://github.com/brave/adblock-rust) – die Werbeblocker-Engine – [Brave](https://github.com/brave) (MPL-2.0)
 - [EasyList, EasyPrivacy](https://easylist.to/) ([easylist](https://github.com/easylist/easylist)), [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) ([Raymond Hill](https://github.com/gorhill) und Mitwirkende), [Fanboy's lists](https://www.fanboy.co.nz/) – die Filterlisten
+- Optional filter lists: [AdGuard filters](https://github.com/AdguardTeam/AdguardFilters) ([AdGuard](https://adguard.com/)), [Peter Lowe's list](https://pgl.yoyo.org/adservers/), [Malicious URL Blocklist](https://gitlab.com/malware-filter/urlhaus-filter) ([curbengh](https://gitlab.com/curbengh), data from [URLhaus](https://urlhaus.abuse.ch/)), [EasyList Germany, EasyList Spanish, EasyList China](https://easylist.to/), [RU AdList](https://easylist-downloads.adblockplus.org/advblock+cssfixes.txt) – die zusätzlichen Listen, die du einschalten kannst
+- [Spotify Ad Skipper](https://github.com/devycx/spotify-ad-skipper) by [devycx](https://github.com/devycx) (after [simonwep](https://github.com/simonwep)'s original) and [Spotify Ad Shield](https://github.com/YASMANTH-VEMALA/spotify-ad-blocker) by Yasmanth Vemula (MIT) – welche Teile des Spotify-Webplayers Werbung zeigen
 - [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (die Engine unter Windows), [webview2-com](https://github.com/wravery/webview2-rs) – [Bill Avery](https://github.com/wravery), [windows-rs](https://github.com/microsoft/windows-rs) – [Microsoft](https://github.com/microsoft)
 - [WebKitGTK](https://webkitgtk.org/) (die Engine unter Linux), [gtk-rs](https://github.com/gtk-rs/gtk3-rs), [webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) – [gtk-rs](https://gtk-rs.org/), [Tauri](https://github.com/tauri-apps)
 - [serde_json](https://github.com/serde-rs/json) – [David Tolnay](https://github.com/dtolnay), [base64](https://github.com/marshallpierce/rust-base64) – [Marshall Pierce](https://github.com/marshallpierce), [png](https://github.com/image-rs/image-png) – [image-rs](https://github.com/image-rs)

@@ -19,12 +19,6 @@ use webkit2gtk::ffi as wk;
 
 use crate::{app, util};
 
-const LISTS: [(&str, &str); 4] = [
-    ("easylist.txt", "https://easylist.to/easylist/easylist.txt"),
-    ("easyprivacy.txt", "https://easylist.to/easylist/easyprivacy.txt"),
-    ("ublock-filters.txt", "https://ublockorigin.github.io/uAssets/filters/filters.txt"),
-    ("cookie-banners.txt", "https://secure.fanboy.co.nz/fanboy-cookiemonster.txt"),
-];
 const RESOURCES: (&str, &str) =
     ("resources.json", "https://raw.githubusercontent.com/brave/adblock-resources/master/dist/resources.json");
 const REFRESH_SECS: u64 = 4 * 24 * 3600;
@@ -40,14 +34,20 @@ thread_local! {
 
 /// Loads (or downloads + compiles) the filters on a background thread.
 pub fn start(force_update: bool) {
+    // The lists turned on (Settings -> Privacy -> Ad blocker) and BrowserCraft's own rules.
+    let (lists, builtin) = app::with(|s| (crate::filter_lists::enabled(&s.settings.adblock_lists), crate::filter_lists::builtin_rules(&s.settings)))
+        .unwrap_or_else(|| (crate::filter_lists::enabled(&crate::filter_lists::default_ids()), String::new()));
     std::thread::spawn(move || {
         let dir = util::sub_dir("filters");
         let dat = dir.join("engine.dat");
         let cb = dir.join("webkit-rules.json");
         let stale = util::file_age_secs(&dat).map(|a| a > REFRESH_SECS).unwrap_or(true);
         let marker = dir.join("lists.ver");
-        let custom = crate::scripts::custom_filters();
-        let mut wanted: String = LISTS.iter().map(|(_, u)| *u).collect::<Vec<_>>().join("\n");
+        let mut custom = crate::scripts::custom_filters();
+        if !builtin.is_empty() {
+            custom.push(("browsercraft".to_string(), builtin));
+        }
+        let mut wanted: String = lists.iter().map(|l| l.url).collect::<Vec<_>>().join("\n");
         wanted.push_str("\nwebkit-rules:1");
         for (name, text) in &custom {
             let mut h: u64 = 0xcbf29ce484222325;
@@ -63,18 +63,18 @@ pub fn start(force_update: bool) {
         if force_update || stale || changed || !cb.exists() {
             let bust = util::unix_now();
             std::thread::scope(|sc| {
-                for (file, url) in LISTS.iter().chain(std::iter::once(&RESOURCES)) {
-                    let (dir, file, url) = (&dir, *file, *url);
+                for (file, url) in lists.iter().map(|l| (l.file, l.url)).chain(std::iter::once(RESOURCES)) {
+                    let dir = &dir;
                     sc.spawn(move || {
-                        if let Err(e) = util::download(&format!("{url}?_={bust}"), &dir.join(file)) {
+                        if let Err(e) = util::download(&crate::filter_lists::fresh_url(url, bust), &dir.join(file)) {
                             util::log(&format!("adblock: {e}"));
                         }
                     });
                 }
             });
-            let texts: Vec<String> = LISTS
+            let texts: Vec<String> = lists
                 .iter()
-                .filter_map(|(file, _)| std::fs::read_to_string(dir.join(file)).ok())
+                .filter_map(|l| std::fs::read_to_string(dir.join(l.file)).ok())
                 .chain(custom.into_iter().map(|(_, t)| t))
                 .collect();
             if !texts.is_empty() {
@@ -273,7 +273,9 @@ pub fn document_script(url: &str) -> String {
         let Some(engine) = e.as_ref() else { return String::new() };
         let res = engine.url_cosmetic_resources(url);
         let css = css_rules(res.hide_selectors.iter());
-        if css.is_empty() && res.injected_script.is_empty() {
+        // YouTube / Spotify: BrowserCraft's own scripts as well (scripts/youtube.js, spotify.js).
+        let own = site_script(url);
+        if css.is_empty() && res.injected_script.is_empty() && own.is_empty() {
             return String::new();
         }
         let host = util::host_of(url);
@@ -282,12 +284,32 @@ pub fn document_script(url: &str) -> String {
              var css={css};\n\
              if(css){{var add=function(){{var r=document.head||document.documentElement;if(!r)return false;var s=document.createElement('style');s.id='suppa-cosmetic';s.textContent=css;r.appendChild(s);return true;}};\
              if(!add())document.addEventListener('readystatechange',add,{{once:true}});}}\n\
-             {script}\n}})();",
+             {script}\n}})();\n{own}",
             host = util::js_str(&host),
             css = util::js_str(&css),
             script = res.injected_script,
         )
     })
+}
+
+/// BrowserCraft's own scripts for some sites, run with the ad blocker
+/// (Settings -> Privacy -> Ad blocker): the YouTube ad skipper / Shorts
+/// hider and the Spotify ad blocker. Empty elsewhere.
+fn is_youtube(host: &str) -> bool {
+    host == "youtube.com" || host.ends_with(".youtube.com")
+}
+
+pub fn site_script(url: &str) -> String {
+    let host = util::host_of(url);
+    let opts = app::with(|s| (crate::filter_lists::youtube_options(&s.settings), s.settings.spotify_ads));
+    let Some((yt_opts, spotify)) = opts else { return String::new() };
+    if is_youtube(&host) {
+        return format!("{yt_opts}{}", crate::scripts::youtube_script());
+    }
+    if spotify && crate::filter_lists::is_spotify(&host) {
+        return crate::scripts::spotify_script().to_string();
+    }
+    String::new()
 }
 
 /// Collects class names / ids once the DOM is ready and sends them to BrowserCraft
