@@ -111,6 +111,7 @@ BrowserCraft 自身发起的连接只有这些：
 | 每天一次（可在 设置 → 更新和文件 中关闭），以及你点击**检查更新**时 | api.github.com、github.com | 读取最新的 BrowserCraft 版本号及其发行说明；在你点击**立即更新**时下载更新 |
 | 你在地址栏中输入的内容 | 你选择的搜索引擎（Google、DuckDuckGo、Bing、Brave） | 你的搜索 |
 | 仅在开启 **输入时显示搜索建议**（设置 → 启动和搜索，默认开启）且你在地址栏中输入时 | 你的搜索引擎的建议服务（suggestqueries.google.com、duckduckgo.com、api.bing.com、search.brave.com） | 你已输入的内容，用于建议搜索（标签页和历史记录只在你的电脑上建议） |
+| 首次启动，之后每 4 天一次，开启 **干净链接** 时 | raw.githubusercontent.com | 下载 ClearURLs 规则（网址中哪些部分用于跟踪） |
 | 仅在你使用 **翻译** 或 **翻译页面** 时 | translate.googleapis.com、translate.google.com | 所选文本或页面文本会发送给 Google 翻译进行翻译 |
 | 仅在开启 **解锁 Google 搜索结果** 时，且 Google 结果页显示有结果被删除 | lumendatabase.org | 读取 Google 链接的公开版权通知，以列出被删除的网站 |
 | 仅在含有 Flash 内容的页面上，且开启了 **播放 Flash 内容** | cdn.jsdelivr.net | 加载 Ruffle（Flash 模拟器，固定版本，用哈希校验） |
@@ -146,6 +147,7 @@ BrowserCraft 自身发起的连接只有这些：
 - 网络拦截、外观隐藏和反广告脚本（Brave 的 `adblock-rust` 引擎）。
 - ≡ → *广告拦截*：查看拦截了多少请求、允许某网站显示广告、更新列表。
 - 你自己的规则：`scripts\filters\*.txt`（uBlock / AdBlock 语法）。
+- **干净链接**（设置 → 隐私，默认开启）：在页面打开前从网址中去掉跟踪部分（`utm_…`、`fbclid`、`gclid`、Google 的 `ei` / `ved` / `sca_esv`…），像 `google.com/url?q=…` 这样的跟踪跳转会直接前往目标，因此地址栏显示干净的网址。使用 [ClearURLs](https://github.com/ClearURLs/Rules) 的规则。
 - 自动处理 Cookie 横幅（支持多种语言）：默认**仅必要** Cookie（“全部拒绝”/“仅必要”，若无此按钮则点横幅的 ×），或**全部接受**——设置 → 隐私。也可在那里关闭。
 - YouTube：视频广告会被静音、快进到结尾，并用真实（受信任）的鼠标点击按下**跳过**按钮，你无需自己点击。
 - **更多过滤列表**：设置 → 隐私 → *过滤列表* 可按组启用更多列表：广告和跟踪器（uBlock Privacy 和 Unbreak、AdGuard Base 和 Tracking Protection、Peter Lowe 列表）、烦扰元素（Fanboy Annoyance 和 Social、AdGuard Annoyances）、安全（uBlock Badware 和 Resource abuse、Malicious URL Blocklist）以及地区列表（德语、俄语、西班牙语、中文）。YouTube：*跳过漏网的 YouTube 广告* 和 *隐藏 YouTube Shorts*。
@@ -371,6 +373,7 @@ BrowserCraft 由 [Un1que0ff](https://github.com/Un1que0ff) 制作。它基于、
 
 - [adblock-rust](https://github.com/brave/adblock-rust) – 广告拦截引擎 – [Brave](https://github.com/brave) (MPL-2.0)
 - [EasyList, EasyPrivacy](https://easylist.to/) ([easylist](https://github.com/easylist/easylist)), [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) ([Raymond Hill](https://github.com/gorhill) 及贡献者), [Fanboy's lists](https://www.fanboy.co.nz/) – 过滤列表
+- [ClearURLs Rules](https://github.com/ClearURLs/Rules) – [Kevin Röbert](https://github.com/KevinRoebert) and contributors (LGPL-3.0, downloaded, not bundled) – ClearURLs 规则，“干净链接”功能
 - Optional filter lists: [AdGuard filters](https://github.com/AdguardTeam/AdguardFilters) ([AdGuard](https://adguard.com/)), [Peter Lowe's list](https://pgl.yoyo.org/adservers/), [Malicious URL Blocklist](https://gitlab.com/malware-filter/urlhaus-filter) ([curbengh](https://gitlab.com/curbengh), data from [URLhaus](https://urlhaus.abuse.ch/)), [EasyList Germany, EasyList Spanish, EasyList China](https://easylist.to/), [RU AdList](https://easylist-downloads.adblockplus.org/advblock+cssfixes.txt) – 可启用的额外列表
 - [Spotify Ad Skipper](https://github.com/devycx/spotify-ad-skipper) by [devycx](https://github.com/devycx) (after [simonwep](https://github.com/simonwep)'s original) and [Spotify Ad Shield](https://github.com/YASMANTH-VEMALA/spotify-ad-blocker) by Yasmanth Vemula (MIT) – Spotify 网页播放器中哪些部分显示广告
 - [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (Windows 上的引擎), [webview2-com](https://github.com/wravery/webview2-rs) – [Bill Avery](https://github.com/wravery), [windows-rs](https://github.com/microsoft/windows-rs) – [Microsoft](https://github.com/microsoft)

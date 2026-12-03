@@ -416,6 +416,15 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
             &NavigationStartingEventHandler::create(Box::new(move |sender, args| {
                 let (Some(sender), Some(args)) = (sender, args) else { return Ok(()) };
                 let uri = get_str(|p| args.Uri(p));
+                // Clean links: the address without its tracking parameters instead.
+                if let Some(clean) = new_page_load(&args).then(|| crate::cleanurl::for_navigation(&uri)).flatten() {
+                    let _ = args.SetCancel(true);
+                    let w = sender.clone();
+                    app::later(move || {
+                        let _ = w.Navigate(&HSTRING::from(clean));
+                    });
+                    return Ok(());
+                }
                 // A site without HTTPS: try https:// first (like Chrome); only if
                 // that fails, a warning (Settings -> Privacy -> Warn about ...).
                 if insecure_check(id, &sender, &args, &uri) {
@@ -1239,6 +1248,25 @@ fn is_local(host: &str) -> bool {
 
 /// NavigationStarting: an http:// address -> try https:// first. True when the
 /// navigation was replaced.
+/// A new page opened with GET: not Back/Forward or Reload (re-opening those
+/// would break the history), and not a posted form (its data would be lost).
+fn new_page_load(args: &ICoreWebView2NavigationStartingEventArgs) -> bool {
+    unsafe {
+        if let Ok(a3) = args.cast::<ICoreWebView2NavigationStartingEventArgs3>() {
+            let mut kind = COREWEBVIEW2_NAVIGATION_KIND::default();
+            if a3.NavigationKind(&mut kind).is_ok() && kind != COREWEBVIEW2_NAVIGATION_KIND_NEW_DOCUMENT {
+                return false;
+            }
+        }
+        // A posted form sends its data with a Content-Type header.
+        let mut posted = BOOL(0);
+        if let Ok(h) = args.RequestHeaders() {
+            let _ = h.Contains(w!("Content-Type"), &mut posted);
+        }
+        !posted.as_bool()
+    }
+}
+
 fn insecure_check(id: u32, wv: &ICoreWebView2, args: &ICoreWebView2NavigationStartingEventArgs, uri: &str) -> bool {
     if !uri.starts_with("http://") || !app::with(|s| s.settings.http_warning).unwrap_or(true) {
         return false;

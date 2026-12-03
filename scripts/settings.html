@@ -488,6 +488,10 @@
         <button data-action="update_lists">Update</button>
       </div>
       <div class="row">
+        <div class="label">Clean links<small>Tracking parts are taken out of addresses before a page opens (utm_..., fbclid, gclid, Google's ei / ved...), and tracking redirects go straight to their target. The address bar shows the clean address</small><small class="notr">Rules: <a href="https://github.com/ClearURLs/Rules" target="_blank" style="color:var(--accent)">ClearURLs</a> by Kevin Röbert and contributors (LGPL-3.0), downloaded every 4 days</small></div>
+        <label class="sw"><input type="checkbox" id="clean_links"><span></span></label>
+      </div>
+      <div class="row">
         <div class="label">Answer cookie popups automatically<small>BrowserCraft clicks the cookie banner's button for you (edit scripts\cookies.js to change how)</small></div>
         <label class="sw"><input type="checkbox" id="cookies"><span></span></label>
       </div>
@@ -842,7 +846,7 @@
 const $ = (id) => document.getElementById(id);
 const post = (m) => window.chrome.webview.postMessage(m);
 const set = (key, value) => post({ cmd: 'set', key, value });
-const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button', 'show_donate', 'notifications', 'http_warning', 'google_unlocked', 'google_web_only', 'search_suggestions', 'flash'];
+const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button', 'show_donate', 'notifications', 'http_warning', 'google_unlocked', 'google_web_only', 'search_suggestions', 'clean_links', 'flash'];
 // Icons of the tabs on the left (same line style as the menus).
 const NAV_ICONS = {
   'p-start': '<circle cx="7" cy="7" r="4.5"/><path d="M10.3 10.3l3.2 3.2"/>',

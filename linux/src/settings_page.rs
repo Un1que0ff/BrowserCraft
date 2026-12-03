@@ -170,6 +170,7 @@ pub fn send_state(view: &WebView) {
             m.insert("google_unlocked".into(), st.google_unlocked.into());
             m.insert("google_web_only".into(), st.google_web_only.into());
             m.insert("search_suggestions".into(), st.search_suggestions.into());
+            m.insert("clean_links".into(), st.clean_links.into());
             m.insert("fill_forms".into(), st.fill_forms.into());
             m.insert("offer_save".into(), st.offer_save.into());
             m.insert("vault_key".into(), crate::vault::key_place().into());
@@ -326,6 +327,7 @@ fn set(key: &str, v: &serde_json::Value) {
             "google_unlocked" => st.google_unlocked = b,
             "google_web_only" => st.google_web_only = b,
             "search_suggestions" => st.search_suggestions = b,
+            "clean_links" => st.clean_links = b,
             // Settings -> Privacy -> Ad blocker: a filter list on / off, YouTube and Spotify.
             "adblock_list" => {
                 let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");

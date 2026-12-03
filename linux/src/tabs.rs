@@ -268,7 +268,25 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
             PolicyDecisionType::NavigationAction => {
                 // An http:// address: https:// is tried first, else a warning.
                 if let Some(nav) = decision.downcast_ref::<NavigationPolicyDecision>() {
+                    // Clean links: the page (not a frame in it) opens without its tracking parameters.
+                    // Not Back/Forward or Reload (re-opening those would break the
+                    // history), and not a posted form (its data would be lost).
+                    let main_frame = nav
+                        .navigation_action()
+                        .map(|mut a| {
+                            let get = a.request().and_then(|r| r.http_method()).is_none_or(|m| m.eq_ignore_ascii_case("GET"));
+                            a.frame_name().is_none()
+                                && get
+                                && !matches!(a.navigation_type(), webkit2gtk::NavigationType::BackForward | webkit2gtk::NavigationType::Reload | webkit2gtk::NavigationType::FormResubmitted)
+                        })
+                        .unwrap_or(false);
                     if let Some(uri) = nav.navigation_action().and_then(|a| a.request()).and_then(|r| r.uri()) {
+                        if let Some(clean) = main_frame.then(|| crate::cleanurl::for_navigation(uri.as_str())).flatten() {
+                            decision.ignore();
+                            let v = v.clone();
+                            app::later(move || v.load_uri(&clean));
+                            return true;
+                        }
                         if insecure_check(id, v, uri.as_str()) {
                             decision.ignore();
                             return true;
