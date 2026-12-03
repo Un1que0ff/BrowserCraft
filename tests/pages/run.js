@@ -167,6 +167,11 @@ async function test(name, fn) {
     await p.evaluate(() => window.__bcUnlockShow(['example.com', '"><img src=x onerror=alert(1)>']));
     assert.equal(await p.locator('#bc-unlocked img').count(), 0);
     assert.equal(await p.locator('#bc-unlocked a').count(), 3);
+    // Lumen answered with its bot check: say so and link the requests (only real Lumen notices).
+    await p.evaluate(() => { document.getElementById('bc-unlocked').remove(); window.__bcUnlockShow([], { botCheck: true, notices: ['https://lumendatabase.org/notices/12345', 'https://evil.test/notices/1'] }); });
+    assert.ok((await p.locator('#bc-unlocked').textContent()).includes('bot check'));
+    assert.equal(await p.locator('#bc-unlocked a').count(), 1);
+    assert.equal(await p.getAttribute('#bc-unlocked a', 'href'), 'https://lumendatabase.org/notices/12345');
     await p.route('https://google.evil.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>x</p>' }));
     await p.goto('https://google.evil.com/search?q=x');
     assert.equal(await p.evaluate(() => !!window.__bcUnlockInit), false);

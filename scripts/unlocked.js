@@ -75,8 +75,12 @@
   };
 
   // The sites named in the notices (from BrowserCraft, checked there).
-  window.__bcUnlockShow = function (sites) {
+  // sites: named in the notices; info.notices: the notices at Lumen;
+  // info.botCheck: Lumen answered BrowserCraft with its bot check instead.
+  window.__bcUnlockShow = function (sites, info) {
     if (!Array.isArray(sites) || document.getElementById('bc-unlocked')) return;
+    info = info || {};
+    const notices = (Array.isArray(info.notices) ? info.notices : []).filter((u) => typeof u === 'string' && /^https:\/\/lumendatabase\.org\/notices\/\d+$/.test(u));
     const box = document.createElement('div');
     box.id = 'bc-unlocked';
     box.style.cssText = STYLE + 'margin:24px 0;padding:14px 18px;border:1px solid #9aa0a6;border-radius:12px;max-width:650px;';
@@ -84,8 +88,21 @@
     h.style.cssText = 'font-weight:bold;margin-bottom:8px;';
     h.textContent = sites.length
       ? 'Removed from these results after copyright requests (' + sites.length + ')'
-      : 'Google removed results here after copyright requests; the notices did not name the sites.';
+      : info.botCheck
+        ? 'Google removed results here after copyright requests. Lumen, where the requests are kept, now asks visitors to pass a bot check, so BrowserCraft cannot read them for you. Open a request to see the removed sites:'
+        : notices.length
+          ? 'Google removed results here after copyright requests; the requests did not name the sites. You can read them at Lumen:'
+          : 'Google removed results here after copyright requests; the notices did not name the sites.';
     box.appendChild(h);
+    // The requests themselves (opened like any page, in a new tab).
+    if (!sites.length) {
+      notices.forEach((u, i) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'margin:3px 0;';
+        row.appendChild(link(u, 'Request ' + (i + 1) + ' at Lumen (no. ' + u.split('/').pop() + ')'));
+        box.appendChild(row);
+      });
+    }
     for (const s of sites) {
       if (typeof s !== 'string' || !/^[A-Za-z0-9.-]+\.[A-Za-z]{2,}([/?#][^\s"'<>]*)?$/.test(s)) continue;
       const row = document.createElement('div');

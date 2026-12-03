@@ -7,7 +7,10 @@
 //  * results Google removed after copyright (DMCA) requests come back: Google
 //    links the request at Lumen (lumendatabase.org); BrowserCraft reads those
 //    public notices itself and the page lists the sites named in them, with
-//    Wayback Machine and archive.ph links.
+//    Wayback Machine and archive.ph links. Since late 2026 Lumen shows a bot
+//    check ("Making sure you're not a bot!") to programs that download its
+//    pages; BrowserCraft does not get around it, it says so and links the
+//    notices, which you open like any page.
 // The idea comes from "New Google Unlocked" by momenbasel
 // (https://github.com/momenbasel/new-google-unlocked), a fork of "Google
 // Unlocked" by Ibit (https://github.com/Ibit-to/google-unlocked). This is
@@ -20,7 +23,17 @@ struct Job {
 }
 
 static QUEUE: Mutex<Vec<Job>> = Mutex::new(Vec::new());
-static DONE: Mutex<Vec<(u32, Vec<String>)>> = Mutex::new(Vec::new());
+static DONE: Mutex<Vec<(u32, Found)>> = Mutex::new(Vec::new());
+
+/// What the notices of one result page gave.
+pub struct Found {
+    /// Sites / addresses named in the notices.
+    pub sites: Vec<String>,
+    /// The notices themselves (https://lumendatabase.org/notices/<id>).
+    pub notices: Vec<String>,
+    /// Lumen answered every notice with its bot check instead.
+    pub bot_check: bool,
+}
 static RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Hosts whose pages may use this (Google's result pages in every country).
@@ -83,8 +96,10 @@ pub fn request(tab: u32, page_url: &str, json: &str, get: fn(&str) -> Result<Str
             q.remove(0)
         };
         let mut sites = Vec::new();
+        let mut checks = 0;
         for n in &job.notices {
             match get(n) {
+                Ok(html) if is_bot_check(&html) => checks += 1,
                 Ok(html) => {
                     for s in sites_in_notice(&html) {
                         if !sites.contains(&s) {
@@ -96,19 +111,28 @@ pub fn request(tab: u32, page_url: &str, json: &str, get: fn(&str) -> Result<Str
             }
         }
         sites.truncate(60);
-        DONE.lock().unwrap_or_else(|e| e.into_inner()).push((job.tab, sites));
+        let bot_check = checks > 0 && checks == job.notices.len();
+        let found = Found { sites, notices: job.notices, bot_check };
+        DONE.lock().unwrap_or_else(|e| e.into_inner()).push((job.tab, found));
         wake();
     });
 }
 
-/// UI thread: finished lookups (tab id, sites / addresses named in the notices).
-pub fn take_done() -> Vec<(u32, Vec<String>)> {
+/// UI thread: finished lookups (tab id, what the notices gave).
+pub fn take_done() -> Vec<(u32, Found)> {
     std::mem::take(&mut *DONE.lock().unwrap_or_else(|e| e.into_inner()))
 }
 
 /// The script that shows them in the page.
-pub fn show_js(sites: &[String]) -> String {
-    format!("window.__bcUnlockShow && window.__bcUnlockShow({})", serde_json::Value::from(sites.to_vec()))
+pub fn show_js(f: &Found) -> String {
+    let info = serde_json::json!({ "notices": f.notices, "botCheck": f.bot_check });
+    format!("window.__bcUnlockShow && window.__bcUnlockShow({}, {info})", serde_json::Value::from(f.sites.clone()))
+}
+
+/// Lumen's bot check page (Anubis) instead of the notice.
+pub fn is_bot_check(html: &str) -> bool {
+    let head = &html[..html.len().min(4000)];
+    head.contains("/.within.website/") || head.contains("not a bot") || head.contains("anubis")
 }
 
 /// The removed sites / addresses a Lumen notice page names: the text of its
@@ -139,6 +163,13 @@ pub fn sites_in_notice(html: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bot_check_page() {
+        let check = "<!doctype html><html lang=\"en\"><head><title>Making sure you&#39;re not a bot!</title><link rel=\"stylesheet\" href=\"/.within.website/x/xess/xess.min.css?cachebuster=v1.27.0\">";
+        assert!(is_bot_check(check));
+        assert!(!is_bot_check("<html><title>DMCA (Copyright) Complaint to Google</title><li class=\"infringing_url\">example.com - 3 URLs</li>"));
+    }
 
     #[test]
     fn google_hosts() {
