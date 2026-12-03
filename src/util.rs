@@ -244,6 +244,55 @@ pub fn download(url: &str, dest: &Path) -> Result<(), String> {
     std::fs::rename(&tmp, dest).map_err(|e| e.to_string())
 }
 
+/// A small text page (up to 4 MB), asked for with this User-Agent and extra
+/// header lines ("Name: value\r\n..."). Windows' own cookies are not sent.
+pub fn get_text(url: &str, user_agent: &str, headers: &str) -> Result<String, String> {
+    use windows::Win32::Networking::WinInet::*;
+    struct H(*mut core::ffi::c_void);
+    impl Drop for H {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                unsafe {
+                    let _ = InternetCloseHandle(self.0);
+                }
+            }
+        }
+    }
+    unsafe {
+        let ua = if user_agent.is_empty() { "BrowserCraft" } else { user_agent };
+        let net = H(InternetOpenW(&HSTRING::from(ua), INTERNET_OPEN_TYPE_PRECONFIG.0, None, None, 0));
+        if net.0.is_null() {
+            return Err("no internet access".into());
+        }
+        let h: Vec<u16> = headers.encode_utf16().collect();
+        let flags = INTERNET_FLAG_RELOAD | INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_NO_COOKIES;
+        let req = H(InternetOpenUrlW(net.0, &HSTRING::from(url), if h.is_empty() { None } else { Some(&h) }, flags, None));
+        if req.0.is_null() {
+            return Err(format!("could not connect: {}", windows::core::Error::from_thread()));
+        }
+        let mut code = 0u32;
+        let mut len = 4u32;
+        if HttpQueryInfoW(req.0, HTTP_QUERY_STATUS_CODE | HTTP_QUERY_FLAG_NUMBER, Some(&mut code as *mut u32 as *mut _), &mut len, None).is_ok()
+            && code >= 400
+        {
+            return Err(format!("{url}: the server answered {code}"));
+        }
+        let mut out = Vec::new();
+        let mut buf = vec![0u8; 64 * 1024];
+        loop {
+            let mut n = 0u32;
+            if InternetReadFile(req.0, buf.as_mut_ptr() as *mut _, buf.len() as u32, &mut n).is_err() {
+                return Err(format!("{url}: the download broke off"));
+            }
+            if n == 0 || out.len() > 4 << 20 {
+                break;
+            }
+            out.extend_from_slice(&buf[..n as usize]);
+        }
+        Ok(String::from_utf8_lossy(&out).into_owned())
+    }
+}
+
 /// Appends a line to %LOCALAPPDATA%\BrowserCraft\browsercraft.log (for troubleshooting).
 pub fn log(line: &str) {
     use std::io::Write;

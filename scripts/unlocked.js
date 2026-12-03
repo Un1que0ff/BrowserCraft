@@ -89,7 +89,7 @@
     h.textContent = sites.length
       ? 'Removed from these results after copyright requests (' + sites.length + ')'
       : info.botCheck
-        ? 'Google removed results here after copyright requests. Lumen, where the requests are kept, now asks visitors to pass a bot check, so BrowserCraft cannot read them for you. Open a request to see the removed sites:'
+        ? 'Google removed results here after copyright requests. Lumen, where the requests are kept, asks visitors to pass a bot check first. Open one request below and pass it: from then on BrowserCraft lists the removed sites here again (until Lumen asks again).'
         : notices.length
           ? 'Google removed results here after copyright requests; the requests did not name the sites. You can read them at Lumen:'
           : 'Google removed results here after copyright requests; the notices did not name the sites.';

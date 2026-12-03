@@ -516,7 +516,7 @@
   "No site has asked yet.": "Пока ни один сайт не спрашивал.",
   "Type a site name, like example.com": "Введите имя сайта, например example.com",
   "≡ -> Reader mode or F9 shows the article of a page as clean text in your theme. The A− / A+ and font buttons there change these too": "≡ -> Режим чтения или F9 показывает статью страницы чистым текстом в вашей теме. Кнопки A− / A+ и шрифта там тоже меняют эти настройки",
-  "Lumen now shows a bot check to programs that read its notices. When it does, the requests are linked at the bottom instead, and you open them like any page": "Lumen теперь показывает проверку на бота программам, которые читают его уведомления. В этом случае внизу вместо сайтов будут ссылки на запросы, и вы открываете их как обычную страницу"
+  "Lumen asks visitors to pass a bot check first. Until you have passed it, the requests are linked at the bottom instead: open one and pass the check, and the sites are listed again (until Lumen asks again)": "Lumen сначала просит посетителей пройти проверку на бота. Пока вы её не прошли, внизу вместо сайтов будут ссылки на запросы: откройте один и пройдите проверку, и сайты снова появятся (пока Lumen не попросит снова)"
  },
  "de": {
   "Settings": "Einstellungen",
@@ -1028,7 +1028,7 @@
   "No site has asked yet.": "Noch keine Website hat gefragt.",
   "Type a site name, like example.com": "Geben Sie einen Websitenamen ein, z. B. example.com",
   "≡ -> Reader mode or F9 shows the article of a page as clean text in your theme. The A− / A+ and font buttons there change these too": "≡ -> Lesemodus oder F9 zeigt den Artikel einer Seite als sauberen Text in Ihrem Design. Die Schaltflächen A− / A+ und Schrift dort ändern diese ebenfalls",
-  "Lumen now shows a bot check to programs that read its notices. When it does, the requests are linked at the bottom instead, and you open them like any page": "Lumen zeigt Programmen, die seine Mitteilungen lesen, jetzt eine Bot-Prüfung. Dann stehen unten stattdessen Links zu den Anträgen, die du wie jede Seite öffnest"
+  "Lumen asks visitors to pass a bot check first. Until you have passed it, the requests are linked at the bottom instead: open one and pass the check, and the sites are listed again (until Lumen asks again)": "Lumen lässt Besucher zuerst eine Bot-Prüfung bestehen. Bis du sie bestanden hast, stehen unten stattdessen Links zu den Anträgen: öffne einen und bestehe die Prüfung, dann werden die Websites wieder aufgelistet (bis Lumen erneut fragt)"
  },
  "es": {
   "Settings": "Ajustes",
@@ -1540,7 +1540,7 @@
   "No site has asked yet.": "Ningún sitio ha preguntado todavía.",
   "Type a site name, like example.com": "Escribe el nombre de un sitio, como example.com",
   "≡ -> Reader mode or F9 shows the article of a page as clean text in your theme. The A− / A+ and font buttons there change these too": "≡ -> Modo lectura o F9 muestra el artículo de una página como texto limpio en tu tema. Los botones A− / A+ y de fuente allí también los cambian",
-  "Lumen now shows a bot check to programs that read its notices. When it does, the requests are linked at the bottom instead, and you open them like any page": "Lumen ahora muestra una comprobación anti-bots a los programas que leen sus avisos. En ese caso, abajo aparecen enlaces a las solicitudes, que abres como cualquier página"
+  "Lumen asks visitors to pass a bot check first. Until you have passed it, the requests are linked at the bottom instead: open one and pass the check, and the sites are listed again (until Lumen asks again)": "Lumen pide primero a los visitantes que pasen una comprobación anti-bots. Hasta que la pases, abajo aparecen enlaces a las solicitudes: abre una y pasa la comprobación, y los sitios vuelven a aparecer (hasta que Lumen lo vuelva a pedir)"
  },
  "zh": {
   "Settings": "设置",
@@ -2052,6 +2052,6 @@
   "No site has asked yet.": "还没有网站询问过。",
   "Type a site name, like example.com": "请输入网站名称，例如 example.com",
   "≡ -> Reader mode or F9 shows the article of a page as clean text in your theme. The A− / A+ and font buttons there change these too": "≡ -> 阅读模式或 F9 会以你的主题将页面文章显示为干净的文本。那里的 A− / A+ 和字体按钮也会更改这些设置",
-  "Lumen now shows a bot check to programs that read its notices. When it does, the requests are linked at the bottom instead, and you open them like any page": "Lumen 现在会对读取其通知的程序显示机器人检查。出现这种情况时，底部会改为列出这些请求的链接，你可以像打开普通页面一样打开它们"
+  "Lumen asks visitors to pass a bot check first. Until you have passed it, the requests are linked at the bottom instead: open one and pass the check, and the sites are listed again (until Lumen asks again)": "Lumen 会先要求访问者通过机器人检查。在你通过之前，底部会改为列出这些请求的链接：打开其中一个并通过检查，网站列表就会重新显示（直到 Lumen 再次要求）"
  }
 }

@@ -1,6 +1,6 @@
 // Settings -> Start and search -> Unlock Google search results (off by default):
 // Linux glue for ../src/unlock_core.rs and scripts/unlocked.js.
-use webkit2gtk::WebView;
+use webkit2gtk::{CookieManagerExt, SettingsExt, WebContextExt, WebView, WebViewExt};
 
 use crate::{app, tabs};
 
@@ -12,15 +12,57 @@ pub fn on_hello(view: &WebView, url: &str) {
     }
 }
 
-/// `suppa-unlock:{...}`: the Lumen notices of that page are read in the background.
+/// `suppa-unlock:{...}`: the Lumen notices of that page are read in the
+/// background, with the tab's own lumendatabase.org cookies and User-Agent
+/// (Lumen's pass of its bot check, once you passed it in a tab).
 pub fn on_notices(id: u32, url: &str, json: &str) {
-    if app::with(|s| s.settings.google_unlocked).unwrap_or(false) {
-        crate::unlock_core::request(id, url, json, get, wake);
+    if !app::with(|s| s.settings.google_unlocked).unwrap_or(false) {
+        return;
+    }
+    let notices = crate::unlock_core::notices_of(url, json);
+    if notices.is_empty() {
+        return;
+    }
+    let Some(view) = app::with(|s| s.tab(id).and_then(|t| t.view.clone())).flatten() else { return };
+    let user_agent = view.settings().and_then(|st| st.user_agent()).map(|u| u.to_string()).unwrap_or_default();
+    let user_agent = crate::unlock_core::clean_user_agent(&user_agent);
+    let go = move |cookie: String| {
+        let with = crate::unlock_core::Fetch { cookie, user_agent };
+        crate::unlock_core::request(id, notices, with, get, wake);
+    };
+    match view.context().and_then(|c| c.cookie_manager()) {
+        Some(cm) => cm.cookies(crate::unlock_core::LUMEN, None::<&gtk::gio::Cancellable>, move |r| {
+            let pairs: Vec<(String, String)> = r
+                .unwrap_or_default()
+                .into_iter()
+                .map(|mut c| (c.name().map(|x| x.to_string()).unwrap_or_default(), c.value().map(|x| x.to_string()).unwrap_or_default()))
+                .collect();
+            go(crate::unlock_core::cookie_header(&pairs));
+        }),
+        None => go(String::new()),
     }
 }
 
-fn get(url: &str) -> Result<String, String> {
-    let out = std::process::Command::new("curl").args(["-fsSL", "--max-time", "20"]).arg(url).output().map_err(|e| e.to_string())?;
+fn get(url: &str, with: &crate::unlock_core::Fetch) -> Result<String, String> {
+    let mut cmd = std::process::Command::new("curl");
+    cmd.args(["-fsSL", "--max-time", "20"]);
+    if !with.user_agent.is_empty() {
+        cmd.arg("-A").arg(&with.user_agent);
+    }
+    if !with.cookie.is_empty() {
+        // From a file, not the command line (other programs can read that).
+        let path = crate::util::data_dir().join(format!("lumen-cookie-{}.txt", std::process::id()));
+        std::fs::write(&path, format!("Cookie: {}\n", with.cookie)).map_err(|e| e.to_string())?;
+        cmd.arg("-H").arg(format!("@{}", path.display()));
+        let out = cmd.arg(url).output();
+        let _ = std::fs::remove_file(&path);
+        return finish(url, out);
+    }
+    finish(url, cmd.arg(url).output())
+}
+
+fn finish(url: &str, out: std::io::Result<std::process::Output>) -> Result<String, String> {
+    let out = out.map_err(|e| e.to_string())?;
     if !out.status.success() {
         return Err(format!("{url}: {}", out.status));
     }

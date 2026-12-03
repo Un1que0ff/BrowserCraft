@@ -9,8 +9,10 @@
 //    public notices itself and the page lists the sites named in them, with
 //    Wayback Machine and archive.ph links. Since late 2026 Lumen shows a bot
 //    check ("Making sure you're not a bot!") to programs that download its
-//    pages; BrowserCraft does not get around it, it says so and links the
-//    notices, which you open like any page.
+//    pages. BrowserCraft does not solve it: the box then links the notices,
+//    and once you have passed the check yourself in a tab, Lumen's pass (a
+//    cookie in the browser) goes with BrowserCraft's reads, like with any
+//    page you open, so the sites are listed again until the pass expires.
 // The idea comes from "New Google Unlocked" by momenbasel
 // (https://github.com/momenbasel/new-google-unlocked), a fork of "Google
 // Unlocked" by Ibit (https://github.com/Ibit-to/google-unlocked). This is
@@ -20,7 +22,21 @@ use std::sync::Mutex;
 struct Job {
     tab: u32,
     notices: Vec<String>,
+    with: Fetch,
 }
+
+/// How the notices are read: as the tab's browser would ask for them.
+#[derive(Clone, Default)]
+pub struct Fetch {
+    /// "name=value; ..." of the browser's lumendatabase.org cookies (your
+    /// pass of Lumen's bot check, if you passed it), or empty.
+    pub cookie: String,
+    /// The browser's User-Agent (Lumen's pass belongs to that browser).
+    pub user_agent: String,
+}
+
+/// The address whose cookies go with the reads.
+pub const LUMEN: &str = "https://lumendatabase.org/";
 
 static QUEUE: Mutex<Vec<Job>> = Mutex::new(Vec::new());
 static DONE: Mutex<Vec<(u32, Found)>> = Mutex::new(Vec::new());
@@ -71,18 +87,42 @@ fn notice_url(u: &str) -> Option<String> {
 
 /// A `suppa-unlock:{"notices":[...]}` message from a Google result page.
 /// `get` fetches a URL as text (background thread); `wake` tells the UI thread.
-pub fn request(tab: u32, page_url: &str, json: &str, get: fn(&str) -> Result<String, String>, wake: fn()) {
+/// "a=1; b=2" from cookie (name, value) pairs; anything that could break the
+/// header (line breaks, control characters, ';' in names) is left out.
+pub fn cookie_header(pairs: &[(String, String)]) -> String {
+    let clean = |s: &str| !s.is_empty() && s.chars().all(|c| !c.is_control());
+    pairs
+        .iter()
+        .filter(|(n, v)| clean(n) && !n.contains([';', '=', ' ']) && (v.is_empty() || clean(v)) && !v.contains(';'))
+        .map(|(n, v)| format!("{n}={v}"))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// A User-Agent fit for a header (or empty).
+pub fn clean_user_agent(ua: &str) -> String {
+    if ua.chars().all(|c| !c.is_control()) && ua.len() <= 512 { ua.to_string() } else { String::new() }
+}
+
+/// The notice addresses a page sent ({notices:[...]}), checked, at most 8.
+pub fn notices_of(page_url: &str, json: &str) -> Vec<String> {
     if !is_google(page_url) {
-        return;
+        return Vec::new();
     }
-    let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return Vec::new() };
     let mut notices: Vec<String> = v["notices"].as_array().map(|a| a.iter().filter_map(|x| notice_url(x.as_str()?)).collect()).unwrap_or_default();
     notices.dedup();
     notices.truncate(8);
+    notices
+}
+
+/// Reads `notices` in the background (`get` downloads one with `with`), then
+/// `wake` lets the UI thread show them.
+pub fn request(tab: u32, notices: Vec<String>, with: Fetch, get: fn(&str, &Fetch) -> Result<String, String>, wake: fn()) {
     if notices.is_empty() {
         return;
     }
-    QUEUE.lock().unwrap_or_else(|e| e.into_inner()).push(Job { tab, notices });
+    QUEUE.lock().unwrap_or_else(|e| e.into_inner()).push(Job { tab, notices, with });
     if RUNNING.swap(true, std::sync::atomic::Ordering::SeqCst) {
         return;
     }
@@ -98,7 +138,7 @@ pub fn request(tab: u32, page_url: &str, json: &str, get: fn(&str) -> Result<Str
         let mut sites = Vec::new();
         let mut checks = 0;
         for n in &job.notices {
-            match get(n) {
+            match get(n, &job.with) {
                 Ok(html) if is_bot_check(&html) => checks += 1,
                 Ok(html) => {
                     for s in sites_in_notice(&html) {
@@ -163,6 +203,15 @@ pub fn sites_in_notice(html: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cookie_headers() {
+        let p = |n: &str, v: &str| (n.to_string(), v.to_string());
+        assert_eq!(cookie_header(&[p("techaro.lol-anubis-auth", "eyJhbGci.x.y"), p("b", "2")]), "techaro.lol-anubis-auth=eyJhbGci.x.y; b=2");
+        assert_eq!(cookie_header(&[p("a", "1\r\nX-Evil: 1"), p("ok", "1")]), "ok=1");
+        assert_eq!(cookie_header(&[p("a;b", "1"), p("", "x")]), "");
+        assert_eq!(clean_user_agent("Mozilla/5.0\r\nX: 1"), "");
+    }
 
     #[test]
     fn bot_check_page() {
