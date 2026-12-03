@@ -28,6 +28,7 @@ pub fn on_notices(id: u32, url: &str, json: &str) {
         return;
     }
     let notices = crate::unlock_core::notices_of(url, json);
+    let languages = crate::unlock_core::language_headers(&crate::unlock_core::languages_of(json));
     if notices.is_empty() {
         return;
     }
@@ -45,7 +46,7 @@ pub fn on_notices(id: u32, url: &str, json: &str) {
     };
     let user_agent = crate::unlock_core::clean_user_agent(&user_agent);
     let go = move |cookie: String| {
-        let with = crate::unlock_core::Fetch { cookie, user_agent };
+        let with = crate::unlock_core::Fetch { cookie, user_agent, languages };
         crate::unlock_core::request(id, notices, with, get, wake);
     };
     let Some(cm) = (unsafe { wv.cast::<ICoreWebView2_2>().ok().and_then(|w| w.CookieManager().ok()) }) else {
@@ -86,7 +87,10 @@ pub fn on_notices(id: u32, url: &str, json: &str) {
 }
 
 fn get(url: &str, with: &crate::unlock_core::Fetch) -> Result<String, String> {
-    let headers = if with.cookie.is_empty() { String::new() } else { format!("Cookie: {}\r\n", with.cookie) };
+    let mut headers = if with.cookie.is_empty() { String::new() } else { format!("Cookie: {}\r\n", with.cookie) };
+    if let Some(l) = with.languages.first() {
+        headers.push_str(&format!("Accept-Language: {l}\r\n"));
+    }
     util::get_text(url, &with.user_agent, &headers)
 }
 

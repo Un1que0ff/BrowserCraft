@@ -33,6 +33,15 @@ pub fn on_message(wv: &ICoreWebView2, host: &str, json: &str) {
     let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return };
     let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
     let n = |k: &str| v.get(k).and_then(|x| x.as_i64()).unwrap_or(0);
+    // The start page's search box: suggestions as in the address bar.
+    if host == crate::newtab::HOST {
+        let at = page_to_screen(v.get("x").and_then(|x| x.as_f64()).unwrap_or(0.0), v.get("y").and_then(|x| x.as_f64()).unwrap_or(0.0));
+        let w = wv.clone();
+        let answer = move |m: serde_json::Value| reply(&w, &m);
+        if crate::suggest::on_page_message(&v, at, &answer, |u| util::get_text(u, "", ""), crate::ui::suggest_wake) {
+            return;
+        }
+    }
     match (host, s("cmd").as_str()) {
         // Theme and colours, the same message the Settings page gets.
         (_, "get") => crate::settings_page::send_state(wv),
@@ -75,4 +84,30 @@ pub fn broadcast(host: &str, v: &serde_json::Value) {
     for w in &wvs {
         reply(w, v);
     }
+}
+
+
+/// A point in the active tab's page (CSS px) -> the screen.
+fn page_to_screen(x: f64, y: f64) -> windows::Win32::Foundation::POINT {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller3;
+    let r = app::with(|s| (crate::ui::content_rect(s), s.hwnd, s.active_tab().and_then(|t| t.controller.clone())));
+    let Some((rc, hwnd, ctrl)) = r else { return Default::default() };
+    let mut scale = 1.0f64;
+    if let Some(c) = ctrl {
+        unsafe {
+            let (mut rs, mut zf) = (1.0f64, 1.0f64);
+            if let Ok(c3) = windows::core::Interface::cast::<ICoreWebView2Controller3>(&c) {
+                let _ = c3.RasterizationScale(&mut rs);
+            }
+            let _ = c.ZoomFactor(&mut zf);
+            if rs > 0.25 && zf > 0.1 {
+                scale = rs * zf;
+            }
+        }
+    }
+    let mut p = windows::Win32::Foundation::POINT { x: rc.left + (x * scale) as i32, y: rc.top + (y * scale) as i32 };
+    unsafe {
+        let _ = windows::Win32::Graphics::Gdi::ClientToScreen(hwnd, &mut p);
+    }
+    p
 }

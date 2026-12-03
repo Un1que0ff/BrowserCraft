@@ -29,6 +29,16 @@ pub fn on_message(view: &WebView, host: &str, json: &str) {
     let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return };
     let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
     let n = |k: &str| v.get(k).and_then(|x| x.as_i64()).unwrap_or(0);
+    // The start page's search box: suggestions as in the address bar.
+    if host == "newtab" {
+        let f = |k: &str| v.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0);
+        let at = page_to_screen(view, f("x"), f("y"));
+        let w = view.clone();
+        let answer = move |m: serde_json::Value| reply(&w, &m);
+        if crate::suggest::on_page_message(&v, at, &answer, |u| crate::util::get_text(u, "", ""), crate::ui::suggest_wake) {
+            return;
+        }
+    }
     match (host, s("cmd").as_str()) {
         // Theme and colours, the same message the Settings page gets.
         (_, "get") => crate::settings_page::send_state(view),
@@ -118,4 +128,16 @@ pub fn host_of_page(url: &str) -> Option<String> {
     let rest = url.strip_prefix("browsercraft://")?;
     let host = rest.split('/').next().unwrap_or("");
     file_for(host).map(|_| host.to_string())
+}
+
+/// A point in a page (CSS px) -> the screen.
+fn page_to_screen(view: &WebView, x: f64, y: f64) -> crate::popup::POINT {
+    use gtk::prelude::*;
+    use webkit2gtk::WebViewExt;
+    let Some(gw) = view.window() else { return Default::default() };
+    let (_, ox, oy) = gw.origin();
+    let a = view.allocation();
+    let (ox, oy) = if view.has_window() { (ox, oy) } else { (ox + a.x(), oy + a.y()) };
+    let z = view.zoom_level();
+    crate::popup::POINT { x: ox + (x * z) as i32, y: oy + (y * z) as i32 }
 }

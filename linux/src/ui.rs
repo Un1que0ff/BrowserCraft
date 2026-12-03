@@ -512,6 +512,6 @@ pub fn set_update_available(on: bool) {
 }
 
 /// Search suggestions arrived on a background thread.
-fn suggest_wake() {
+pub fn suggest_wake() {
     gtk::glib::MainContext::default().invoke(crate::suggest::on_fetched);
 }
