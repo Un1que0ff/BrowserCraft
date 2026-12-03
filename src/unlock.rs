@@ -44,10 +44,10 @@ fn wake() {
 
 /// CMD_UNLOCK_DONE: the sites go into their pages.
 pub fn on_done() {
-    for (id, sites) in crate::unlock_core::take_done() {
+    for (id, found) in crate::unlock_core::take_done() {
         let wv = app::with(|s| s.tab(id).and_then(|t| t.webview.clone())).flatten();
         if let Some(wv) = wv {
-            exec(&wv, &crate::unlock_core::show_js(&sites));
+            exec(&wv, &crate::unlock_core::show_js(&found));
         }
     }
 }

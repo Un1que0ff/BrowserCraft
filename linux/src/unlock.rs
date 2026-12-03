@@ -32,10 +32,10 @@ fn wake() {
 }
 
 fn on_done() {
-    for (id, sites) in crate::unlock_core::take_done() {
+    for (id, found) in crate::unlock_core::take_done() {
         let view = app::with(|s| s.tab(id).and_then(|t| t.view.clone())).flatten();
         if let Some(v) = view {
-            tabs::run_js(&v, &crate::unlock_core::show_js(&sites));
+            tabs::run_js(&v, &crate::unlock_core::show_js(&found));
         }
     }
 }
