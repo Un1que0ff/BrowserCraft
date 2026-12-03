@@ -42,13 +42,11 @@ pub struct Settings {
     pub notifications: bool,
     /// Warn before opening a site without HTTPS.
     pub http_warning: bool,
-    /// Settings -> Start and search -> Unlock Google search results (scripts/unlocked.js).
-    pub google_unlocked: bool,
     /// Settings -> Privacy -> Clean links (tracking parameters out of addresses, cleanurl.rs).
     pub clean_links: bool,
     /// Address bar: search suggestions from the search engine while typing.
     pub search_suggestions: bool,
-    /// Unlock Google: the "Web only" button is on (every Google search shows plain web results).
+    /// "Web only" on Google is on (every Google search shows plain web results; webonly.rs).
     pub google_web_only: bool,
     /// Settings -> Start and search -> Play Flash content (Ruffle, scripts/flash.js).
     pub flash: bool,
@@ -362,7 +360,6 @@ impl Default for Settings {
             show_donate: true,
             notifications: true,
             http_warning: true,
-            google_unlocked: false,
             google_web_only: false,
             search_suggestions: true,
             clean_links: true,
@@ -505,7 +502,6 @@ pub fn load() -> Settings {
             "show_donate" => s.show_donate = v != "0",
             "notifications" => s.notifications = v != "0",
             "http_warning" => s.http_warning = v != "0",
-            "google_unlocked" => s.google_unlocked = v == "1",
             "google_web_only" => s.google_web_only = v == "1",
             "search_suggestions" => s.search_suggestions = v != "0",
             "clean_links" => s.clean_links = v != "0",
@@ -603,7 +599,7 @@ pub fn save(s: &Settings) {
     out.push_str(&format!("dl_button={}\n", s.dl_button as u8));
     out.push_str(&format!("player_button={}\nfill_forms={}\noffer_save={}\n", s.player_button as u8, s.fill_forms as u8, s.offer_save as u8));
     out.push_str(&format!("show_donate={}\nnotifications={}\nhttp_warning={}\n", s.show_donate as u8, s.notifications as u8, s.http_warning as u8));
-    out.push_str(&format!("google_unlocked={}\nflash={}\n", s.google_unlocked as u8, s.flash as u8));
+    out.push_str(&format!("flash={}\n", s.flash as u8));
     out.push_str(&format!("reader_font={}\nreader_size={}\n", s.reader_font, s.reader_size));
     out.push_str(&format!("google_web_only={}\nsearch_suggestions={}\nclean_links={}\n", s.google_web_only as u8, s.search_suggestions as u8, s.clean_links as u8));
     out.push_str(&format!("adblock_lists={}\n", s.adblock_lists.join(",")));

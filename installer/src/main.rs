@@ -42,7 +42,7 @@ const UPDATED_FILES: [&str; 23] = [
     "scripts/readability/Readability.js",
     "scripts/readability/LICENSE.md",
     "scripts/flash.js",
-    "scripts/unlocked.js",
+    "scripts/webonly.js",
     "scripts/youtube.js",
     "scripts/text.js",
     "scripts/media.js",

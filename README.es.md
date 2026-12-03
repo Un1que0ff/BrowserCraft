@@ -113,7 +113,6 @@ Las únicas conexiones que hace BrowserCraft por sí mismo:
 | Solo con **Sugerencias de búsqueda al escribir** activadas (Ajustes → Inicio y búsqueda, activadas por defecto), mientras escribes en la barra de direcciones | el servicio de sugerencias de tu buscador (suggestqueries.google.com, duckduckgo.com, api.bing.com, search.brave.com) | lo que llevas escrito, para sugerir búsquedas (las pestañas y el historial se sugieren solo en tu ordenador) |
 | Al primer inicio y luego cada 4 días, con **Enlaces limpios** activado | raw.githubusercontent.com | descargar las reglas de ClearURLs (qué partes de una dirección son de rastreo) |
 | Solo cuando usas **Traducir** o **Traducir página** | translate.googleapis.com, translate.google.com | el texto seleccionado o el texto de la página se envía a Google Traductor para traducirlo |
-| Solo con **Desbloquear resultados de Google** activado, en una página de resultados de Google que indica resultados retirados | lumendatabase.org | leer los avisos públicos de derechos de autor que enlaza Google, para mostrar los sitios retirados |
 | Solo en una página con contenido Flash, con **Reproducir contenido Flash** activado | cdn.jsdelivr.net | cargar Ruffle (el emulador de Flash, una versión fija comprobada con su hash) |
 | Solo la primera vez que usas **Guardar vídeo / MP3** (se te pregunta antes) y luego, como mucho una vez por semana al guardar algo, una comprobación de actualizaciones de yt-dlp | github.com | descargar yt-dlp y FFmpeg en la carpeta de datos de BrowserCraft (`tools\`) |
 
@@ -197,7 +196,7 @@ Privacidad extra integrada: se bloquean anuncios y rastreadores, las peticiones 
 - **Sitios sin HTTPS**: una dirección `http://` se prueba primero como `https://`; si el sitio no tiene versión segura, BrowserCraft pregunta antes de abrirlo (*Continuar* / *Cerrar*). Las direcciones de tu red local (router, NAS) no generan aviso. Ajustes → Privacidad.
 - **Notificaciones**: los sitios web pueden pedir mostrar notificaciones (como notificaciones de Windows o del escritorio), y BrowserCraft avisa cuando termina una descarga mientras está en segundo plano. Se desactivan en Ajustes → Privacidad.
 - **Fuente y tamaño de texto** de la barra, los menús, Ajustes y las páginas de BrowserCraft: Ajustes → Aspecto → Texto (cualquier fuente instalada en tu PC).
-- **Desbloquear resultados de Google** (Ajustes → Inicio y búsqueda, desactivado por defecto): en las páginas de resultados de Google, sin «resultados similares» ocultos, sin resultados personalizados y sin cambios silenciosos de la búsqueda, un botón **Web only** (sin AI Overview), y abajo los sitios que Google retiró por reclamaciones de derechos de autor (DMCA), con enlaces a Wayback Machine y archive.ph. La idea viene de [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/); BrowserCraft tiene su propio código. Lumen pide primero pasar una comprobación anti-bots: hasta que la pases, BrowserCraft enlaza las solicitudes; abre una y pasa la comprobación, y los sitios vuelven a aparecer (BrowserCraft lee los avisos con el pase de tu navegador, hasta que Lumen lo vuelva a pedir). **Solo web** es un interruptor junto a la barra de búsqueda de Google (en tu color de acento, con una explicación al pasar el ratón): activado, cada búsqueda muestra solo resultados web, sin AI Overview y sin anuncios, hasta que lo desactives; BrowserCraft lo recuerda.
+- **Solo web** en Google (Ajustes → Inicio y búsqueda): un botón junto al cuadro de búsqueda de Google (en tu color de acento, con una explicación al pasar el ratón) cambia a resultados web sencillos, sin AI Overview y sin anuncios. BrowserCraft lo recuerda: mientras está activado, cada búsqueda en Google muestra solo resultados web, hasta que lo desactives. La idea del botón viene de [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) de [momenbasel](https://github.com/momenbasel); BrowserCraft tiene su propio código.
 - **Modo lectura** (`F9`, ≡ → Modo lectura): el artículo de la página como texto limpio con tu tema, sin menús, anuncios ni barras laterales, con su tiempo de lectura; fuente con o sin serifa y A− / A+ (también en Ajustes → Inicio y búsqueda → Modo lectura). `Esc` o `F9` vuelve a la página. Traducir página también funciona aquí. El artículo lo encuentra [Readability](https://github.com/mozilla/readability) de [Mozilla](https://github.com/mozilla), igual que la Vista de lectura de Firefox.
 - **Permisos de sitios**: cuando un sitio quiere tu cámara, micrófono, ubicación o notificaciones, o abre una ventana emergente por sí solo (no tras un clic), BrowserCraft pregunta: **Permitir** o **Bloquear**, y lo recuerda para ese sitio. **Ajustes → Privacidad → Permisos de sitios** muestra cada sitio con Preguntar / Permitir / Bloquear para cada permiso; puedes añadir un sitio, quitarlo u olvidarlos todos. Las pestañas de incógnito guardan sus respuestas hasta que se cierra BrowserCraft.
 
@@ -313,7 +312,7 @@ Todo lo que hay en `scripts\` junto a `BrowserCraft.exe` se puede editar:
 | `forms.js` | el botón de llave en formularios: direcciones, tarjetas, PayPal, contraseñas |
 | `media.js` | los datos del reproductor y el volumen por pestaña |
 | `text.js` | la fuente y el tamaño de texto de la interfaz |
-| `unlocked.js` | desbloquear resultados de Google (desactivado por defecto) |
+| `webonly.js` | el botón Solo web en Google |
 | `flash.js` | contenido Flash con Ruffle |
 | `pdf.html`, `pdfjs\` | el visor de PDF en Linux (PDF.js de Mozilla) |
 | `reader.js`, `readability\` | el modo lectura (Readability de Mozilla encuentra el artículo) |
@@ -385,8 +384,8 @@ BrowserCraft lo hace [Un1que0ff](https://github.com/Un1que0ff). Se basa en estos
 - [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – el visor de PDF en Linux
 - [Readability](https://github.com/mozilla/readability) – [Mozilla](https://github.com/mozilla) (Apache-2.0) – modo lectura
 - [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – colaboradores de Ruffle – contenido Flash
-- [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – la idea de *Desbloquear resultados de Google* (BrowserCraft tiene su propio código)
-- [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – servicios que usan Traducir y el desbloqueo de resultados de Google
+- [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel) – la idea del botón *Solo web* en Google (BrowserCraft tiene su propio código)
+- [Google Translate](https://translate.google.com/) – usado por Traducir
 
 ## Licencia
 

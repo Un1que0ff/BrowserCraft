@@ -48,9 +48,8 @@ mod tooltip;
 mod translate;
 #[path = "../../src/translate_core.rs"]
 mod translate_core;
-mod unlock;
-#[path = "../../src/unlock_core.rs"]
-mod unlock_core;
+#[path = "../../src/webonly.rs"]
+mod webonly;
 mod updater;
 mod vault;
 #[path = "../../src/settings.rs"]

@@ -113,7 +113,6 @@ The only connections BrowserCraft itself makes:
 | Only with **Search suggestions while typing** on (Settings → Start and search, on by default), while you type in the address bar | your search engine's suggestion service (suggestqueries.google.com, duckduckgo.com, api.bing.com, search.brave.com) | what you typed so far, to suggest searches (tabs and history are suggested on your computer only) |
 | First start, then every 4 days, with **Clean links** on | raw.githubusercontent.com | download the ClearURLs rules (which address parts are tracking) |
 | Only when you use **Translate** or **Translate page** | translate.googleapis.com, translate.google.com | the selected text or the page's text is sent to Google Translate to be translated |
-| Only with **Unlock Google search results** on, on a Google result page that says results were removed | lumendatabase.org | read the public copyright notices Google links, to list the removed sites |
 | Only on a page that has Flash content, with **Play Flash content** on | cdn.jsdelivr.net | load Ruffle (the Flash emulator, a fixed version checked with its hash) |
 | Only the first time you use **Save video / Save as MP3** (you are asked first), then a yt-dlp update check at most once a week when you save something | github.com | download yt-dlp and FFmpeg into BrowserCraft's data folder (`tools\`) |
 
@@ -197,7 +196,7 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 - **Sites without HTTPS**: an `http://` address is tried as `https://` first; if the site has no secure version, BrowserCraft asks before opening it (*Continue* / *Close*). Addresses in your local network (router, NAS) are not warned about. Settings → Privacy.
 - **Notifications**: websites can ask to show notifications (as Windows or desktop notifications), and BrowserCraft tells you when a download finishes while it is in the background. Settings → Privacy turns them off.
 - **Font and text size** for the bar, menus, Settings and BrowserCraft's pages: Settings → Appearance → Text (any font installed on your PC).
-- **Unlock Google search results** (Settings → Start and search, off by default): on Google's result pages no hidden "similar results", no personalised results and no silent query changes, a **Web only** button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The idea comes from [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/); BrowserCraft has its own code for it. Lumen asks visitors to pass a bot check first: until you have, BrowserCraft links the requests instead; open one and pass the check, and from then on the sites are listed again (BrowserCraft reads the notices with your browser's pass, until Lumen asks again). **Web only** is a switch next to Google's search box (in your accent colour, with an explanation on hover): on, every search shows plain web results without AI Overview and without ads, until you turn it off; BrowserCraft remembers it.
+- **Web only** on Google (Settings → Start and search): a button next to Google's search box (in your accent colour, with an explanation on hover) switches to plain web results, without AI Overview and without ads. BrowserCraft remembers it: while it is on, every Google search shows web results only, until you turn it off. The idea of the button comes from [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel); BrowserCraft has its own code for it.
 - **Reader mode** (`F9`, ≡ → Reader mode): the article of the page as clean text in your theme, without menus, ads and sidebars, with its reading time; serif or sans-serif font and A− / A+ (also Settings → Start and search → Reader mode). `Esc` or `F9` goes back. Translate page works on it too. The article is found by [Readability](https://github.com/mozilla/readability) by [Mozilla](https://github.com/mozilla), the same as Firefox's Reader View.
 - **Site permissions**: when a site wants your camera, microphone, location or notifications, or opens a pop-up by itself (not after a click), BrowserCraft asks - **Allow** or **Block**, remembered for that site. **Settings → Privacy → Site permissions** lists every site with Ask / Allow / Block for each, lets you add a site, remove one or forget them all. Incognito tabs keep their answers until BrowserCraft closes.
 
@@ -312,7 +311,7 @@ Everything in `scripts\` next to `BrowserCraft.exe` can be edited:
 | `forms.js` | the key button in forms: addresses, cards, PayPal, passwords |
 | `media.js` | what the player shows and each tab's own volume |
 | `text.js` | the interface font and text size |
-| `unlocked.js` | Unlock Google search results (off by default) |
+| `webonly.js` | the Web only button on Google |
 | `flash.js` | Flash content through Ruffle |
 | `pdf.html`, `pdfjs\` | the PDF viewer on Linux (PDF.js by Mozilla) |
 | `reader.js`, `readability\` | Reader mode (Readability by Mozilla finds the article) |
@@ -388,8 +387,8 @@ BrowserCraft is made by [Un1que0ff](https://github.com/Un1que0ff). It builds on,
 - [PDF.js](https://mozilla.github.io/pdf.js/) by [Mozilla](https://github.com/mozilla/pdf.js) (Apache-2.0) – the PDF viewer on Linux
 - [Readability](https://github.com/mozilla/readability) – [Mozilla](https://github.com/mozilla) (Apache-2.0) – Reader mode
 - [Ruffle](https://ruffle.rs/) ([ruffle-rs/ruffle](https://github.com/ruffle-rs/ruffle), MIT / Apache-2.0) – Ruffle contributors – Flash content
-- [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/) – the idea behind *Unlock Google search results* (BrowserCraft has its own code for it)
-- [Google Translate](https://translate.google.com/), [Lumen Database](https://lumendatabase.org/), [Wayback Machine](https://web.archive.org/) ([Internet Archive](https://archive.org/)), [archive.ph](https://archive.ph/) – services used by Translate and Unlock Google search results
+- [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel) – the idea behind the *Web only* button on Google (BrowserCraft has its own code for it)
+- [Google Translate](https://translate.google.com/) – used by Translate
 
 ## License
 

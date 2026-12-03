@@ -33,9 +33,9 @@ thread_local! {
 /// A newly downloaded rules file, taken up by the UI thread at the next page.
 static FRESH: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
-/// BrowserCraft's own parameters on Google (Unlock Google search results) and
+/// Google search options (Web only, no filtering...) and
 /// the search itself: never taken out.
-const KEEP: [&str; 14] = ["q", "udm", "tbm", "tbs", "filter", "pws", "nfpr", "bc_unlocked", "start", "num", "hl", "gl", "lr", "safe"];
+const KEEP: [&str; 13] = ["q", "udm", "tbm", "tbs", "filter", "pws", "nfpr", "start", "num", "hl", "gl", "lr", "safe"];
 
 fn re(p: &str) -> Option<Regex> {
     // Patterns written for JavaScript that Rust's regex cannot read are skipped.
@@ -237,8 +237,8 @@ mod tests {
         assert_eq!(c("https://github.com/x?utm_source=y"), None); // an exception
         // Google: its trackers go, the search and BrowserCraft's own parameters stay.
         assert_eq!(
-            c("https://www.google.com/search?q=rutracker&sca_esv=d07&ei=iXI&ved=0ah&oq=r&gs_lp=Egx&pws=0&filter=0&udm=web&bc_unlocked=1").as_deref(),
-            Some("https://www.google.com/search?q=rutracker&pws=0&filter=0&udm=web&bc_unlocked=1")
+            c("https://www.google.com/search?q=rutracker&sca_esv=d07&ei=iXI&ved=0ah&oq=r&gs_lp=Egx&pws=0&filter=0&udm=web").as_deref(),
+            Some("https://www.google.com/search?q=rutracker&pws=0&filter=0&udm=web")
         );
         // A tracking redirect goes straight to its (clean) target.
         assert_eq!(c("https://www.google.com/url?sa=t&url=https%3A%2F%2Fexample.org%2Fa%3Futm_source%3Dg&ved=1").as_deref(), Some("https://example.org/a"));
