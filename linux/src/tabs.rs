@@ -401,6 +401,11 @@ fn on_page_message(view: &WebView, id: u32, text: &str) {
         });
         return;
     }
+    // The Lumen tab read the notices (after you passed Lumen's bot check).
+    if let Some(json) = text.strip_prefix("suppa-lumen:") {
+        crate::unlock::on_lumen_pages(id, &uri, json);
+        return;
+    }
     if let Some(json) = text.strip_prefix("suppa-unlock:") {
         crate::unlock::on_notices(id, &uri, json);
         return;

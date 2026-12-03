@@ -1096,6 +1096,11 @@ fn page_message(id: u32, sender: &ICoreWebView2, url: &str, msg: &str) -> bool {
         });
         return true;
     }
+    // The Lumen tab read the notices (after you passed Lumen's bot check).
+    if let Some(json) = msg.strip_prefix("suppa-lumen:") {
+        crate::unlock::on_lumen_pages(id, url, json);
+        return true;
+    }
     if let Some(json) = msg.strip_prefix("suppa-unlock:") {
         crate::unlock::on_notices(id, url, json);
         return true;

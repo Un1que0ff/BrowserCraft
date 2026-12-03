@@ -104,7 +104,9 @@ pub struct Found {
 }
 /// The Google tab whose notices met Lumen's bot check: once you pass it in a
 /// tab, that tab closes and this one reads the notices again.
-static WAITING: Mutex<Option<u32>> = Mutex::new(None);
+static WAITING: Mutex<Option<(u32, Vec<String>)>> = Mutex::new(None);
+/// The Lumen tab reading the notices for a Google tab: (Lumen tab, Google tab, notices).
+static READING: Mutex<Option<(u32, u32, Vec<String>)>> = Mutex::new(None);
 static RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Hosts whose pages may use this (Google's result pages in every country).
@@ -237,7 +239,7 @@ pub fn request(tab: u32, notices: Vec<String>, with: Fetch, get: fn(&str, &Fetch
         sites.truncate(60);
         let bot_check = checks > 0 && checks == job.notices.len();
         if bot_check {
-            *WAITING.lock().unwrap_or_else(|e| e.into_inner()) = Some(job.tab);
+            *WAITING.lock().unwrap_or_else(|e| e.into_inner()) = Some((job.tab, job.notices.clone()));
         }
         let found = Found { sites, notices: job.notices, bot_check };
         DONE.lock().unwrap_or_else(|e| e.into_inner()).push((job.tab, found));
@@ -277,7 +279,9 @@ pub fn set_web_only(st: &mut crate::settings::Settings, value: &str) -> bool {
 }
 
 /// A tab now shows a real Lumen notice (you passed the bot check there): the
-/// Google tab that was waiting for it, if any (not the same tab).
+/// Google tab that was waiting for it (not the same tab) and its notices.
+/// That tab then reads them itself (`read_in_tab_js`): the browser with your
+/// pass, like opening them, where BrowserCraft's own downloads are refused.
 pub fn passed_check(tab: u32, url: &str, title: &str) -> Option<u32> {
     let rest = url.strip_prefix("https://lumendatabase.org/notices/").or_else(|| url.strip_prefix("https://www.lumendatabase.org/notices/"))?;
     let id = rest.split(['?', '#', '/']).next().unwrap_or("");
@@ -286,13 +290,67 @@ pub fn passed_check(tab: u32, url: &str, title: &str) -> Option<u32> {
         return None;
     }
     let mut w = WAITING.lock().unwrap_or_else(|e| e.into_inner());
-    match *w {
-        Some(g) if g != tab => {
-            *w = None;
+    match w.take() {
+        Some((g, notices)) if g != tab => {
+            *READING.lock().unwrap_or_else(|e| e.into_inner()) = Some((tab, g, notices));
             Some(g)
         }
-        _ => None,
+        other => {
+            *w = other;
+            None
+        }
     }
+}
+
+/// The script the Lumen tab runs: it fetches the notices from its own site
+/// (same browser, same pass) and sends their pages to BrowserCraft.
+pub fn read_in_tab_js(lumen_tab: u32) -> Option<String> {
+    let r = READING.lock().unwrap_or_else(|e| e.into_inner());
+    let (t, _, notices) = r.as_ref().filter(|(t, _, _)| *t == lumen_tab)?;
+    let _ = t;
+    let paths: Vec<String> = notices.iter().filter_map(|u| u.strip_prefix("https://lumendatabase.org").map(str::to_string)).collect();
+    Some(format!(
+        "(async function(paths){{var out=[];for(var i=0;i<paths.length;i++){{try{{var r=await fetch(paths[i],{{credentials:'include'}});out.push((await r.text()).slice(0,2000000));}}catch(e){{out.push('');}}}}\
+var m='suppa-lumen:'+JSON.stringify({{pages:out}});try{{if(window.chrome&&window.chrome.webview)window.chrome.webview.postMessage(m);else window.webkit.messageHandlers.suppa.postMessage(m);}}catch(e){{}}}})({})",
+        serde_json::Value::from(paths)
+    ))
+}
+
+/// `suppa-lumen:{pages}` from the Lumen tab: the sites in those notices, and
+/// the Google tab to show them in. Only from the tab that was asked.
+pub fn on_lumen_pages(tab: u32, url: &str, json: &str) -> Option<(u32, Found)> {
+    let host = crate::util::host_of(url);
+    if host != "lumendatabase.org" && host != "www.lumendatabase.org" {
+        return None;
+    }
+    let (lumen, google, notices) = {
+        let mut r = READING.lock().unwrap_or_else(|e| e.into_inner());
+        match r.take() {
+            Some(x) if x.0 == tab => x,
+            other => {
+                *r = other;
+                return None;
+            }
+        }
+    };
+    let _ = lumen;
+    let v: serde_json::Value = serde_json::from_str(json).ok()?;
+    let mut sites = Vec::new();
+    let mut checks = 0;
+    for page in v["pages"].as_array().cloned().unwrap_or_default().iter().filter_map(|p| p.as_str()) {
+        if is_bot_check(page) {
+            checks += 1;
+            continue;
+        }
+        for s in sites_in_notice(page) {
+            if !sites.contains(&s) {
+                sites.push(s);
+            }
+        }
+    }
+    sites.truncate(60);
+    let bot_check = sites.is_empty() && checks > 0;
+    Some((google, Found { sites, notices, bot_check }))
 }
 
 /// Lumen's bot check page (Anubis) instead of the notice.
@@ -353,13 +411,23 @@ mod tests {
 
     #[test]
     fn passing_the_check() {
-        *WAITING.lock().unwrap() = Some(7);
+        let n = vec!["https://lumendatabase.org/notices/123".to_string()];
+        *WAITING.lock().unwrap() = Some((7, n.clone()));
         assert_eq!(passed_check(9, "https://lumendatabase.org/notices/123", "Making sure you're not a bot!"), None);
         assert_eq!(passed_check(9, "https://evil.test/notices/123", "DMCA"), None);
         assert_eq!(passed_check(7, "https://lumendatabase.org/notices/123", "DMCA (Copyright) Complaint to Google"), None); // the Google tab itself
         assert_eq!(passed_check(9, "https://lumendatabase.org/notices/123", "DMCA (Copyright) Complaint to Google"), Some(7));
         assert_eq!(passed_check(9, "https://lumendatabase.org/notices/123", "DMCA (Copyright) Complaint to Google"), None); // only once
+        // The Lumen tab reads the notices itself; only its answer counts.
+        assert!(read_in_tab_js(9).unwrap().contains("/notices/123"));
+        assert!(read_in_tab_js(8).is_none());
+        let page = r#"{"pages":["<li class=\"infringing_url\">example.com - 3 URLs</li>"]}"#;
+        assert!(on_lumen_pages(9, "https://evil.test/", page).is_none());
+        let (g, f) = on_lumen_pages(9, "https://lumendatabase.org/notices/123", page).unwrap();
+        assert_eq!((g, f.sites.clone(), f.bot_check), (7, vec!["example.com".to_string()], false));
+        assert!(on_lumen_pages(9, "https://lumendatabase.org/notices/123", page).is_none()); // once
     }
+
 
     #[test]
     fn cookie_headers() {
