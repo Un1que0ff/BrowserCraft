@@ -68,6 +68,25 @@ async function test(name, fn) {
     assert.deepEqual(p.errors, []);
   });
 
+  await test('menu: address bar suggestions (as wide as the bar, arrow-key row, pick)', async () => {
+    const p = await own('menu.html', { w: 900, h: 300 });
+    const row = (id, l, g, k, x) => ({ id, l, g, k: k || '', i: '', c: false, e: true, s: false, h: false, H: false, P: false, d: false, b: [], sub: [], ctx: [], x: x || null });
+    await p.evaluate((items) => __send({ type: 'show', dark: true, accent: '#5b9dff', on_accent: '#fff', radius: 10, colors: {}, items }), [
+      row(1, 'rust', 'search', '', { minw: 700, suggest: true, sel: -1 }),
+      row(2, 'The Rust book', 'history', 'doc.rust-lang.org'),
+      row(3, 'Rust playground', 'grid', 'Switch to tab'),
+    ]);
+    await p.waitForTimeout(150);
+    assert.equal(Math.round((await p.locator('#m').boundingBox()).width), 700);
+    assert.equal(await p.locator('#m.suggest .it').count(), 3);
+    await p.evaluate(() => __send({ type: 'select_row', i: 2 }));
+    assert.equal(await p.locator('.it.sel .lab').textContent(), 'Rust playground');
+    await p.click('.it >> nth=1');
+    const picks = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'pick');
+    assert.deepEqual(picks, [{ cmd: 'pick', id: 2 }]);
+    assert.deepEqual(p.errors, []);
+  });
+
   await test('menu: player card (live stream has no seek bar)', async () => {
     const p = await own('menu.html', { w: 640, h: 500 });
     await p.evaluate(() => __send({ type: 'show', dark: true, accent: '#5b9dff', radius: 10, colors: {}, items: [
@@ -169,12 +188,65 @@ async function test(name, fn) {
     assert.equal(await p.locator('#bc-unlocked a').count(), 3);
     // Lumen answered with its bot check: say so and link the requests (only real Lumen notices).
     await p.evaluate(() => { document.getElementById('bc-unlocked').remove(); window.__bcUnlockShow([], { botCheck: true, notices: ['https://lumendatabase.org/notices/12345', 'https://evil.test/notices/1'] }); });
-    assert.ok((await p.locator('#bc-unlocked').textContent()).includes('bot check'));
+    assert.ok((await p.locator('#bc-unlocked').textContent()).includes('pass a bot check'));
     assert.equal(await p.locator('#bc-unlocked a').count(), 1);
     assert.equal(await p.getAttribute('#bc-unlocked a', 'href'), 'https://lumendatabase.org/notices/12345');
     await p.route('https://google.evil.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>x</p>' }));
     await p.goto('https://google.evil.com/search?q=x');
     assert.equal(await p.evaluate(() => !!window.__bcUnlockInit), false);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('Google Unlocked: icon buttons next to the search box (accent, hover text), Lumen, retry', async () => {
+    const p = await page();
+    const tabs = '<div role="navigation"><div role="list"><div role="listitem"><a href="/search?q=x">All</a></div><div role="listitem"><a href="/search?q=x&udm=2">Images</a></div><div role="listitem"><a href="/search?q=x&udm=7">Videos</a></div></div></div>';
+    await p.route('https://www.google.com/**', (r) => r.fulfill({ contentType: 'text/html', headers: { 'Content-Security-Policy': "require-trusted-types-for 'script'" }, body: '<form role="search" style="width:600px;height:46px"><textarea name="q"></textarea></form>' + tabs + '<div id="center_col"><div id="search">results</div><div id="botstuff"><a href="https://lumendatabase.org/notices/12345">Lumen</a></div></div>' }));
+    await p.addInitScript(() => { window.__sent = []; window.chrome = { webview: { postMessage: (m) => window.__sent.push(m) } }; });
+    await p.addInitScript({ content: read('unlocked.js') });
+    await p.goto('https://www.google.com/search?q=x&filter=0&pws=0&nfpr=1&bc_unlocked=1');
+    await p.evaluate(() => window.__bcUnlock({ accent: '#ff9a3c', ink: '#1c1c1c' }));
+    // A round icon button right of the search box, in the accent colour, with a hover text.
+    const box = await p.locator('form').boundingBox();
+    const btn = await p.locator('#bc-webonly').boundingBox();
+    assert.ok(btn.x >= box.x + box.width && btn.x < box.x + box.width + 60 && btn.width === 40, JSON.stringify([box, btn]));
+    assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('bc-unlock-tools')).color), 'rgb(255, 154, 60)');
+    await p.hover('#bc-webonly');
+    assert.ok((await p.locator('#bc-unlock-tip').textContent()).includes('Web only'));
+    // Lumen asks for its bot check: a shield button that opens the request in a new tab.
+    await p.evaluate(() => window.__bcUnlockShow([], { botCheck: true, notices: ['https://lumendatabase.org/notices/12345'] }));
+    assert.equal(await p.getAttribute('#bc-lumen', 'target'), '_blank');
+    assert.equal(await p.getAttribute('#bc-lumen', 'href'), 'https://lumendatabase.org/notices/12345');
+    assert.equal(await p.getAttribute('#bc-unlocked a', 'target'), '_blank');
+    // Passed the check: BrowserCraft asks again; the notes go and the notices are sent once more.
+    const before = (await p.evaluate(() => window.__sent)).filter((m) => m.startsWith('suppa-unlock:')).length;
+    await p.evaluate(() => window.__bcUnlockRetry());
+    assert.equal(await p.locator('#bc-lumen, #bc-unlocked').count(), 0);
+    assert.equal((await p.evaluate(() => window.__sent)).filter((m) => m.startsWith('suppa-unlock:')).length, before + 1);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('Google Unlocked: Web only is a remembered switch that also hides ads', async () => {
+    const p = await page();
+    await p.route('https://www.google.com/**', (r) => r.fulfill({ contentType: 'text/html', headers: { 'Content-Security-Policy': "require-trusted-types-for 'script'" },
+      body: '<form><textarea name="q"></textarea></form><div id="tads">Sponsored</div><div id="center_col"><div id="search">results</div></div>' }));
+    await p.addInitScript(() => { window.__sent = []; window.chrome = { webview: { postMessage: (m) => window.__sent.push(m) } }; });
+    await p.addInitScript({ content: read('unlocked.js') });
+    // Switched on (remembered): a search without udm becomes web only.
+    await p.goto('https://www.google.com/search?q=x');
+    await Promise.all([p.waitForNavigation(), p.evaluate(() => window.__bcUnlock({ accent: '#5b9dff', webOnly: true }))]);
+    assert.ok(p.url().includes('udm=14'));
+    await p.evaluate(() => window.__bcUnlock({ accent: '#5b9dff', webOnly: true }));
+    assert.equal(await p.getAttribute('#bc-webonly', 'aria-pressed'), 'true');
+    assert.equal(await p.locator('#tads').isVisible(), false);   // ads hidden
+    // Click: off, remembered, back to normal results.
+    await Promise.all([p.waitForNavigation(), p.click('#bc-webonly')]);
+    assert.ok((await p.evaluate(() => window.__sent)).includes('suppa-unlock-webonly:0') || !p.url().includes('udm=14'));
+    assert.ok(!p.url().includes('udm=14'));
+    // Images (udm=2) are left alone, even when Web only is on.
+    await p.goto('https://www.google.com/search?q=x&udm=2&filter=0&pws=0&nfpr=1&bc_unlocked=1');
+    await p.evaluate(() => window.__bcUnlock({ webOnly: true }));
+    assert.ok(p.url().includes('udm=2'));
+    assert.equal(await p.locator('#bc-webonly').count(), 0);
     assert.deepEqual(p.errors, []);
   });
 
@@ -274,6 +346,58 @@ async function test(name, fn) {
     assert.equal(await p.locator('nav').isVisible(), true);
     assert.equal(await p.evaluate(() => document.adoptedStyleSheets.length), 0);   // its styles are gone too
     assert.deepEqual(p.errors, []);
+  });
+
+  await test('settings: ad blocker lists and YouTube / Spotify switches', async () => {
+    const p = await own('settings.html');
+    await p.evaluate(() => { location.hash = '#privacy'; });
+    await p.evaluate(() => __send(Object.assign({ type: 'settings', platform: 'windows', lang: 'en', home: 'x', search: 0, engines: ['Google'], dark: true, accent: '#0078d4', windows_accent: '#0078d4', radius: 10, ui_scale: 100, on_accent: 'auto', tabs_pos: 'top', nav_pos: 'top', saved_pos: 'top', row_order: ['tabs', 'nav', 'saved'], theme: 'dark', tint: '#ff0000', tint_amount: 0, tab_corners: 'auto', corner_shape: 'round', icon_pack: 'line', colors: {}, palette: {}, adblock: true, cookies: true, cookie_mode: 'necessary', passwords: true, autofill: true, saved_bar: true, restore: true, auto_update: true, sleep: 5, discard: 30, allow: [], extensions: [], version: '0.0.0', engine: '1', scripts: 'x', data: 'y', fill_forms: true, offer_save: true, sync_on: false, dl_button: true, player_button: true, fonts: ['Arial'], ui_font: '', text_size: 100, show_donate: true, notifications: true, http_warning: true, google_unlocked: false, flash: true }, {
+      adblock_options: { yt_skip: true, yt_shorts: false, spotify_ads: true, lists: [
+        { id: 'easylist', name: 'EasyList', about: 'The main list of ads', group: 'ads', on: true },
+        { id: 'urlhaus', name: 'Malicious URL Blocklist', about: 'Sites that spread malware', group: 'safety', on: false },
+      ] } })));
+    await p.waitForTimeout(150);
+    assert.equal(await p.locator('#ab-lists h3').count(), 2);
+    assert.equal(await p.locator('#ab-lists input:checked').count(), 1);
+    await p.locator('#ab-lists label', { hasText: 'Malicious' }).locator('input').check();
+    await p.click('label.sw:has(#yt_shorts)');
+    const sets = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'set');
+    assert.ok(sets.some((m) => m.key === 'adblock_list' && m.value.id === 'urlhaus' && m.value.on === true), JSON.stringify(sets));
+    assert.ok(sets.some((m) => m.key === 'yt_shorts' && m.value === true));
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('Spotify: an ad is muted and skipped once, the sound comes back after it', async () => {
+    const p = await page();
+    await p.route('https://open.spotify.com/**', (r) => r.fulfill({ contentType: 'text/html', body:
+      '<div data-testid="now-playing-widget" aria-label="Now playing: Song"><div data-testid="context-item-info-title"><a href="/track/1">Song</a></div></div>'
+      + '<button data-testid="control-button-skip-forward" onclick="window.__skips=(window.__skips||0)+1">next</button>'
+      + '<div data-testid="ad-banner">AD</div>' }));
+    await p.addInitScript({ content: read('spotify.js') });
+    await p.goto('https://open.spotify.com/');
+    await p.evaluate(() => { const a = document.createElement('audio'); a.id = 'au'; document.body.appendChild(a); window.__a = a; });
+    assert.equal(await p.locator('[data-testid="ad-banner"]').isVisible(), false);
+    // An ad starts.
+    await p.evaluate(() => document.querySelector('[data-testid="now-playing-widget"]').setAttribute('aria-label', 'Advertisement'));
+    await p.waitForTimeout(800);
+    assert.equal(await p.evaluate(() => window.__a.muted), true);
+    assert.equal(await p.evaluate(() => window.__skips), 1);   // once, not every check
+    // The song is back.
+    await p.evaluate(() => document.querySelector('[data-testid="now-playing-widget"]').setAttribute('aria-label', 'Now playing: Song'));
+    await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(() => window.__a.muted), false);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('YouTube: Shorts hidden only when chosen', async () => {
+    for (const shorts of [false, true]) {
+      const p = await page();
+      await p.route('https://www.youtube.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<ytd-reel-shelf-renderer id="sh">Shorts</ytd-reel-shelf-renderer><p>video</p>' }));
+      await p.addInitScript({ content: `window.__bcYT = { skip: true, shorts: ${shorts} };\n` + read('youtube.js') });
+      await p.goto('https://www.youtube.com/');
+      assert.equal(await p.locator('#sh').isVisible(), !shorts);
+      assert.deepEqual(p.errors, []);
+    }
   });
 
   await browser.close();

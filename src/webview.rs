@@ -492,6 +492,7 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
             &DocumentTitleChangedEventHandler::create(Box::new(move |sender, _| {
                 let Some(sender) = sender else { return Ok(()) };
                 let title = get_str(|p| sender.DocumentTitle(p));
+                crate::unlock::on_title(id, &get_str(|p| sender.Source(p)), &title);
                 let page = app::with(|s| {
                     let mut page = None;
                     if let Some(t) = s.tab_mut(id) {
@@ -1076,6 +1077,15 @@ fn page_message(id: u32, sender: &ICoreWebView2, url: &str, msg: &str) -> bool {
     // Unlock Google search results (scripts\unlocked.js).
     if msg == "suppa-unlock-hello" {
         crate::unlock::on_hello(sender, url);
+        return true;
+    }
+    // Unlock Google: the "Web only" button switched (remembered for every search).
+    if let Some(v) = msg.strip_prefix("suppa-unlock-webonly:") {
+        app::with(|s| {
+            if crate::unlock_core::set_web_only(&mut s.settings, v) {
+                crate::settings::save(&s.settings);
+            }
+        });
         return true;
     }
     if let Some(json) = msg.strip_prefix("suppa-unlock:") {

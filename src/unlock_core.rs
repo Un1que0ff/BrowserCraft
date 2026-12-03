@@ -9,8 +9,10 @@
 //    public notices itself and the page lists the sites named in them, with
 //    Wayback Machine and archive.ph links. Since late 2026 Lumen shows a bot
 //    check ("Making sure you're not a bot!") to programs that download its
-//    pages; BrowserCraft does not get around it, it says so and links the
-//    notices, which you open like any page.
+//    pages. BrowserCraft does not solve it: the box then links the notices,
+//    and once you have passed the check yourself in a tab, Lumen's pass (a
+//    cookie in the browser) goes with BrowserCraft's reads, like with any
+//    page you open, so the sites are listed again until the pass expires.
 // The idea comes from "New Google Unlocked" by momenbasel
 // (https://github.com/momenbasel/new-google-unlocked), a fork of "Google
 // Unlocked" by Ibit (https://github.com/Ibit-to/google-unlocked). This is
@@ -20,7 +22,21 @@ use std::sync::Mutex;
 struct Job {
     tab: u32,
     notices: Vec<String>,
+    with: Fetch,
 }
+
+/// How the notices are read: as the tab's browser would ask for them.
+#[derive(Clone, Default)]
+pub struct Fetch {
+    /// "name=value; ..." of the browser's lumendatabase.org cookies (your
+    /// pass of Lumen's bot check, if you passed it), or empty.
+    pub cookie: String,
+    /// The browser's User-Agent (Lumen's pass belongs to that browser).
+    pub user_agent: String,
+}
+
+/// The address whose cookies go with the reads.
+pub const LUMEN: &str = "https://lumendatabase.org/";
 
 static QUEUE: Mutex<Vec<Job>> = Mutex::new(Vec::new());
 static DONE: Mutex<Vec<(u32, Found)>> = Mutex::new(Vec::new());
@@ -34,6 +50,9 @@ pub struct Found {
     /// Lumen answered every notice with its bot check instead.
     pub bot_check: bool,
 }
+/// The Google tab whose notices met Lumen's bot check: once you pass it in a
+/// tab, that tab closes and this one reads the notices again.
+static WAITING: Mutex<Option<u32>> = Mutex::new(None);
 static RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Hosts whose pages may use this (Google's result pages in every country).
@@ -71,18 +90,42 @@ fn notice_url(u: &str) -> Option<String> {
 
 /// A `suppa-unlock:{"notices":[...]}` message from a Google result page.
 /// `get` fetches a URL as text (background thread); `wake` tells the UI thread.
-pub fn request(tab: u32, page_url: &str, json: &str, get: fn(&str) -> Result<String, String>, wake: fn()) {
+/// "a=1; b=2" from cookie (name, value) pairs; anything that could break the
+/// header (line breaks, control characters, ';' in names) is left out.
+pub fn cookie_header(pairs: &[(String, String)]) -> String {
+    let clean = |s: &str| !s.is_empty() && s.chars().all(|c| !c.is_control());
+    pairs
+        .iter()
+        .filter(|(n, v)| clean(n) && !n.contains([';', '=', ' ']) && (v.is_empty() || clean(v)) && !v.contains(';'))
+        .map(|(n, v)| format!("{n}={v}"))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// A User-Agent fit for a header (or empty).
+pub fn clean_user_agent(ua: &str) -> String {
+    if ua.chars().all(|c| !c.is_control()) && ua.len() <= 512 { ua.to_string() } else { String::new() }
+}
+
+/// The notice addresses a page sent ({notices:[...]}), checked, at most 8.
+pub fn notices_of(page_url: &str, json: &str) -> Vec<String> {
     if !is_google(page_url) {
-        return;
+        return Vec::new();
     }
-    let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return Vec::new() };
     let mut notices: Vec<String> = v["notices"].as_array().map(|a| a.iter().filter_map(|x| notice_url(x.as_str()?)).collect()).unwrap_or_default();
     notices.dedup();
     notices.truncate(8);
+    notices
+}
+
+/// Reads `notices` in the background (`get` downloads one with `with`), then
+/// `wake` lets the UI thread show them.
+pub fn request(tab: u32, notices: Vec<String>, with: Fetch, get: fn(&str, &Fetch) -> Result<String, String>, wake: fn()) {
     if notices.is_empty() {
         return;
     }
-    QUEUE.lock().unwrap_or_else(|e| e.into_inner()).push(Job { tab, notices });
+    QUEUE.lock().unwrap_or_else(|e| e.into_inner()).push(Job { tab, notices, with });
     if RUNNING.swap(true, std::sync::atomic::Ordering::SeqCst) {
         return;
     }
@@ -98,7 +141,7 @@ pub fn request(tab: u32, page_url: &str, json: &str, get: fn(&str) -> Result<Str
         let mut sites = Vec::new();
         let mut checks = 0;
         for n in &job.notices {
-            match get(n) {
+            match get(n, &job.with) {
                 Ok(html) if is_bot_check(&html) => checks += 1,
                 Ok(html) => {
                     for s in sites_in_notice(&html) {
@@ -112,6 +155,9 @@ pub fn request(tab: u32, page_url: &str, json: &str, get: fn(&str) -> Result<Str
         }
         sites.truncate(60);
         let bot_check = checks > 0 && checks == job.notices.len();
+        if bot_check {
+            *WAITING.lock().unwrap_or_else(|e| e.into_inner()) = Some(job.tab);
+        }
         let found = Found { sites, notices: job.notices, bot_check };
         DONE.lock().unwrap_or_else(|e| e.into_inner()).push((job.tab, found));
         wake();
@@ -127,6 +173,45 @@ pub fn take_done() -> Vec<(u32, Found)> {
 pub fn show_js(f: &Found) -> String {
     let info = serde_json::json!({ "notices": f.notices, "botCheck": f.bot_check });
     format!("window.__bcUnlockShow && window.__bcUnlockShow({}, {info})", serde_json::Value::from(f.sites.clone()))
+}
+
+/// Starts Unlock Google in a result page, with BrowserCraft's accent colour
+/// (`shown`: the accent the bar shows now) for its buttons.
+pub fn start_js(shown: &str, st: &crate::settings::Settings) -> String {
+    let accent = if shown.starts_with('#') && shown.len() == 7 { shown.to_string() } else { crate::settings::page_accent(&st.accent) };
+    let accent = if accent.starts_with('#') && accent.len() == 7 { accent } else { "#5b9dff".to_string() };
+    let ink = crate::settings::ink_for(&accent, &st.on_accent);
+    format!("window.__bcUnlock && window.__bcUnlock({})", serde_json::json!({ "accent": accent, "ink": ink, "webOnly": st.google_web_only }))
+}
+
+/// `suppa-unlock-webonly:1` / `:0` from a Google page: the "Web only" button
+/// was switched. Returns true when the setting changed (then save it).
+pub fn set_web_only(st: &mut crate::settings::Settings, value: &str) -> bool {
+    let on = value == "1";
+    if st.google_web_only == on {
+        return false;
+    }
+    st.google_web_only = on;
+    true
+}
+
+/// A tab now shows a real Lumen notice (you passed the bot check there): the
+/// Google tab that was waiting for it, if any (not the same tab).
+pub fn passed_check(tab: u32, url: &str, title: &str) -> Option<u32> {
+    let rest = url.strip_prefix("https://lumendatabase.org/notices/").or_else(|| url.strip_prefix("https://www.lumendatabase.org/notices/"))?;
+    let id = rest.split(['?', '#', '/']).next().unwrap_or("");
+    let real = !id.is_empty() && id.chars().all(|c| c.is_ascii_digit()) && !title.trim().is_empty() && !is_bot_check(title) && !title.to_lowercase().contains("bot");
+    if !real {
+        return None;
+    }
+    let mut w = WAITING.lock().unwrap_or_else(|e| e.into_inner());
+    match *w {
+        Some(g) if g != tab => {
+            *w = None;
+            Some(g)
+        }
+        _ => None,
+    }
 }
 
 /// Lumen's bot check page (Anubis) instead of the notice.
@@ -163,6 +248,34 @@ pub fn sites_in_notice(html: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn web_only_switch() {
+        let mut st = crate::settings::Settings::default();
+        assert!(set_web_only(&mut st, "1") && st.google_web_only);
+        assert!(!set_web_only(&mut st, "1")); // no change, nothing to save
+        assert!(set_web_only(&mut st, "0") && !st.google_web_only);
+        assert!(start_js("#ff9a3c", &st).contains("\"webOnly\":false"));
+    }
+
+    #[test]
+    fn passing_the_check() {
+        *WAITING.lock().unwrap() = Some(7);
+        assert_eq!(passed_check(9, "https://lumendatabase.org/notices/123", "Making sure you're not a bot!"), None);
+        assert_eq!(passed_check(9, "https://evil.test/notices/123", "DMCA"), None);
+        assert_eq!(passed_check(7, "https://lumendatabase.org/notices/123", "DMCA (Copyright) Complaint to Google"), None); // the Google tab itself
+        assert_eq!(passed_check(9, "https://lumendatabase.org/notices/123", "DMCA (Copyright) Complaint to Google"), Some(7));
+        assert_eq!(passed_check(9, "https://lumendatabase.org/notices/123", "DMCA (Copyright) Complaint to Google"), None); // only once
+    }
+
+    #[test]
+    fn cookie_headers() {
+        let p = |n: &str, v: &str| (n.to_string(), v.to_string());
+        assert_eq!(cookie_header(&[p("techaro.lol-anubis-auth", "eyJhbGci.x.y"), p("b", "2")]), "techaro.lol-anubis-auth=eyJhbGci.x.y; b=2");
+        assert_eq!(cookie_header(&[p("a", "1\r\nX-Evil: 1"), p("ok", "1")]), "ok=1");
+        assert_eq!(cookie_header(&[p("a;b", "1"), p("", "x")]), "");
+        assert_eq!(clean_user_agent("Mozilla/5.0\r\nX: 1"), "");
+    }
 
     #[test]
     fn bot_check_page() {

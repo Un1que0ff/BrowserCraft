@@ -496,8 +496,27 @@ fn on_message(json: &str) {
             };
             util::post(hwnd, WM_APP_NC_DRAG, ht, 0);
         }
+        // Address bar suggestions while typing (suggest.rs).
+        "suggest" => {
+            let seq = num("seq") as u64;
+            let at = bar_to_screen(num("x"), num("y"));
+            let fill = crate::suggest::on_type(&s_str("text"), seq, at, num("w"), |u| util::get_text(u, "", ""), suggest_wake);
+            let deleting = v.get("noFill").and_then(|x| x.as_bool()).unwrap_or(false);
+            if let Some(text) = fill.filter(|_| !deleting) {
+                post_json(serde_json::json!({ "type": "autofill", "text": text, "seq": seq }).to_string());
+            }
+        }
+        "suggest_move" => {
+            if let Some(text) = crate::suggest::on_move(num("d") as i32) {
+                post_json(serde_json::json!({ "type": "addr_text", "text": text }).to_string());
+            }
+        }
+        "suggest_hide" => crate::suggest::hide(),
         "navigate" => {
-            tabs::navigate_active(&s_str("text"));
+            // A suggestion chosen with the arrow keys (a tab to switch to...), else the text.
+            if !crate::suggest::on_enter(&s_str("text")) {
+                tabs::navigate_active(&s_str("text"));
+            }
             focus_webview();
         }
         "activate" => tabs::activate(num("index") as usize),
@@ -1062,4 +1081,9 @@ pub fn focus_webview() {
             let _ = c.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
         }
     }
+}
+
+/// Search suggestions arrived on a background thread.
+fn suggest_wake() {
+    util::post(app::hwnd(), crate::app::WM_APP_COMMAND, crate::app::CMD_SUGGEST_DONE as usize, 0);
 }

@@ -62,6 +62,8 @@
   .rb svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .it .key + .rb { margin-left: 10px; }
   .lab { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
+  #m.suggest .lab { max-width: none; }
+  #m.suggest .key { max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
   .key { color: var(--muted); font-size: 9pt; margin-left: 24px; }
   .arr { color: var(--muted); margin-left: 12px; }
   .sep { height: 1px; background: var(--border); margin: 5px 6px; }
@@ -719,6 +721,10 @@ function render() {
   m.className = '';
   sel = -1;
   if (!p.items.some((it) => it.c)) m.classList.add('nochk');
+  // Address bar suggestions: as wide as the bar, labels not cut short.
+  const sug = p.items[0] && p.items[0].x && p.items[0].x.suggest ? p.items[0].x : null;
+  m.classList.toggle('suggest', !!sug);
+  m.style.minWidth = m.style.maxWidth = sug && sug.minw > 200 ? Math.round(sug.minw) + 'px' : '';
   if (stack.length === 1 && p.items.some((it) => it.H)) { renderDialog(p.items); return; }
   if (stack.length > 1) {
     const h = document.createElement('div');
@@ -795,6 +801,7 @@ function render() {
     el.addEventListener('pointerdown', (e) => startDrag(e, el));
     m.appendChild(el);
   });
+  if (sug && sug.sel >= 0) select(sug.sel);
   report();
 }
 
@@ -987,6 +994,9 @@ window.chrome.webview.addEventListener('message', (e) => {
       if (!img) { c.textContent = ''; img = document.createElement('img'); c.appendChild(img); }
       img.src = msg.src;
     }
+  } else if (msg.type === 'select_row') {
+    // Address bar suggestions: the row chosen with the arrow keys in the bar.
+    select(msg.i);
   } else if (msg.type === 'tsresults') {
     if (tsUpdate && m.className === 'tsearch') tsUpdate(msg);
   } else if (msg.type === 'items') {

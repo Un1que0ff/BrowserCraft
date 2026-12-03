@@ -10,6 +10,9 @@ use webkit2gtk::{LoadEvent, UserContentManager, WebView};
 
 use crate::{app, scripts, ui};
 
+/// A point on the screen (shared code names it this way on both platforms).
+pub type Point = POINT;
+
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
 pub struct POINT {
     pub x: i32,
@@ -357,9 +360,20 @@ pub fn close() {
     dismiss();
 }
 
+/// Hides the popup window. The address bar suggestions are moved off screen
+/// instead: a window that never takes the keyboard stays black once WebKit has
+/// stopped drawing it after it was hidden.
+fn hide_window(p: &Popup) {
+    if p.key == PASSIVE && p.window.is_visible() {
+        p.window.move_(-30000, -30000);
+    } else {
+        p.window.hide();
+    }
+}
+
 fn dismiss() {
     let r = with(|p| {
-        p.window.hide();
+        hide_window(p);
         p.on_reorder = None;
         p.on_act = None;
         p.on_pick.take()
@@ -378,7 +392,7 @@ fn on_message(text: &str) {
         "pick" => {
             let id = v.get("id").and_then(|x| x.as_i64());
             let f = with(|p| {
-                p.window.hide();
+                hide_window(p);
                 p.on_reorder = None;
                 p.on_act = None;
                 p.on_pick.take()
@@ -422,10 +436,13 @@ fn call_reorder(from: usize, to: usize) {
 }
 
 /// The page reported its size (CSS px): size the window and put it in place.
+/// The address bar's suggestions: shown without taking the keyboard (you keep typing in the bar).
+pub const PASSIVE: &str = "suggest";
+
 fn place(wc: f64, hc: f64) {
     let z = app::with(|s| ui::zoom(&s.settings)).unwrap_or(1.0);
-    let Some((window, view, anchor, right, center, open)) =
-        with(|p| (p.window.clone(), p.view.clone(), p.anchor, p.right, p.center, p.on_pick.is_some()))
+    let Some((window, view, anchor, right, center, open, passive)) =
+        with(|p| (p.window.clone(), p.view.clone(), p.anchor, p.right, p.center, p.on_pick.is_some(), p.key == PASSIVE))
     else {
         return;
     };
@@ -466,14 +483,30 @@ fn place(wc: f64, hc: f64) {
     window.resize(w, h);
     window.move_(x, y);
     with(|p| p.opened_at = std::time::Instant::now());
+    window.set_focus_on_map(!passive);
     window.show();
     // Again once it is on screen: a hidden window keeps its last size otherwise.
     window.resize(w, h);
     window.move_(x, y);
     let r = app::with(|s| if s.settings.radius > 0 { ((s.settings.radius + 2) as f64 * z).round() as i32 } else { 0 }).unwrap_or(0);
     round_corners(&window, w, h, r);
-    window.present();
-    view.grab_focus();
+    if !passive {
+        window.present();
+        view.grab_focus();
+    } else {
+        // A window that never gets the keyboard is not repainted by itself
+        // (only where the mouse goes) once it is on screen or changes size.
+        for ms in [40u64, 160, 400] {
+            let (window, view) = (window.clone(), view.clone());
+            gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(ms), move || {
+                view.queue_draw();
+                window.queue_draw();
+                // WebKit shows new frames of such a window only after input or
+                // a change of the widget itself: a tiny opacity change does it.
+                view.set_opacity(if view.opacity() < 1.0 { 1.0 } else { 0.999 });
+            });
+        }
+    }
 }
 
 /// Without a compositor windows can't be see-through, so the rounded corners

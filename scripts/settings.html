@@ -49,6 +49,12 @@
     #nav-list button { height: 30px; }
     main { padding: 18px 14px 40px; }
   }
+  /* Ad blocker filter lists */
+  #ab-lists { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  #ab-lists h3 { font-size: 9pt; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 10px 0 2px; }
+  #ab-lists label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
+  #ab-lists label input { accent-color: var(--accent); transform: translateY(2px); }
+  #ab-lists label small { display: inline; margin: 0; }
   /* Site permissions */
   .perm-site { padding: 10px 0; border-top: 1px solid var(--border); }
   .perm-head { display: flex; align-items: center; gap: 10px; }
@@ -235,12 +241,20 @@
         <div class="label">Search engine (address bar)</div>
         <select id="search"></select>
       </div>
+      <div class="row">
+        <div class="label">Search suggestions while typing<small>The address bar suggests open tabs, pages from your history and searches. The searches come from your search engine, so what you type is sent to it while you type. Tabs and history never leave your computer</small></div>
+        <label class="sw"><input type="checkbox" id="search_suggestions"><span></span></label>
+      </div>
     </section>
     <section>
       <h2>Google search</h2>
       <div class="row">
-        <div class="label">Unlock Google search results<small>On Google's result pages: no hidden "similar results", no personalised results and no silent query changes, a "Web only" button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The removal notices are read from lumendatabase.org</small><small>Lumen now shows a bot check to programs that read its notices. When it does, the requests are linked at the bottom instead, and you open them like any page</small><small class="notr">Idea: <a href="https://github.com/momenbasel/new-google-unlocked" target="_blank" style="color:var(--accent)">New Google Unlocked</a> by <a href="https://github.com/momenbasel" target="_blank" style="color:var(--accent)">momenbasel</a>, based on <a href="https://github.com/Ibit-to/google-unlocked" target="_blank" style="color:var(--accent)">Google Unlocked</a> by <a href="https://ibit.uno/" target="_blank" style="color:var(--accent)">Ibit</a></small></div>
+        <div class="label">Unlock Google search results<small>On Google's result pages: no hidden "similar results", no personalised results and no silent query changes, a "Web only" button (no AI Overview), and the sites Google removed after copyright (DMCA) requests listed at the bottom, with Wayback Machine and archive.ph links. The removal notices are read from lumendatabase.org</small><small>Lumen asks visitors to pass a bot check first. Until you have passed it, the requests are linked at the bottom instead: open one and pass the check, and the sites are listed again (until Lumen asks again)</small><small class="notr">Idea: <a href="https://github.com/momenbasel/new-google-unlocked" target="_blank" style="color:var(--accent)">New Google Unlocked</a> by <a href="https://github.com/momenbasel" target="_blank" style="color:var(--accent)">momenbasel</a>, based on <a href="https://github.com/Ibit-to/google-unlocked" target="_blank" style="color:var(--accent)">Google Unlocked</a> by <a href="https://ibit.uno/" target="_blank" style="color:var(--accent)">Ibit</a></small></div>
         <label class="sw"><input type="checkbox" id="google_unlocked"><span></span></label>
+      </div>
+      <div class="row">
+        <div class="label">Web only<small>Every Google search shows plain web results, without AI Overview and ads (with Unlock Google search results on). The button next to Google's search box switches it too</small></div>
+        <label class="sw"><input type="checkbox" id="google_web_only"><span></span></label>
       </div>
     </section>
     <section>
@@ -427,6 +441,25 @@
       </div>
       <div class="row" id="allow-row">
         <div class="label">Ads allowed on these sites<div class="chips" id="allow"></div></div>
+      </div>
+      <div class="row">
+        <div class="label">Skip YouTube ads that get through<small>A video ad the lists miss is muted, jumped to its end and skipped</small></div>
+        <label class="sw"><input type="checkbox" id="yt_skip" data-ab><span></span></label>
+      </div>
+      <div class="row">
+        <div class="label">Hide YouTube Shorts<small>On the home page, in search, in subscriptions and in the side menu. Applies to newly opened pages</small></div>
+        <label class="sw"><input type="checkbox" id="yt_shorts" data-ab><span></span></label>
+      </div>
+      <div class="row">
+        <div class="label">Block Spotify ads<small>In the web player (open.spotify.com): ad requests are blocked, an ad that still plays is muted and skipped, ad banners and "Upgrade" boxes are hidden. Against Spotify's terms of use; the apps are not affected</small><small class="notr">Which parts of the player show an ad: learned from <a href="https://github.com/devycx/spotify-ad-skipper" target="_blank" style="color:var(--accent)">Spotify Ad Skipper</a> by devycx (after simonwep) and <a href="https://github.com/YASMANTH-VEMALA/spotify-ad-blocker" target="_blank" style="color:var(--accent)">Spotify Ad Shield</a> by Yasmanth Vemula (MIT)</small></div>
+        <label class="sw"><input type="checkbox" id="spotify_ads" data-ab><span></span></label>
+      </div>
+      <div class="row">
+        <div class="label">Filter lists<small>More lists block more, but use a little more memory and can break a site now and then (the shield in the address bar turns the blocker off for one site). Lists are downloaded from their makers and updated every 4 days</small><div id="ab-lists"></div></div>
+      </div>
+      <div class="row">
+        <div class="label">Update the lists now</div>
+        <button data-action="update_lists">Update</button>
       </div>
       <div class="row">
         <div class="label">Answer cookie popups automatically<small>BrowserCraft clicks the cookie banner's button for you (edit scripts\cookies.js to change how)</small></div>
@@ -783,7 +816,7 @@
 const $ = (id) => document.getElementById(id);
 const post = (m) => window.chrome.webview.postMessage(m);
 const set = (key, value) => post({ cmd: 'set', key, value });
-const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button', 'show_donate', 'notifications', 'http_warning', 'google_unlocked', 'flash'];
+const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button', 'show_donate', 'notifications', 'http_warning', 'google_unlocked', 'google_web_only', 'search_suggestions', 'flash'];
 // Icons of the tabs on the left (same line style as the menus).
 const NAV_ICONS = {
   'p-start': '<circle cx="7" cy="7" r="4.5"/><path d="M10.3 10.3l3.2 3.2"/>',
@@ -1032,6 +1065,7 @@ function render() {
   for (const k of SWITCHES) $(k).checked = !!S[k];
   $('cookie_mode').querySelectorAll('button').forEach((b) => b.classList.toggle('primary', b.dataset.v === (S.cookie_mode || 'necessary')));
   $('reader_font').querySelectorAll('button').forEach((b) => b.classList.toggle('primary', b.dataset.v === (S.reader_font || 'serif')));
+  renderAdblock();
   if (S.reader_size) $('reader_size').value = String(S.reader_size);
   $('cookie-mode-row').style.opacity = S.cookies ? '' : '.5';
   renderLook();
@@ -1382,6 +1416,39 @@ $('pw-search').addEventListener('input', renderPw);
 $('pw-undo').addEventListener('click', () => pwRequest('undo'));
 // Back from an import, export or "Delete all" dialog: fresh list.
 window.addEventListener('focus', () => { if (page === 'p-passwords') pwRequest('list'); });
+
+// ---- Ad blocker: YouTube, Spotify and the filter lists (filter_lists.rs) ----
+const AB_GROUPS = [['ads', 'Ads and trackers'], ['annoyances', 'Annoyances'], ['safety', 'Safety'], ['regional', 'Regional']];
+function renderAdblock() {
+  const o = S && S.adblock_options;
+  if (!o) return;
+  for (const k of ['yt_skip', 'yt_shorts', 'spotify_ads']) $(k).checked = !!o[k];
+  const box = $('ab-lists');
+  if (box.contains(document.activeElement)) return;   // don't rebuild under a click
+  box.textContent = '';
+  for (const [g, title] of AB_GROUPS) {
+    const lists = o.lists.filter((l) => l.group === g);
+    if (!lists.length) continue;
+    const h = document.createElement('h3');
+    h.textContent = title;
+    box.appendChild(h);
+    for (const l of lists) {
+      const lab = document.createElement('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = l.on;
+      cb.onchange = () => set('adblock_list', { id: l.id, on: cb.checked });
+      const name = document.createElement('span');
+      name.className = 'notr';
+      name.textContent = l.name;
+      const about = document.createElement('small');
+      about.textContent = l.about;
+      lab.append(cb, name, about);
+      box.appendChild(lab);
+    }
+  }
+}
+for (const k of ['yt_skip', 'yt_shorts', 'spotify_ads']) $(k).addEventListener('change', () => set(k, $(k).checked));
 
 // ---- Site permissions ----
 let PERM = null;

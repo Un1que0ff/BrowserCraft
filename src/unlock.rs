@@ -1,7 +1,7 @@
 // Settings -> Start and search -> Unlock Google search results (off by default):
 // Windows glue for unlock_core.rs and scripts/unlocked.js.
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
-use windows::core::HSTRING;
+use windows::core::{HSTRING, Interface};
 
 use crate::{app, util};
 
@@ -15,27 +15,79 @@ fn exec(wv: &ICoreWebView2, js: &str) {
 pub fn on_hello(wv: &ICoreWebView2, url: &str) {
     let on = app::with(|s| s.settings.google_unlocked).unwrap_or(false);
     if on && crate::unlock_core::is_google(url) {
-        exec(wv, "window.__bcUnlock && window.__bcUnlock()");
+        let js = app::with(|s| crate::unlock_core::start_js(&s.ui.accent, &s.settings)).unwrap_or_default();
+        exec(wv, &js);
     }
 }
 
-/// `suppa-unlock:{...}`: the Lumen notices of that page are read in the background.
+/// `suppa-unlock:{...}`: the Lumen notices of that page are read in the
+/// background, with the tab's own lumendatabase.org cookies and User-Agent
+/// (Lumen's pass of its bot check, once you passed it in a tab).
 pub fn on_notices(id: u32, url: &str, json: &str) {
-    if app::with(|s| s.settings.google_unlocked).unwrap_or(false) {
-        crate::unlock_core::request(id, url, json, get, wake);
+    if !app::with(|s| s.settings.google_unlocked).unwrap_or(false) {
+        return;
+    }
+    let notices = crate::unlock_core::notices_of(url, json);
+    if notices.is_empty() {
+        return;
+    }
+    let Some(wv) = app::with(|s| s.tab(id).and_then(|t| t.webview.clone())).flatten() else { return };
+    let user_agent = unsafe {
+        wv.Settings()
+            .ok()
+            .and_then(|st| st.cast::<ICoreWebView2Settings2>().ok())
+            .map(|st2| {
+                let mut p = windows::core::PWSTR::null();
+                let _ = st2.UserAgent(&mut p);
+                util::take_pwstr(p)
+            })
+            .unwrap_or_default()
+    };
+    let user_agent = crate::unlock_core::clean_user_agent(&user_agent);
+    let go = move |cookie: String| {
+        let with = crate::unlock_core::Fetch { cookie, user_agent };
+        crate::unlock_core::request(id, notices, with, get, wake);
+    };
+    let Some(cm) = (unsafe { wv.cast::<ICoreWebView2_2>().ok().and_then(|w| w.CookieManager().ok()) }) else {
+        go(String::new());
+        return;
+    };
+    // The callback may never come (the tab closed): `go` is shared so it runs at most once.
+    let go = std::rc::Rc::new(std::cell::RefCell::new(Some(go)));
+    let go2 = go.clone();
+    let handler = webview2_com::GetCookiesCompletedHandler::create(Box::new(move |_, list| {
+        let mut pairs = Vec::new();
+        if let Some(list) = list {
+            unsafe {
+                let mut n = 0u32;
+                let _ = list.Count(&mut n);
+                for i in 0..n {
+                    if let Ok(c) = list.GetValueAtIndex(i) {
+                        let mut name = windows::core::PWSTR::null();
+                        let mut value = windows::core::PWSTR::null();
+                        let _ = c.Name(&mut name);
+                        let _ = c.Value(&mut value);
+                        pairs.push((util::take_pwstr(name), util::take_pwstr(value)));
+                    }
+                }
+            }
+        }
+        if let Some(f) = go2.borrow_mut().take() {
+            f(crate::unlock_core::cookie_header(&pairs));
+        }
+        Ok(())
+    }));
+    let asked = unsafe { cm.GetCookies(&HSTRING::from(crate::unlock_core::LUMEN), &handler) };
+    if asked.is_err() {
+        if let Some(f) = go.borrow_mut().take() {
+            f(String::new());
+        }
     }
 }
 
-fn get(url: &str) -> Result<String, String> {
-    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    unsafe {
-        let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
-    }
-    let tmp = util::data_dir().join(format!("lumen-{}-{n}.html", std::process::id()));
-    let r = util::download(url, &tmp).and_then(|_| std::fs::read(&tmp).map_err(|e| e.to_string()));
-    let _ = std::fs::remove_file(&tmp);
-    r.map(|b| String::from_utf8_lossy(&b).into_owned())
+fn get(url: &str, with: &crate::unlock_core::Fetch) -> Result<String, String> {
+    let headers = if with.cookie.is_empty() { String::new() } else { format!("Cookie: {}\r\n", with.cookie) };
+    util::get_text(url, &with.user_agent, &headers)
 }
 
 fn wake() {
@@ -50,4 +102,22 @@ pub fn on_done() {
             exec(&wv, &crate::unlock_core::show_js(&found));
         }
     }
+}
+
+/// A tab's title changed: if it is a Lumen notice you just got to by passing
+/// Lumen's bot check, that tab closes and the Google tab waiting for it comes
+/// back and reads the notices again (now with Lumen's pass).
+pub fn on_title(id: u32, url: &str, title: &str) {
+    let Some(google) = crate::unlock_core::passed_check(id, url, title) else { return };
+    app::later(move || {
+        if let Some(i) = app::with(|s| s.tab_index(id)).flatten() {
+            crate::tabs::close_tab(i);
+        }
+        if let Some(gi) = app::with(|s| s.tab_index(google)).flatten() {
+            crate::tabs::activate(gi);
+            if let Some(wv) = app::with(|s| s.tab(google).and_then(|t| t.webview.clone())).flatten() {
+                exec(&wv, "window.__bcUnlockRetry && window.__bcUnlockRetry()");
+            }
+        }
+    });
 }

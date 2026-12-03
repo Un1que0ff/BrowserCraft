@@ -120,6 +120,7 @@ fn make_view(id: u32, incognito: bool, related: Option<&WebView>) -> Option<WebV
 fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
     view.connect_title_notify(move |v| {
         let title = v.title().map(|t| t.to_string()).unwrap_or_default();
+        crate::unlock::on_title(id, &v.uri().map(|u| u.to_string()).unwrap_or_default(), &title);
         let r = app::with(|s| {
             let t = s.tab_mut(id)?;
             t.title = title.clone();
@@ -203,7 +204,7 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
             LoadEvent::Finished => {
                 // Automated test (--self-test): a page loaded in the engine.
                 if crate::selftest::page_loaded(true, &uri) {
-                    app::later(crate::window::close_window);
+                    app::later(|| crate::window::close_window(false));
                 }
                 app::with(|s| {
                     if let Some(t) = s.tab_mut(id) {
@@ -391,6 +392,15 @@ fn on_page_message(view: &WebView, id: u32, text: &str) {
         crate::unlock::on_hello(view, &uri);
         return;
     }
+    // Unlock Google: the "Web only" button switched (remembered for every search).
+    if let Some(v) = text.strip_prefix("suppa-unlock-webonly:") {
+        app::with(|s| {
+            if crate::unlock_core::set_web_only(&mut s.settings, v) {
+                crate::settings::save(&s.settings);
+            }
+        });
+        return;
+    }
     if let Some(json) = text.strip_prefix("suppa-unlock:") {
         crate::unlock::on_notices(id, &uri, json);
         return;
@@ -568,7 +578,7 @@ pub fn close_tab(idx: usize) {
     let Some(Some((empty, active, view))) = r else { return };
     drop(view);
     if empty {
-        crate::window::close_window();
+        crate::window::close_window(false);
         return;
     }
     activate(active);

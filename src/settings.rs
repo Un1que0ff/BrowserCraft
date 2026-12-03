@@ -44,8 +44,20 @@ pub struct Settings {
     pub http_warning: bool,
     /// Settings -> Start and search -> Unlock Google search results (scripts/unlocked.js).
     pub google_unlocked: bool,
+    /// Address bar: search suggestions from the search engine while typing.
+    pub search_suggestions: bool,
+    /// Unlock Google: the "Web only" button is on (every Google search shows plain web results).
+    pub google_web_only: bool,
     /// Settings -> Start and search -> Play Flash content (Ruffle, scripts/flash.js).
     pub flash: bool,
+    /// Ad blocker filter lists that are on (ids from filter_lists.rs).
+    pub adblock_lists: Vec<String>,
+    /// YouTube: mute and skip ads that get through (scripts/youtube.js).
+    pub yt_skip: bool,
+    /// YouTube: hide Shorts.
+    pub yt_shorts: bool,
+    /// Spotify web player: block its ads (filter_lists.rs, scripts/spotify.js).
+    pub spotify_ads: bool,
     /// Reader mode (scripts/reader.js): "serif" or "sans", and the text size in px.
     pub reader_font: String,
     pub reader_size: i32,
@@ -349,7 +361,13 @@ impl Default for Settings {
             notifications: true,
             http_warning: true,
             google_unlocked: false,
+            google_web_only: false,
+            search_suggestions: true,
             flash: true,
+            adblock_lists: crate::filter_lists::default_ids(),
+            yt_skip: true,
+            yt_shorts: false,
+            spotify_ads: true,
             reader_font: "serif".to_string(),
             reader_size: READER_SIZE.1,
             ui_font: String::new(),
@@ -485,7 +503,13 @@ pub fn load() -> Settings {
             "notifications" => s.notifications = v != "0",
             "http_warning" => s.http_warning = v != "0",
             "google_unlocked" => s.google_unlocked = v == "1",
+            "google_web_only" => s.google_web_only = v == "1",
+            "search_suggestions" => s.search_suggestions = v != "0",
             "flash" => s.flash = v != "0",
+            "adblock_lists" => s.adblock_lists = v.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect(),
+            "yt_skip" => s.yt_skip = v != "0",
+            "yt_shorts" => s.yt_shorts = v == "1",
+            "spotify_ads" => s.spotify_ads = v != "0",
             "reader_font" => s.reader_font = if v == "sans" { "sans" } else { "serif" }.to_string(),
             "reader_size" => s.reader_size = clamp_row(v.parse().unwrap_or(READER_SIZE.1), READER_SIZE),
             "ui_font" => s.ui_font = v.to_string(),
@@ -577,6 +601,9 @@ pub fn save(s: &Settings) {
     out.push_str(&format!("show_donate={}\nnotifications={}\nhttp_warning={}\n", s.show_donate as u8, s.notifications as u8, s.http_warning as u8));
     out.push_str(&format!("google_unlocked={}\nflash={}\n", s.google_unlocked as u8, s.flash as u8));
     out.push_str(&format!("reader_font={}\nreader_size={}\n", s.reader_font, s.reader_size));
+    out.push_str(&format!("google_web_only={}\nsearch_suggestions={}\n", s.google_web_only as u8, s.search_suggestions as u8));
+    out.push_str(&format!("adblock_lists={}\n", s.adblock_lists.join(",")));
+    out.push_str(&format!("yt_skip={}\nyt_shorts={}\nspotify_ads={}\n", s.yt_skip as u8, s.yt_shorts as u8, s.spotify_ads as u8));
     out.push_str(&format!("ui_font={}\ntext_size={}\n", s.ui_font, s.text_size));
     out.push_str(&format!("sync_on={}\nsync_folder={}\n", s.sync_on as u8, s.sync_folder));
     out.push_str(&format!("download_dir={}\n", s.download_dir));
@@ -656,6 +683,143 @@ pub fn save_session(urls: &[String], active: usize, meta: &[String]) {
         out.push('\n');
     }
     let _ = std::fs::write(data_dir().join("session.txt"), out);
+}
+
+/// An extra window's own session (windows/<id>.txt in the data folder): where
+/// it was, its tabs and tab groups. The main window's is session.txt.
+/// `pid` is the process while the window is open, 0 once it closed with
+/// BrowserCraft (to be reopened next time).
+pub struct WindowSession {
+    pub id: String,
+    /// x, y, width, height of the window when not maximized.
+    pub rect: (i32, i32, i32, i32),
+    pub maximized: bool,
+    pub pid: u32,
+    pub urls: Vec<String>,
+    pub active: usize,
+    pub meta: Vec<String>,
+}
+
+fn windows_dir() -> std::path::PathBuf {
+    data_dir().join("windows")
+}
+
+/// A window id as used in file names: 1-32 hex digits.
+pub fn valid_window_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 32 && id.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+/// A new, unique window id.
+pub fn new_window_id() -> String {
+    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    format!("{:x}{:05x}", t as u64, std::process::id() & 0xfffff)
+}
+
+fn window_text(w: &WindowSession) -> String {
+    let (x, y, cx, cy) = w.rect;
+    let mut out = format!("#bcwindow {x},{y},{cx},{cy},{},{}\n{}\n", w.maximized as u8, w.pid, w.active);
+    for u in &w.urls {
+        out.push_str(u);
+        out.push('\n');
+    }
+    for m in &w.meta {
+        out.push_str(m);
+        out.push('\n');
+    }
+    out
+}
+
+fn parse_window(id: &str, text: &str) -> Option<WindowSession> {
+    let mut lines = text.lines();
+    let head = lines.next()?.strip_prefix("#bcwindow ")?;
+    let n: Vec<i64> = head.split(',').map(|x| x.trim().parse().unwrap_or(0)).collect();
+    if n.len() < 6 {
+        return None;
+    }
+    let active = lines.next().and_then(|l| l.trim().parse().ok()).unwrap_or(0);
+    let mut urls = Vec::new();
+    let mut meta = Vec::new();
+    for l in lines.map(str::trim).filter(|l| !l.is_empty()) {
+        if l.starts_with('#') { meta.push(l.to_string()) } else { urls.push(legacy_url(l)) }
+    }
+    let active = active.min(urls.len().saturating_sub(1));
+    let rect = (n[0] as i32, n[1] as i32, (n[2] as i32).max(200), (n[3] as i32).max(150));
+    Some(WindowSession { id: id.to_string(), rect, maximized: n[4] != 0, pid: n[5].max(0) as u32, urls, active, meta })
+}
+
+/// Saves an extra window; one without tabs to keep is forgotten instead.
+pub fn save_window_session(w: &WindowSession) {
+    if !valid_window_id(&w.id) {
+        return;
+    }
+    if w.urls.is_empty() {
+        remove_window_session(&w.id);
+        return;
+    }
+    let dir = windows_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join(format!("{}.txt", w.id));
+    let tmp = dir.join(format!("{}.tmp", w.id));
+    if std::fs::write(&tmp, window_text(w)).is_ok() {
+        let _ = std::fs::rename(&tmp, &path);
+    }
+}
+
+pub fn load_window_session(id: &str) -> Option<WindowSession> {
+    if !valid_window_id(id) {
+        return None;
+    }
+    parse_window(id, &std::fs::read_to_string(windows_dir().join(format!("{id}.txt"))).ok()?)
+}
+
+/// Every saved extra window.
+pub fn window_sessions() -> Vec<WindowSession> {
+    let Ok(rd) = std::fs::read_dir(windows_dir()) else { return Vec::new() };
+    let mut out: Vec<WindowSession> = rd
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().to_string();
+            let id = name.strip_suffix(".txt")?.to_string();
+            load_window_session(&id)
+        })
+        .collect();
+    out.sort_by(|a, b| a.id.cmp(&b.id));
+    out
+}
+
+/// The window was closed by itself (not with BrowserCraft): not reopened.
+pub fn remove_window_session(id: &str) {
+    if valid_window_id(id) {
+        let _ = std::fs::remove_file(windows_dir().join(format!("{id}.txt")));
+    }
+}
+
+#[cfg(test)]
+mod window_tests {
+    use super::*;
+
+    #[test]
+    fn window_file_round_trip() {
+        let w = WindowSession {
+            id: "abc123".into(),
+            rect: (2560, -20, 1280, 1400),
+            maximized: true,
+            pid: 0,
+            urls: vec!["https://a.test/".into(), "https://b.test/x".into()],
+            active: 1,
+            meta: vec!["#group\t1\tWork\t#ff0000\t0".into(), "#tabgroup\t0\t1".into()],
+        };
+        let back = parse_window("abc123", &window_text(&w)).unwrap();
+        assert_eq!(back.rect, (2560, -20, 1280, 1400)); // a monitor left of / above the main one
+        assert!(back.maximized);
+        assert_eq!(back.urls, w.urls);
+        assert_eq!(back.active, 1);
+        assert_eq!(back.meta, w.meta);
+        assert!(parse_window("x", "1\nhttps://a.test/").is_none()); // not a window file
+        assert!(valid_window_id("19c3f2a0b1"));
+        assert!(!valid_window_id("../x") && !valid_window_id(""));
+        assert!(valid_window_id(&new_window_id()));
+    }
 }
 
 #[cfg(test)]

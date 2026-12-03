@@ -3,12 +3,16 @@
 //  * a video ad is muted, jumped to its end and its "Skip" button clicked -
 //    with a real (trusted) mouse click from BrowserCraft, because YouTube ignores
 //    clicks made by scripts on that button;
-//  * ad slots in the feed, search, next to videos and over the player are hidden.
+//  * ad slots in the feed, search, next to videos and over the player are hidden;
+//  * Shorts are hidden, if you chose that.
+// Settings -> Privacy -> Ad blocker -> YouTube. BrowserCraft puts window.__bcYT
+// ({skip, shorts}) in front of this file.
 // Edit, then press "Update" in the browser.
 (function () {
   if (window.__suppaYT) return;
   window.__suppaYT = true;
   if (!/(^|\.)youtube\.com$/.test(location.hostname) || window.top !== window) return;
+  const OPT = Object.assign({ skip: true, shorts: false }, window.__bcYT || {});
 
   // Ad slots (hidden with CSS, so YouTube's own layout stays intact).
   const HIDE = [
@@ -21,12 +25,21 @@
     'ytd-rich-section-renderer:has(ytd-statement-banner-renderer)',
     '.ytp-ad-overlay-container', '.ytp-ad-overlay-slot', '.ytp-featured-product', '.ytd-merch-shelf-renderer',
   ];
+  // Settings -> Ad blocker -> Hide YouTube Shorts.
+  const SHORTS = [
+    'ytd-reel-shelf-renderer', 'ytd-rich-shelf-renderer[is-shorts]', 'ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts])',
+    'ytd-guide-entry-renderer:has(a[href="/shorts/"])', 'ytd-guide-entry-renderer:has(a[title="Shorts"])',
+    'ytd-mini-guide-entry-renderer:has(a[href="/shorts/"])', 'ytd-mini-guide-entry-renderer[aria-label="Shorts"]',
+    'ytd-video-renderer:has(a[href^="/shorts/"])', 'ytd-grid-video-renderer:has(a[href^="/shorts/"])',
+    'ytd-rich-item-renderer:has(a[href^="/shorts/"])', 'ytm-reel-shelf-renderer', 'ytm-shorts-lockup-view-model',
+    'grid-shelf-view-model:has(ytm-shorts-lockup-view-model)',
+  ];
   const addCss = () => {
     const root = document.head || document.documentElement;
     if (!root) return false;
     const s = document.createElement('style');
     s.id = 'suppa-yt';
-    s.textContent = HIDE.map((x) => x + '{display:none!important}').join('\n');
+    s.textContent = HIDE.concat(OPT.shorts ? SHORTS : []).map((x) => x + '{display:none!important}').join('\n');
     root.appendChild(s);
     return true;
   };
@@ -82,6 +95,9 @@
     }
   }
   // The player appears later and is replaced on some page changes: look every 0.5 s.
-  setInterval(check, 400);
-  check();
+  // (Settings -> Ad blocker -> "Skip YouTube ads" off: only the ad slots are hidden.)
+  if (OPT.skip) {
+    setInterval(check, 400);
+    check();
+  }
 })();

@@ -174,8 +174,10 @@ pub struct State {
     pub update_available: bool,
     pub groups: Vec<Group>,
     pub next_group: u32,
-    /// Extra window opened by dragging a tab out: no session restore/save.
+    /// Extra window (a tab dragged out, or reopened from the last session):
+    /// it keeps its own session in windows/<session_id>.txt, not session.txt.
     pub secondary: bool,
+    pub session_id: String,
     pub settings: Settings,
     pub fullscreen: bool,
     pub maximized: bool,

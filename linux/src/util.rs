@@ -88,6 +88,24 @@ pub fn is_web_url(url: &str) -> bool {
     l.starts_with("http://") || l.starts_with("https://") || l.starts_with("ws://") || l.starts_with("wss://")
 }
 
+/// A small text page (curl), asked for with this User-Agent and extra header
+/// lines ("Name: value\r\n...").
+pub fn get_text(url: &str, user_agent: &str, headers: &str) -> Result<String, String> {
+    let mut cmd = std::process::Command::new("curl");
+    cmd.args(["-fsSL", "--max-time", "8", "--max-filesize", "4000000"]);
+    if !user_agent.is_empty() {
+        cmd.arg("-A").arg(user_agent);
+    }
+    for h in headers.split("\r\n").filter(|h| !h.is_empty()) {
+        cmd.arg("-H").arg(h);
+    }
+    let out = cmd.arg(url).output().map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        return Err(format!("{url}: {}", out.status));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
 pub fn url_encode(s: &str) -> String {
     let mut out = String::with_capacity(s.len() * 3);
     for b in s.bytes() {

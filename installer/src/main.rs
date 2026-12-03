@@ -36,7 +36,8 @@ const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstal
 const WEBVIEW2_ID: &str = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
 /// Interface files that are updated on every install. Everything else in
 /// scripts\ (your filter rules, your user scripts) is only added if missing.
-const UPDATED_FILES: [&str; 22] = [
+const UPDATED_FILES: [&str; 23] = [
+    "scripts/spotify.js",
     "scripts/reader.js",
     "scripts/readability/Readability.js",
     "scripts/readability/LICENSE.md",
@@ -393,7 +394,9 @@ fn close_suppa(dir: &Path) -> bool {
         }
         for h in open {
             unsafe {
-                let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0));
+                // 0xBC: BrowserCraft closes as a whole, so every window (also extra
+                // windows on other monitors) comes back after the update.
+                let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0xBC), LPARAM(0));
             }
         }
         asked = true;

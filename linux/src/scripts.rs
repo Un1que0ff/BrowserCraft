@@ -11,7 +11,8 @@ pub const UI_URL: &str = "browsercraft://ui/ui.html";
 pub const MENU_URL: &str = "browsercraft://ui/menu.html";
 
 /// Default files, built into the binary so a missing folder is recreated.
-const DEFAULTS: [(&str, &str); 25] = [
+const DEFAULTS: [(&str, &str); 26] = [
+    ("spotify.js", include_str!("../../scripts/spotify.js")),
     ("reader.js", include_str!("../../scripts/reader.js")),
     ("readability/Readability.js", include_str!("../../scripts/readability/Readability.js")),
     ("readability/LICENSE.md", include_str!("../../scripts/readability/LICENSE.md")),
@@ -321,4 +322,16 @@ pub fn signature() -> u64 {
         }
     }
     h
+}
+
+/// YouTube ad skipper (scripts/youtube.js), read once per start.
+pub fn youtube_script() -> &'static str {
+    static S: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    S.get_or_init(|| read_text("youtube.js").trim_start_matches('\u{feff}').to_string())
+}
+
+/// Spotify ad blocker (scripts/spotify.js), read once per start.
+pub fn spotify_script() -> &'static str {
+    static S: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    S.get_or_init(|| read_text("spotify.js").trim_start_matches('\u{feff}').to_string())
 }

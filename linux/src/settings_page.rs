@@ -168,10 +168,13 @@ pub fn send_state(view: &WebView) {
             m.insert("notifications".into(), st.notifications.into());
             m.insert("http_warning".into(), st.http_warning.into());
             m.insert("google_unlocked".into(), st.google_unlocked.into());
+            m.insert("google_web_only".into(), st.google_web_only.into());
+            m.insert("search_suggestions".into(), st.search_suggestions.into());
             m.insert("fill_forms".into(), st.fill_forms.into());
             m.insert("offer_save".into(), st.offer_save.into());
             m.insert("vault_key".into(), crate::vault::key_place().into());
             m.insert("flash".into(), st.flash.into());
+            m.insert("adblock_options".into(), crate::filter_lists::settings_json(st));
             m.insert("reader_font".into(), st.reader_font.clone().into());
             m.insert("reader_size".into(), st.reader_size.into());
             m.insert("auto_update".into(), st.auto_update.into());
@@ -198,6 +201,7 @@ fn set(key: &str, v: &serde_json::Value) {
     let mut scripts_changed = false;
     let mut layout_changed = false;
     let mut adblock_changed = false;
+    let mut lists_changed = false;
     let mut lang_changed = false;
     let mut bar_buttons = false;
     app::with(|s| {
@@ -320,6 +324,26 @@ fn set(key: &str, v: &serde_json::Value) {
             "notifications" => st.notifications = b,
             "http_warning" => st.http_warning = b,
             "google_unlocked" => st.google_unlocked = b,
+            "google_web_only" => st.google_web_only = b,
+            "search_suggestions" => st.search_suggestions = b,
+            // Settings -> Privacy -> Ad blocker: a filter list on / off, YouTube and Spotify.
+            "adblock_list" => {
+                let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");
+                let on = v.get("on").and_then(|x| x.as_bool()).unwrap_or(false);
+                if crate::filter_lists::LISTS.iter().any(|l| l.id == id) {
+                    st.adblock_lists.retain(|x| x != id);
+                    if on {
+                        st.adblock_lists.push(id.to_string());
+                    }
+                    lists_changed = true;
+                }
+            }
+            "yt_skip" => st.yt_skip = b,
+            "yt_shorts" => st.yt_shorts = b,
+            "spotify_ads" => {
+                st.spotify_ads = b;
+                lists_changed = true;
+            }
             "flash" => {
                 st.flash = b;
                 scripts_changed = true;
@@ -360,6 +384,10 @@ fn set(key: &str, v: &serde_json::Value) {
     }
     if scripts_changed {
         tabs::apply_scripts_setting();
+    }
+    if lists_changed {
+        // The engine is rebuilt with the new lists (new ones are downloaded first).
+        crate::adblock::start(false);
     }
     if adblock_changed {
         crate::adblock::reattach_all();

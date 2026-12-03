@@ -10,7 +10,8 @@ use crate::util;
 pub const UI_URL: &str = "https://browsercraft.ui/ui.html";
 
 /// Default files, built into the exe so a missing folder is recreated.
-const DEFAULTS: [(&str, &str); 24] = [
+const DEFAULTS: [(&str, &str); 25] = [
+    ("spotify.js", include_str!("../scripts/spotify.js")),
     ("reader.js", include_str!("../scripts/reader.js")),
     ("readability/Readability.js", include_str!("../scripts/readability/Readability.js")),
     ("readability/LICENSE.md", include_str!("../scripts/readability/LICENSE.md")),
@@ -453,4 +454,10 @@ pub fn wait_for_previous(pid: u32) {
     std::thread::sleep(std::time::Duration::from_millis(300));
     remove_old_exe();
     util::log(&format!("restarted (previous pid {pid})"));
+}
+
+/// Spotify ad blocker (scripts/spotify.js), read once per start.
+pub fn spotify_script() -> &'static str {
+    static S: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    S.get_or_init(|| read_text("spotify.js").trim_start_matches('\u{feff}').to_string())
 }
