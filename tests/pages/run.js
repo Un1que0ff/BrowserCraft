@@ -224,6 +224,13 @@ async function test(name, fn) {
     assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('bc-unlock-tools')).color), 'rgb(255, 154, 60)');
     await p.hover('#bc-webonly');
     assert.ok((await p.locator('#bc-unlock-tip').textContent()).includes('Web only'));
+    // Google's search bar stays at the top while you scroll: so do the buttons.
+    await p.evaluate(() => { const f = document.querySelector('form'); f.style.position = 'fixed'; f.style.top = '0'; document.body.style.height = '5000px'; scrollTo(0, 2000); });
+    await p.waitForTimeout(100);
+    const fbox = await p.locator('form').boundingBox();
+    const fbtn = await p.locator('#bc-webonly').boundingBox();
+    assert.ok(Math.abs(fbtn.y + 20 - (fbox.y + fbox.height / 2)) < 2 && fbtn.x >= fbox.x + fbox.width, JSON.stringify([fbox, fbtn]));
+    await p.evaluate(() => scrollTo(0, 0));
     // Lumen asks for its bot check: a shield button that opens the request in a new tab.
     await p.evaluate(() => window.__bcUnlockShow([], { botCheck: true, notices: ['https://lumendatabase.org/notices/12345'] }));
     assert.equal(await p.getAttribute('#bc-lumen', 'target'), '_blank');

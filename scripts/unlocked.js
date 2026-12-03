@@ -72,16 +72,25 @@
   function place() {
     const box = searchBox();
     if (!tools || !box) return;
+    // Fixed to the window, at the box's place now: Google's search bar stays
+    // at the top while you scroll, and the buttons stay next to it.
     const r = box.getBoundingClientRect();
-    tools.style.left = Math.round(r.right + scrollX + 8) + 'px';
-    tools.style.top = Math.round(r.top + scrollY + r.height / 2 - 20) + 'px';
+    // Never out of the window (a narrow window, a wide box): then over the box's end.
+    tools.style.left = Math.round(Math.max(0, Math.min(r.right + 8, innerWidth - tools.offsetWidth - 8))) + 'px';
+    tools.style.top = Math.round(r.top + r.height / 2 - 20) + 'px';
   }
+  let placing = false;
+  const placeSoon = () => {
+    if (placing) return;
+    placing = true;
+    requestAnimationFrame(() => { placing = false; place(); });
+  };
   function toolbar() {
     if (tools) return tools;
     const box = searchBox();
     tools = document.createElement('div');
     tools.id = 'bc-unlock-tools';
-    tools.style.cssText = 'position:absolute;z-index:1000;display:flex;gap:2px;align-items:center;color:' + accent + ';';
+    tools.style.cssText = 'position:fixed;z-index:1000;display:flex;gap:2px;align-items:center;color:' + accent + ';';
     if (!box) {
       // No search box found: the buttons go above the results instead.
       tools.style.position = 'static';
@@ -91,12 +100,13 @@
     } else {
       document.body.appendChild(tools);
       place();
-      addEventListener('resize', place);
-      try { new ResizeObserver(place).observe(box); } catch (e) {}
+      addEventListener('resize', placeSoon);
+      addEventListener('scroll', placeSoon, { passive: true });
+      try { new ResizeObserver(placeSoon).observe(box); } catch (e) {}
     }
     tip = document.createElement('div');
     tip.id = 'bc-unlock-tip';
-    tip.style.cssText = 'position:absolute;z-index:1001;display:none;max-width:280px;padding:6px 10px;border-radius:4px;'
+    tip.style.cssText = 'position:fixed;z-index:1001;display:none;max-width:280px;padding:6px 10px;border-radius:4px;'
       + 'background:#3c4043;color:#fff;font:12px/1.4 arial,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none;';
     document.body.appendChild(tip);
     return tools;
@@ -106,8 +116,8 @@
     tip.textContent = text;
     tip.style.display = 'block';
     const w = tip.offsetWidth;
-    tip.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + scrollX) + 'px';
-    tip.style.top = Math.round(r.bottom + scrollY + 8) + 'px';
+    tip.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px';
+    tip.style.top = Math.round(r.bottom + 8) + 'px';
   }
   // One button: an icon link (opened in a new tab if `newTab`), a hover text, maybe a dot or a number.
   function button(id, icon, href, text, opts) {
@@ -147,6 +157,7 @@
     b.addEventListener('mouseleave', () => { b.style.background = ''; tip.style.display = 'none'; });
     if (opts.onClick) b.addEventListener('click', (e) => { e.preventDefault(); tip.style.display = 'none'; opts.onClick(); });
     toolbar().appendChild(b);
+    place();
     return b;
   }
 

@@ -102,9 +102,10 @@ pub struct Found {
     /// Lumen answered every notice with its bot check instead.
     pub bot_check: bool,
 }
-/// The Google tab whose notices met Lumen's bot check: once you pass it in a
-/// tab, that tab closes and this one reads the notices again.
-static WAITING: Mutex<Option<(u32, Vec<String>)>> = Mutex::new(None);
+/// The Google tabs whose notices met Lumen's bot check (newest last): once you
+/// pass it in a tab, that tab reads the notices for the Google tab they belong
+/// to, closes, and that Google tab shows them.
+static WAITING: Mutex<Vec<(u32, Vec<String>)>> = Mutex::new(Vec::new());
 /// The Lumen tab reading the notices for a Google tab: (Lumen tab, Google tab, notices).
 static READING: Mutex<Option<(u32, u32, Vec<String>)>> = Mutex::new(None);
 static RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -239,7 +240,12 @@ pub fn request(tab: u32, notices: Vec<String>, with: Fetch, get: fn(&str, &Fetch
         sites.truncate(60);
         let bot_check = checks > 0 && checks == job.notices.len();
         if bot_check {
-            *WAITING.lock().unwrap_or_else(|e| e.into_inner()) = Some((job.tab, job.notices.clone()));
+            let mut w = WAITING.lock().unwrap_or_else(|e| e.into_inner());
+            w.retain(|(t, _)| *t != job.tab);
+            w.push((job.tab, job.notices.clone()));
+            if w.len() > 16 {
+                w.remove(0);
+            }
         }
         let found = Found { sites, notices: job.notices, bot_check };
         DONE.lock().unwrap_or_else(|e| e.into_inner()).push((job.tab, found));
@@ -290,16 +296,12 @@ pub fn passed_check(tab: u32, url: &str, title: &str) -> Option<u32> {
         return None;
     }
     let mut w = WAITING.lock().unwrap_or_else(|e| e.into_inner());
-    match w.take() {
-        Some((g, notices)) if g != tab => {
-            *READING.lock().unwrap_or_else(|e| e.into_inner()) = Some((tab, g, notices));
-            Some(g)
-        }
-        other => {
-            *w = other;
-            None
-        }
-    }
+    // The Google tab that links to this very request (the newest one).
+    let same = |n: &String| n.rsplit('/').next() == Some(id);
+    let i = w.iter().rposition(|(g, n)| *g != tab && n.iter().any(same))?;
+    let (g, notices) = w.remove(i);
+    *READING.lock().unwrap_or_else(|e| e.into_inner()) = Some((tab, g, notices));
+    Some(g)
 }
 
 /// The script the Lumen tab runs: it fetches the notices from its own site
@@ -412,12 +414,13 @@ mod tests {
     #[test]
     fn passing_the_check() {
         let n = vec!["https://lumendatabase.org/notices/123".to_string()];
-        *WAITING.lock().unwrap() = Some((7, n.clone()));
+        *WAITING.lock().unwrap() = vec![(5, vec!["https://lumendatabase.org/notices/999".to_string()]), (7, n.clone()), (6, vec!["https://lumendatabase.org/notices/888".to_string()])];
         assert_eq!(passed_check(9, "https://lumendatabase.org/notices/123", "Making sure you're not a bot!"), None);
         assert_eq!(passed_check(9, "https://evil.test/notices/123", "DMCA"), None);
         assert_eq!(passed_check(7, "https://lumendatabase.org/notices/123", "DMCA (Copyright) Complaint to Google"), None); // the Google tab itself
         assert_eq!(passed_check(9, "https://lumendatabase.org/notices/123", "DMCA (Copyright) Complaint to Google"), Some(7));
-        assert_eq!(passed_check(9, "https://lumendatabase.org/notices/123", "DMCA (Copyright) Complaint to Google"), None); // only once
+        // The Google tab of that request, not the newest one (6).
+        assert_eq!(WAITING.lock().unwrap().iter().map(|w| w.0).collect::<Vec<_>>(), [5, 6]);
         // The Lumen tab reads the notices itself; only its answer counts.
         assert!(read_in_tab_js(9).unwrap().contains("/notices/123"));
         assert!(read_in_tab_js(8).is_none());
