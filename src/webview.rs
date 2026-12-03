@@ -968,6 +968,14 @@ fn on_resource_requested(id: u32, args: &ICoreWebView2WebResourceRequestedEventA
     unsafe {
         let Ok(req) = args.Request() else { return };
         let uri = get_str(|p| req.Uri(p));
+        // Unlock Google: the languages header the browser sends to Lumen (its
+        // bot check pass is only valid with the same one).
+        if uri.contains("lumendatabase.org/") {
+            if let Ok(h) = req.Headers() {
+                let v = get_str(|p| h.GetHeader(windows::core::w!("Accept-Language"), p));
+                crate::unlock_core::note_language_header(&uri, &v);
+            }
+        }
         let mut ctx = COREWEBVIEW2_WEB_RESOURCE_CONTEXT::default();
         let _ = args.ResourceContext(&mut ctx);
         let r = app::with(|s| {

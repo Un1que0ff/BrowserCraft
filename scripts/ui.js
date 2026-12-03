@@ -17,6 +17,8 @@ const $ = (id) => document.getElementById(id);
 const post = (msg) => window.chrome.webview.postMessage(msg);
 
 const TAB_MAX = 220, TAB_MIN = 48, TAB_GAP = 3;
+// The selected tab's width when tabs are squeezed (room for its name).
+const ACTIVE_W = 180;
 
 let dark = true;
 let state = { tabs: [], active: 0, url: '', back: false, fwd: false, max: false, inc: false };
@@ -383,11 +385,21 @@ function layoutTabs() {
   let w = Math.floor((row - used) / visible) - TAB_GAP;
   w = Math.max(TAB_MIN, Math.min(TAB_MAX, w));
   if (frozenW) w = Math.min(w, Math.round(frozenW));
+  // Squeezed tabs: the selected one keeps room for its name (up to ACTIVE_W),
+  // the others share the rest (never below TAB_MIN).
+  const activeEl = tabEls[state.active];
+  let aw = w;
+  if (!frozenW && visible > 1 && w < ACTIVE_W && activeEl && !activeEl.classList.contains('gcollapsed')) {
+    const room = row - used - visible * TAB_GAP;
+    aw = Math.min(ACTIVE_W, Math.max(w, room - (visible - 1) * TAB_MIN));
+    w = Math.max(TAB_MIN, Math.min(TAB_MAX, Math.floor((room - aw) / (visible - 1))));
+  }
   for (const el of tabEls) {
-    el.style.width = w + 'px';
+    const ew = el === activeEl ? aw : w;
+    el.style.width = ew + 'px';
     // Narrow tabs: no × (except on hover / the selected tab) and less padding,
     // so the name gets the room.
-    el.classList.toggle('narrow', w < 120);
+    el.classList.toggle('narrow', ew < 120);
   }
 }
 $('tabs').addEventListener('mouseleave', () => { if (frozenW && !tabDrag) { frozenW = 0; layoutTabs(); } });

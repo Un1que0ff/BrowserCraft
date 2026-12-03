@@ -1084,6 +1084,6 @@ pub fn focus_webview() {
 }
 
 /// Search suggestions arrived on a background thread.
-fn suggest_wake() {
+pub fn suggest_wake() {
     util::post(app::hwnd(), crate::app::WM_APP_COMMAND, crate::app::CMD_SUGGEST_DONE as usize, 0);
 }

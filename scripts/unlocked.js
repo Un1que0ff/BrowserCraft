@@ -200,7 +200,8 @@
   function notices() {
     const links = [...document.querySelectorAll('a[href*="lumendatabase.org/notices/"], a[href*="chillingeffects.org/notices/"]')].map((a) => a.href);
     const list = [...new Set(links)].slice(0, 8);
-    if (list.length) toApp('suppa-unlock:' + JSON.stringify({ notices: list }));
+    // The page's languages too: Lumen's pass is only valid with the same languages header.
+    if (list.length) toApp('suppa-unlock:' + JSON.stringify({ notices: list, langs: [...(navigator.languages || [])].slice(0, 10) }));
   }
 
   const link = (href, text, newTab) => {

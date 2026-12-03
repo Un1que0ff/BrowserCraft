@@ -33,6 +33,58 @@ pub struct Fetch {
     pub cookie: String,
     /// The browser's User-Agent (Lumen's pass belongs to that browser).
     pub user_agent: String,
+    /// Accept-Language as the browser sends it, a few likely forms in order:
+    /// Lumen's pass is only valid with the same languages header as the
+    /// request that passed the check.
+    pub languages: Vec<String>,
+}
+
+/// The Accept-Language header the browser really sent to Lumen (Windows notes
+/// it when you open a Lumen page), used first.
+static SEEN_LANG: Mutex<Option<String>> = Mutex::new(None);
+/// The form that worked last time.
+static GOOD_LANG: Mutex<Option<String>> = Mutex::new(None);
+
+/// A request of the browser to lumendatabase.org: its Accept-Language header.
+/// (Windows only: WebKitGTK does not show a page's request headers to BrowserCraft.)
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn note_language_header(url: &str, value: &str) {
+    let host = crate::util::host_of(url);
+    if (host == "lumendatabase.org" || host == "www.lumendatabase.org") && !value.is_empty() && value.len() < 300 && !value.chars().any(|c| c.is_control()) {
+        *SEEN_LANG.lock().unwrap_or_else(|e| e.into_inner()) = Some(value.to_string());
+    }
+}
+
+/// Likely Accept-Language headers for the page's languages (navigator.languages):
+/// the one seen, Chromium's form ("en-US,en;q=0.9,ru;q=0.8") and WebKit's
+/// ("en-US,en;q=0.90,ru;q=0.80"). The one that worked before comes first.
+pub fn language_headers(langs: &[String]) -> Vec<String> {
+    let langs: Vec<&str> = langs
+        .iter()
+        .map(|l| l.trim())
+        .filter(|l| !l.is_empty() && l.len() <= 35 && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
+        .take(10)
+        .collect();
+    let mut out: Vec<String> = Vec::new();
+    let mut add = |h: String| {
+        if !h.is_empty() && !out.contains(&h) {
+            out.push(h);
+        }
+    };
+    if let Some(h) = GOOD_LANG.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+        add(h);
+    }
+    if let Some(h) = SEEN_LANG.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+        add(h);
+    }
+    let q = |i: usize, two: bool| {
+        let v = (10 - i.min(9)) as f64 / 10.0;
+        if two { format!("{v:.2}") } else { format!("{v:.1}") }
+    };
+    for two in [false, true] {
+        add(langs.iter().enumerate().map(|(i, l)| if i == 0 { l.to_string() } else { format!("{l};q={}", q(i, two)) }).collect::<Vec<_>>().join(","));
+    }
+    out
 }
 
 /// The address whose cookies go with the reads.
@@ -107,6 +159,15 @@ pub fn clean_user_agent(ua: &str) -> String {
     if ua.chars().all(|c| !c.is_control()) && ua.len() <= 512 { ua.to_string() } else { String::new() }
 }
 
+/// The page's languages (navigator.languages, sent with the notices).
+pub fn languages_of(json: &str) -> Vec<String> {
+    serde_json::from_str::<serde_json::Value>(json)
+        .ok()
+        .and_then(|v| v["langs"].as_array().cloned())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+        .unwrap_or_default()
+}
+
 /// The notice addresses a page sent ({notices:[...]}), checked, at most 8.
 pub fn notices_of(page_url: &str, json: &str) -> Vec<String> {
     if !is_google(page_url) {
@@ -130,7 +191,7 @@ pub fn request(tab: u32, notices: Vec<String>, with: Fetch, get: fn(&str, &Fetch
         return;
     }
     std::thread::spawn(move || loop {
-        let job = {
+        let mut job = {
             let mut q = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
             if q.is_empty() {
                 RUNNING.store(false, std::sync::atomic::Ordering::SeqCst);
@@ -141,7 +202,27 @@ pub fn request(tab: u32, notices: Vec<String>, with: Fetch, get: fn(&str, &Fetch
         let mut sites = Vec::new();
         let mut checks = 0;
         for n in &job.notices {
-            match get(n, &job.with) {
+            // The languages header forms are tried until one is not refused
+            // (then that one is used for the rest).
+            let mut answer = get(n, &job.with);
+            if matches!(&answer, Ok(h) if is_bot_check(h)) && job.with.languages.len() > 1 {
+                for lang in &job.with.languages[1..] {
+                    let mut w = job.with.clone();
+                    w.languages = vec![lang.clone()];
+                    let a = get(n, &w);
+                    if matches!(&a, Ok(h) if !is_bot_check(h)) {
+                        *GOOD_LANG.lock().unwrap_or_else(|e| e.into_inner()) = Some(lang.clone());
+                        job.with.languages = vec![lang.clone()];
+                        answer = a;
+                        break;
+                    }
+                }
+            } else if matches!(&answer, Ok(h) if !is_bot_check(h)) {
+                if let Some(l) = job.with.languages.first() {
+                    *GOOD_LANG.lock().unwrap_or_else(|e| e.into_inner()) = Some(l.clone());
+                }
+            }
+            match answer {
                 Ok(html) if is_bot_check(&html) => checks += 1,
                 Ok(html) => {
                     for s in sites_in_notice(&html) {
@@ -248,6 +329,18 @@ pub fn sites_in_notice(html: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn languages_header() {
+        let l = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let h = language_headers(&l(&["en-US", "en", "ru"]));
+        assert!(h.contains(&"en-US,en;q=0.9,ru;q=0.8".to_string()), "{h:?}");
+        assert!(h.contains(&"en-US,en;q=0.90,ru;q=0.80".to_string()), "{h:?}");
+        assert_eq!(language_headers(&l(&["en-US"]))[0], "en-US");
+        assert!(language_headers(&l(&["en\r\nX: 1"])).is_empty());
+        note_language_header("https://evil.test/", "xx");
+        assert!(!language_headers(&l(&["de"])).contains(&"xx".to_string()));
+    }
 
     #[test]
     fn web_only_switch() {

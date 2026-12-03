@@ -338,6 +338,46 @@ fn go(t: Target) {
     }
 }
 
+/// The start page's search box (newtab.html) uses the same suggestions:
+/// {cmd: "suggest" | "suggest_move" | "suggest_hide" | "go", ...}. `anchor`:
+/// under the box on the screen. `reply` answers the page. True when handled.
+pub fn on_page_message(
+    v: &serde_json::Value,
+    anchor: popup::Point,
+    reply: &dyn Fn(serde_json::Value),
+    get: fn(&str) -> Result<String, String>,
+    wake: fn(),
+) -> bool {
+    let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let n = |k: &str| v.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0);
+    match s("cmd").as_str() {
+        "suggest" => {
+            let seq = n("seq") as u64;
+            let fill = on_type(&s("text"), seq, anchor, n("w"), get, wake);
+            let deleting = v.get("noFill").and_then(|x| x.as_bool()).unwrap_or(false);
+            if let Some(text) = fill.filter(|_| !deleting) {
+                reply(serde_json::json!({ "type": "autofill", "text": text, "seq": seq }));
+            }
+        }
+        "suggest_move" => {
+            if let Some(text) = on_move(n("d") as i32) {
+                reply(serde_json::json!({ "type": "addr_text", "text": text }));
+            }
+        }
+        "suggest_hide" => hide(),
+        // Enter: a chosen row, else the text (an address opens, anything else is searched).
+        "go" => {
+            let text = s("text");
+            if !on_enter(&text) && !text.trim().is_empty() {
+                let t = text.clone();
+                app::later(move || crate::tabs::navigate_active(&t));
+            }
+        }
+        _ => return false,
+    }
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

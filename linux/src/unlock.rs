@@ -21,6 +21,7 @@ pub fn on_notices(id: u32, url: &str, json: &str) {
         return;
     }
     let notices = crate::unlock_core::notices_of(url, json);
+    let languages = crate::unlock_core::language_headers(&crate::unlock_core::languages_of(json));
     if notices.is_empty() {
         return;
     }
@@ -28,7 +29,7 @@ pub fn on_notices(id: u32, url: &str, json: &str) {
     let user_agent = view.settings().and_then(|st| st.user_agent()).map(|u| u.to_string()).unwrap_or_default();
     let user_agent = crate::unlock_core::clean_user_agent(&user_agent);
     let go = move |cookie: String| {
-        let with = crate::unlock_core::Fetch { cookie, user_agent };
+        let with = crate::unlock_core::Fetch { cookie, user_agent, languages };
         crate::unlock_core::request(id, notices, with, get, wake);
     };
     match view.context().and_then(|c| c.cookie_manager()) {
@@ -49,6 +50,9 @@ fn get(url: &str, with: &crate::unlock_core::Fetch) -> Result<String, String> {
     cmd.args(["-fsSL", "--max-time", "20"]);
     if !with.user_agent.is_empty() {
         cmd.arg("-A").arg(&with.user_agent);
+    }
+    if let Some(l) = with.languages.first() {
+        cmd.arg("-H").arg(format!("Accept-Language: {l}"));
     }
     if !with.cookie.is_empty() {
         // From a file, not the command line (other programs can read that).

@@ -54,6 +54,18 @@ async function test(name, fn) {
     assert.ok(await p.evaluate(() => document.getAnimations().some((a) => a.animationName === 'suppa-eq')));
   });
 
+  await test('bar: when tabs are squeezed, the selected one keeps room for its name', async () => {
+    const p = await own('ui.html', { w: 1000, h: 120 });
+    await p.waitForTimeout(150);
+    const tabs = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, t: 'Page number ' + (i + 1), u: 'https://a' + i + '.test/', s: 'done' }));
+    await p.evaluate((t) => __send({ type: 'sync', tabs: t, active: 4, url: 'https://a4.test/' }), tabs);
+    await p.waitForTimeout(400);
+    const w = await p.evaluate(() => [...document.querySelectorAll('.tab')].map((e) => parseFloat(e.style.width)));
+    assert.ok(w[4] >= 150 && w[4] > w[0] + 40, JSON.stringify(w));
+    assert.ok(w.every((x, i) => i === 4 || x >= 48));
+    assert.deepEqual(p.errors, []);
+  });
+
   await test('menu: items with icons, row buttons send their id', async () => {
     const p = await own('menu.html', { w: 380, h: 600 });
     await p.evaluate(() => __send({ type: 'show', dark: true, accent: '#5b9dff', radius: 10, colors: {}, items: [
@@ -283,7 +295,9 @@ async function test(name, fn) {
     assert.equal(await p.locator('#perm-list .perm-site').count(), 2);
     const sel = p.locator('#perm-list .perm-site').nth(1).locator('select[data-kind="popups"]');
     assert.equal(await sel.inputValue(), 'block');
-    await sel.selectOption('allow');
+    // The themed drop-down: its button, then the "Allow" row.
+    await p.locator('#perm-list .perm-site').nth(1).locator('select[data-kind="popups"] + .dd').click();
+    await p.locator('#dd-list div', { hasText: 'Allow' }).click();
     let posted = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'perm' && m.op === 'set');
     assert.deepEqual(posted[0], { cmd: 'perm', op: 'set', site: 'spam.example', kind: 'popups', value: 'allow' });
     // The typed name goes to BrowserCraft, which answers with the clean site name.
