@@ -137,7 +137,7 @@ dependencies = [
 
 [[package]]
 name = "browsercraft-linux"
-version = "0.16.1"
+version = "0.16.2"
 dependencies = [
  "adblock",
  "aes-gcm",
