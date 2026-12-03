@@ -208,7 +208,28 @@ fn on_message(json: &str) {
             }
         }
         "drag" => crate::window::begin_drag(&s_str("edge")),
-        "navigate" => tabs::navigate_active(&s_str("text")),
+        // Address bar suggestions while typing (suggest.rs).
+        "suggest" => {
+            let seq = num("seq") as u64;
+            let at = bar_to_screen(num("x"), num("y"));
+            let fill = crate::suggest::on_type(&s_str("text"), seq, at, num("w"), |u| util::get_text(u, "", ""), suggest_wake);
+            let deleting = v.get("noFill").and_then(|x| x.as_bool()).unwrap_or(false);
+            if let Some(text) = fill.filter(|_| !deleting) {
+                post(serde_json::json!({ "type": "autofill", "text": text, "seq": seq }).to_string());
+            }
+        }
+        "suggest_move" => {
+            if let Some(text) = crate::suggest::on_move(num("d") as i32) {
+                post(serde_json::json!({ "type": "addr_text", "text": text }).to_string());
+            }
+        }
+        "suggest_hide" => crate::suggest::hide(),
+        "navigate" => {
+            // A suggestion chosen with the arrow keys (a tab to switch to...), else the text.
+            if !crate::suggest::on_enter(&s_str("text")) {
+                tabs::navigate_active(&s_str("text"));
+            }
+        }
         "activate" => tabs::activate(num("index") as usize),
         "close" => tabs::close_tab(num("index") as usize),
         // Middle-click on Back / Forward.
@@ -488,4 +509,9 @@ pub fn set_update_available(on: bool) {
         }
         post_update();
     }
+}
+
+/// Search suggestions arrived on a background thread.
+fn suggest_wake() {
+    gtk::glib::MainContext::default().invoke(crate::suggest::on_fetched);
 }

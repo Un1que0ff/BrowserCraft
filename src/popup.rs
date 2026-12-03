@@ -7,6 +7,8 @@ use std::time::Instant;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::*;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+/// A point on the screen (shared code names it this way on both platforms).
+pub type Point = POINT;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -354,7 +356,8 @@ pub fn open_key() -> String {
 
 fn show_ex(key: &str, items: Vec<Item>, anchor: POINT, right: bool, on_pick: PickFn, on_reorder: Option<ReorderFn>) {
     crate::tooltip::hide();
-    let recently = with(|p| matches!(&p.hidden, Some((k, t)) if k == key && t.elapsed().as_millis() < 350)).unwrap_or(false);
+    // (Not for the address bar's suggestions: they reopen with the next key you type.)
+    let recently = key != PASSIVE && with(|p| matches!(&p.hidden, Some((k, t)) if k == key && t.elapsed().as_millis() < 350)).unwrap_or(false);
     if recently {
         with(|p| p.hidden = None);
         on_pick(None);
@@ -539,9 +542,12 @@ fn on_message(json: &str) {
 }
 
 /// Positions the popup for content of w x h CSS pixels and shows it.
+/// The address bar's suggestions: shown without taking the keyboard (you keep typing in the bar).
+pub const PASSIVE: &str = "suggest";
+
 fn place(wc: f64, hc: f64, dpr: f64, inner_w: f64) {
-    let Some((hwnd, mut anchor, right, ctrl, open, was_visible, center)) =
-        with(|p| (p.hwnd, p.anchor, p.right, p.controller.clone(), p.on_pick.is_some(), p.visible, p.center))
+    let Some((hwnd, mut anchor, right, ctrl, open, was_visible, center, passive)) =
+        with(|p| (p.hwnd, p.anchor, p.right, p.controller.clone(), p.on_pick.is_some(), p.visible, p.center, p.key == PASSIVE))
     else {
         return;
     };
@@ -593,7 +599,7 @@ fn place(wc: f64, hc: f64, dpr: f64, inner_w: f64) {
             CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d)
         };
         SetWindowRgn(hwnd, Some(rgn), true);
-        let _ = SetWindowPos(hwnd, Some(HWND_TOP), x, y, w, h, SWP_SHOWWINDOW);
+        let _ = SetWindowPos(hwnd, Some(HWND_TOP), x, y, w, h, if passive { SWP_SHOWWINDOW | SWP_NOACTIVATE } else { SWP_SHOWWINDOW });
         // repaint the window background in the current theme colour
         let _ = InvalidateRect(Some(hwnd), None, true);
         if let Some(c) = &ctrl {
@@ -612,11 +618,13 @@ fn place(wc: f64, hc: f64, dpr: f64, inner_w: f64) {
             OUTSIDE_PREV.with(|c| c.set(mouse_buttons_down()));
             FG_AT_SHOW.with(|c| c.set(GetForegroundWindow().0 as isize));
             SetTimer(Some(hwnd), OUTSIDE_TIMER, 30, None);
-            let _ = SetForegroundWindow(hwnd);
-            if let Some(c) = &ctrl {
-                let _ = c.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+            if !passive {
+                let _ = SetForegroundWindow(hwnd);
+                if let Some(c) = &ctrl {
+                    let _ = c.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+                }
+                post("{\"type\":\"focus\"}".into());
             }
-            post("{\"type\":\"focus\"}".into());
         }
     }
 }

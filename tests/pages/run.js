@@ -68,6 +68,25 @@ async function test(name, fn) {
     assert.deepEqual(p.errors, []);
   });
 
+  await test('menu: address bar suggestions (as wide as the bar, arrow-key row, pick)', async () => {
+    const p = await own('menu.html', { w: 900, h: 300 });
+    const row = (id, l, g, k, x) => ({ id, l, g, k: k || '', i: '', c: false, e: true, s: false, h: false, H: false, P: false, d: false, b: [], sub: [], ctx: [], x: x || null });
+    await p.evaluate((items) => __send({ type: 'show', dark: true, accent: '#5b9dff', on_accent: '#fff', radius: 10, colors: {}, items }), [
+      row(1, 'rust', 'search', '', { minw: 700, suggest: true, sel: -1 }),
+      row(2, 'The Rust book', 'history', 'doc.rust-lang.org'),
+      row(3, 'Rust playground', 'grid', 'Switch to tab'),
+    ]);
+    await p.waitForTimeout(150);
+    assert.equal(Math.round((await p.locator('#m').boundingBox()).width), 700);
+    assert.equal(await p.locator('#m.suggest .it').count(), 3);
+    await p.evaluate(() => __send({ type: 'select_row', i: 2 }));
+    assert.equal(await p.locator('.it.sel .lab').textContent(), 'Rust playground');
+    await p.click('.it >> nth=1');
+    const picks = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'pick');
+    assert.deepEqual(picks, [{ cmd: 'pick', id: 2 }]);
+    assert.deepEqual(p.errors, []);
+  });
+
   await test('menu: player card (live stream has no seek bar)', async () => {
     const p = await own('menu.html', { w: 640, h: 500 });
     await p.evaluate(() => __send({ type: 'show', dark: true, accent: '#5b9dff', radius: 10, colors: {}, items: [

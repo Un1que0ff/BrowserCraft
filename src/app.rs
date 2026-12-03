@@ -107,6 +107,7 @@ pub const CMD_DL_FOLDER_RESET: u16 = 186;
 pub const CMD_TRANSLATE_PAGE: u16 = 187;
 pub const CMD_READER: u16 = 193;
 pub const CMD_TAB_SEARCH: u16 = 194;
+pub const CMD_SUGGEST_DONE: u16 = 195;
 pub const CMD_FEATURE: u16 = 188;
 pub const CMD_BUG: u16 = 189;
 pub const CMD_DONATE: u16 = 190;

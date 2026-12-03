@@ -627,6 +627,7 @@ pub fn command(id: u16) {
         CMD_TRANSLATE_PAGE => crate::translate::page(),
         CMD_READER => tabs::reader(),
         CMD_TAB_SEARCH => crate::tabsearch::show(),
+        CMD_SUGGEST_DONE => crate::suggest::on_fetched(),
         CMD_TRANSLATE_DONE => crate::translate::on_done(),
         CMD_UNLOCK_DONE => crate::unlock::on_done(),
         CMD_FEATURE => feedback(false),

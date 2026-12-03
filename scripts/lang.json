@@ -551,7 +551,10 @@
   "Spanish sites": "Испанские сайты",
   "Chinese sites": "Китайские сайты",
   "Every Google search shows plain web results, without AI Overview and ads (with Unlock Google search results on). The button next to Google's search box switches it too": "Каждый поиск Google показывает только веб-результаты, без AI Overview и рекламы (при включённой разблокировке результатов Google). Кнопка рядом с поисковой строкой Google тоже переключает это",
-  "Web only": "Только веб"
+  "Web only": "Только веб",
+  "Search suggestions while typing": "Подсказки поиска при вводе",
+  "The address bar suggests open tabs, pages from your history and searches. The searches come from your search engine, so what you type is sent to it while you type. Tabs and history never leave your computer": "Адресная строка подсказывает открытые вкладки, страницы из истории и поисковые запросы. Запросы приходят от вашей поисковой системы, поэтому то, что вы вводите, отправляется ей во время ввода. Вкладки и история не покидают ваш компьютер",
+  "Switch to tab": "Перейти на вкладку"
  },
  "de": {
   "Settings": "Einstellungen",
@@ -1098,7 +1101,10 @@
   "Spanish sites": "Spanische Websites",
   "Chinese sites": "Chinesische Websites",
   "Every Google search shows plain web results, without AI Overview and ads (with Unlock Google search results on). The button next to Google's search box switches it too": "Jede Google-Suche zeigt nur Webergebnisse, ohne AI Overview und Werbung (wenn „Google-Suchergebnisse entsperren“ an ist). Die Schaltfläche neben Googles Suchfeld schaltet das ebenfalls",
-  "Web only": "Nur Web"
+  "Web only": "Nur Web",
+  "Search suggestions while typing": "Suchvorschläge beim Tippen",
+  "The address bar suggests open tabs, pages from your history and searches. The searches come from your search engine, so what you type is sent to it while you type. Tabs and history never leave your computer": "Die Adressleiste schlägt offene Tabs, Seiten aus dem Verlauf und Suchen vor. Die Suchen kommen von deiner Suchmaschine, daher wird das Getippte schon beim Tippen an sie gesendet. Tabs und Verlauf verlassen deinen Computer nie",
+  "Switch to tab": "Zum Tab wechseln"
  },
  "es": {
   "Settings": "Ajustes",
@@ -1645,7 +1651,10 @@
   "Spanish sites": "Sitios españoles",
   "Chinese sites": "Sitios chinos",
   "Every Google search shows plain web results, without AI Overview and ads (with Unlock Google search results on). The button next to Google's search box switches it too": "Cada búsqueda de Google muestra solo resultados web, sin AI Overview ni anuncios (con Desbloquear resultados de Google activado). El botón junto a la barra de búsqueda de Google también lo cambia",
-  "Web only": "Solo web"
+  "Web only": "Solo web",
+  "Search suggestions while typing": "Sugerencias de búsqueda al escribir",
+  "The address bar suggests open tabs, pages from your history and searches. The searches come from your search engine, so what you type is sent to it while you type. Tabs and history never leave your computer": "La barra de direcciones sugiere pestañas abiertas, páginas del historial y búsquedas. Las búsquedas vienen de tu buscador, así que lo que escribes se le envía mientras escribes. Las pestañas y el historial nunca salen de tu ordenador",
+  "Switch to tab": "Cambiar a la pestaña"
  },
  "zh": {
   "Settings": "设置",
@@ -2192,6 +2201,9 @@
   "Spanish sites": "西班牙语网站",
   "Chinese sites": "中文网站",
   "Every Google search shows plain web results, without AI Overview and ads (with Unlock Google search results on). The button next to Google's search box switches it too": "每次 Google 搜索只显示网页结果，没有 AI 概览和广告（需开启“解锁 Google 搜索结果”）。Google 搜索框旁的按钮也可切换",
-  "Web only": "仅网页"
+  "Web only": "仅网页",
+  "Search suggestions while typing": "输入时显示搜索建议",
+  "The address bar suggests open tabs, pages from your history and searches. The searches come from your search engine, so what you type is sent to it while you type. Tabs and history never leave your computer": "地址栏会建议打开的标签页、历史记录中的页面和搜索内容。搜索建议来自你的搜索引擎，因此你输入的内容会在输入时发送给它。标签页和历史记录不会离开你的电脑",
+  "Switch to tab": "切换到标签页"
  }
 }

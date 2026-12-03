@@ -241,6 +241,10 @@
         <div class="label">Search engine (address bar)</div>
         <select id="search"></select>
       </div>
+      <div class="row">
+        <div class="label">Search suggestions while typing<small>The address bar suggests open tabs, pages from your history and searches. The searches come from your search engine, so what you type is sent to it while you type. Tabs and history never leave your computer</small></div>
+        <label class="sw"><input type="checkbox" id="search_suggestions"><span></span></label>
+      </div>
     </section>
     <section>
       <h2>Google search</h2>
@@ -812,7 +816,7 @@
 const $ = (id) => document.getElementById(id);
 const post = (m) => window.chrome.webview.postMessage(m);
 const set = (key, value) => post({ cmd: 'set', key, value });
-const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button', 'show_donate', 'notifications', 'http_warning', 'google_unlocked', 'google_web_only', 'flash'];
+const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button', 'show_donate', 'notifications', 'http_warning', 'google_unlocked', 'google_web_only', 'search_suggestions', 'flash'];
 // Icons of the tabs on the left (same line style as the menus).
 const NAV_ICONS = {
   'p-start': '<circle cx="7" cy="7" r="4.5"/><path d="M10.3 10.3l3.2 3.2"/>',

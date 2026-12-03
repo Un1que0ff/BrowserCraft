@@ -34,12 +34,28 @@ thread_local! {
 
 /// Loads (or downloads + compiles) the filter engine on a background thread.
 /// Posts WM_APP_ADBLOCK_READY to `hwnd` when done.
+/// A build is running / another one was asked for meanwhile (Settings: several
+/// lists switched quickly): one at a time, then once more with the latest choice.
+static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static AGAIN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+struct Busy;
+impl Drop for Busy {
+    fn drop(&mut self) {
+        BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
 pub fn start(hwnd: HWND, force_update: bool) {
+    if BUSY.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        AGAIN.store(true, std::sync::atomic::Ordering::SeqCst);
+        return;
+    }
     let hwnd_raw = hwnd.0 as isize;
     // The lists turned on (Settings -> Privacy -> Ad blocker) and BrowserCraft's own rules.
     let (lists, builtin) = crate::app::with(|s| (crate::filter_lists::enabled(&s.settings.adblock_lists), crate::filter_lists::builtin_rules(&s.settings)))
         .unwrap_or_else(|| (crate::filter_lists::enabled(&crate::filter_lists::default_ids()), String::new()));
     std::thread::spawn(move || {
+        let _busy = Busy;
         unsafe {
             let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
         }
@@ -112,12 +128,17 @@ pub fn start(hwnd: HWND, force_update: bool) {
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
         *PENDING.lock().unwrap() = Some((bytes, resources));
+        drop(_busy); // before "ready": a build asked for from now on starts at once
         util::post(HWND(hwnd_raw as *mut _), WM_APP_ADBLOCK_READY, 0, 0);
     });
 }
 
 /// Called on the UI thread when the background loader is finished.
 pub fn on_ready() {
+    // Lists changed again while this one was built: build once more.
+    if AGAIN.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        start(crate::app::hwnd(), false);
+    }
     let Some((bytes, resources)) = PENDING.lock().unwrap().take() else { return };
     let t0 = std::time::Instant::now();
     let mut engine = Engine::default();

@@ -59,6 +59,8 @@ mod scripts;
 #[path = "../../src/selftest.rs"]
 mod selftest;
 mod tabs;
+#[path = "../../src/suggest.rs"]
+mod suggest;
 #[path = "../../src/tabsearch.rs"]
 mod tabsearch;
 mod ui;

@@ -33,11 +33,27 @@ thread_local! {
 }
 
 /// Loads (or downloads + compiles) the filters on a background thread.
+/// A build is running / another one was asked for meanwhile (Settings: several
+/// lists switched quickly): one at a time, then once more with the latest choice.
+static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static AGAIN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+struct Busy;
+impl Drop for Busy {
+    fn drop(&mut self) {
+        BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
 pub fn start(force_update: bool) {
+    if BUSY.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        AGAIN.store(true, std::sync::atomic::Ordering::SeqCst);
+        return;
+    }
     // The lists turned on (Settings -> Privacy -> Ad blocker) and BrowserCraft's own rules.
     let (lists, builtin) = app::with(|s| (crate::filter_lists::enabled(&s.settings.adblock_lists), crate::filter_lists::builtin_rules(&s.settings)))
         .unwrap_or_else(|| (crate::filter_lists::enabled(&crate::filter_lists::default_ids()), String::new()));
     std::thread::spawn(move || {
+        let _busy = Busy;
         let dir = util::sub_dir("filters");
         let dat = dir.join("engine.dat");
         let cb = dir.join("webkit-rules.json");
@@ -113,12 +129,17 @@ pub fn start(force_update: bool) {
         let bytes = std::fs::read(&dat).ok();
         let resources: Vec<Resource> =
             std::fs::read(dir.join(RESOURCES.0)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        drop(_busy); // before "ready": a build asked for from now on starts at once
         glib::MainContext::default().invoke(move || on_ready(bytes, resources, rules_changed));
     });
 }
 
 /// On the main thread once the background loader is finished.
 fn on_ready(bytes: Option<Vec<u8>>, resources: Vec<Resource>, rules_changed: bool) {
+    // Lists changed again while this one was built: build once more.
+    if AGAIN.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        start(false);
+    }
     if let Some(bytes) = bytes {
         let mut engine = Engine::default();
         if engine.deserialize(&bytes).is_ok() {

@@ -110,6 +110,7 @@ BrowserCraft 自身发起的连接只有这些：
 | 仅在你点击 **Add to BrowserCraft** 时 | clients2.google.com | 从 Chrome 网上应用店下载该扩展 |
 | 每天一次（可在 设置 → 更新和文件 中关闭），以及你点击**检查更新**时 | api.github.com、github.com | 读取最新的 BrowserCraft 版本号及其发行说明；在你点击**立即更新**时下载更新 |
 | 你在地址栏中输入的内容 | 你选择的搜索引擎（Google、DuckDuckGo、Bing、Brave） | 你的搜索 |
+| 仅在开启 **输入时显示搜索建议**（设置 → 启动和搜索，默认开启）且你在地址栏中输入时 | 你的搜索引擎的建议服务（suggestqueries.google.com、duckduckgo.com、api.bing.com、search.brave.com） | 你已输入的内容，用于建议搜索（标签页和历史记录只在你的电脑上建议） |
 | 仅在你使用 **翻译** 或 **翻译页面** 时 | translate.googleapis.com、translate.google.com | 所选文本或页面文本会发送给 Google 翻译进行翻译 |
 | 仅在开启 **解锁 Google 搜索结果** 时，且 Google 结果页显示有结果被删除 | lumendatabase.org | 读取 Google 链接的公开版权通知，以列出被删除的网站 |
 | 仅在含有 Flash 内容的页面上，且开启了 **播放 Flash 内容** | cdn.jsdelivr.net | 加载 Ruffle（Flash 模拟器，固定版本，用哈希校验） |
@@ -133,6 +134,7 @@ BrowserCraft 自身发起的连接只有这些：
 - **所有窗口都会恢复**：每个窗口（拖出成独立窗口的标签页，包括其他显示器上的）都会记住自己的标签页、位置和大小。关闭主窗口会关闭 BrowserCraft 及其所有窗口，下次启动（或更新后）每个窗口都会在原来的位置重新打开。单独关闭的额外窗口则会被忘记。
 - **无痕**：`Ctrl+Shift+N`——独立的私密配置文件；不保存任何内容。
 - **标签页搜索**：`Ctrl+Shift+A`（≡ → 搜索标签页和历史记录）——输入几个字母即可找到打开的标签页、最近关闭的标签页和历史记录中的页面；方向键和 Enter（或单击）切换到该标签页或打开页面。不输入时已选中上一个标签页，因此 `Ctrl+Shift+A`、`Enter` 可来回切换。
+- **地址栏建议**：输入时 `git` 会自动补全为 `github.com`（来自你最常访问的网站；继续输入即可替换），地址栏下方会以 BrowserCraft 的主题显示一个列表，包含打开的标签页（*切换到标签页*）、历史记录中的页面以及搜索引擎的搜索建议。↑/↓ 选择，Enter 打开，Esc 关闭。搜索建议可以关闭：设置 → 启动和搜索。
 - **崩溃恢复**：每次更改 2 秒后保存打开的标签页和分组，崩溃后总能恢复。
 
 ### 已保存标签页（书签）
@@ -193,7 +195,7 @@ BrowserCraft 自身发起的连接只有这些：
 - **没有 HTTPS 的网站**：`http://` 地址会先尝试 `https://`；如果网站没有安全版本，BrowserCraft 会在打开前询问（*继续* / *关闭*）。本地网络中的地址（路由器、NAS）不会提醒。设置 → 隐私。
 - **通知**：网站可以请求显示通知（以 Windows 或桌面通知的形式），BrowserCraft 在后台时也会在下载完成时通知你。可在 设置 → 隐私 中关闭。
 - **字体和文字大小**：工具栏、菜单、设置和 BrowserCraft 页面的字体与文字大小，在 设置 → 外观 → 文字 中设置（可选电脑上已安装的任意字体）。
-- **解锁 Google 搜索结果**（设置 → 启动和搜索，默认关闭）：在 Google 结果页上不隐藏“相似结果”、不个性化结果、不悄悄改写搜索词，提供 **Web only** 按钮（无 AI 概览），并在底部列出 Google 因版权（DMCA）投诉而删除的网站，附 Wayback Machine 和 archive.ph 链接。创意来自 [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/)；BrowserCraft 使用自己的代码实现。 Lumen 会先要求通过机器人检查：在你通过之前，BrowserCraft 会列出这些请求的链接；打开其中一个并通过检查后，网站列表会重新显示（BrowserCraft 使用你浏览器的通行凭证读取通知，直到 Lumen 再次要求）。
+- **解锁 Google 搜索结果**（设置 → 启动和搜索，默认关闭）：在 Google 结果页上不隐藏“相似结果”、不个性化结果、不悄悄改写搜索词，提供 **Web only** 按钮（无 AI 概览），并在底部列出 Google 因版权（DMCA）投诉而删除的网站，附 Wayback Machine 和 archive.ph 链接。创意来自 [New Google Unlocked](https://github.com/momenbasel/new-google-unlocked) by [momenbasel](https://github.com/momenbasel), based on [Google Unlocked](https://github.com/Ibit-to/google-unlocked) by [Ibit](https://ibit.uno/)；BrowserCraft 使用自己的代码实现。 Lumen 会先要求通过机器人检查：在你通过之前，BrowserCraft 会列出这些请求的链接；打开其中一个并通过检查后，网站列表会重新显示（BrowserCraft 使用你浏览器的通行凭证读取通知，直到 Lumen 再次要求）。 **仅网页** 是 Google 搜索框旁的一个开关（使用你的强调色，悬停时显示说明）：开启后，每次搜索都只显示网页结果，没有 AI 概览和广告，直到你关闭它；BrowserCraft 会记住这个选择。
 - **阅读模式**（`F9`，≡ → 阅读模式）：以你的主题将页面文章显示为干净的文本，没有菜单、广告和侧栏，并显示阅读时间；可选衬线或无衬线字体及 A− / A+（也在 设置 → 启动和搜索 → 阅读模式）。`Esc` 或 `F9` 返回页面。翻译页面在这里同样可用。文章由 [Mozilla](https://github.com/mozilla) 的 [Readability](https://github.com/mozilla/readability) 找出，与 Firefox 的阅读视图相同。
 - **网站权限**：当网站想使用你的摄像头、麦克风、位置或通知，或自行（非点击后）打开弹出窗口时，BrowserCraft 会询问——**允许** 或 **阻止**，并为该网站记住。**设置 → 隐私 → 网站权限** 列出每个网站及每项权限的 询问 / 允许 / 阻止，可添加网站、删除网站或全部忘记。无痕标签页的回答保留到 BrowserCraft 关闭。
 

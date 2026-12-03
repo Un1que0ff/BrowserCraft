@@ -964,6 +964,19 @@ window.chrome.webview.addEventListener('message', (e) => {
     if (!m.rows) applyRows();
     if (m.rows) { rows = m.rows.slice(); applyRows(); }
     setTheme(m.dark, true);
+  } else if (m.type === 'autofill') {
+    // Only if you have not typed on since, and the cursor is at the end.
+    if (m.seq === sugSeq && document.activeElement === addr && addr.value === sugTyped && addr.selectionStart === addr.value.length
+        && m.text.toLowerCase().startsWith(sugTyped.toLowerCase()) && m.text.length > sugTyped.length) {
+      addr.value = m.text;
+      addr.setSelectionRange(sugTyped.length, m.text.length);
+    }
+  } else if (m.type === 'addr_text') {
+    // A suggestion chosen with the arrow keys.
+    if (document.activeElement === addr) {
+      addr.value = m.text;
+      addr.setSelectionRange(m.text.length, m.text.length);
+    }
   } else if (m.type === 'sync') {
     state = m;
     renderTabs();
@@ -1120,8 +1133,40 @@ addr.addEventListener('mouseup', () => {
   if (selectOnClick && addr.selectionStart === addr.selectionEnd) addr.select();
   selectOnClick = false;
 });
+// Suggestions while typing (suggest.rs): BrowserCraft shows the list under the
+// bar (in its menu window, without taking the keyboard) and may send an
+// autofill ("git" -> "github.com", the added part selected, like Chrome).
+let sugSeq = 0, sugOpen = false, sugTyped = '';
+function suggest(deleting) {
+  const v = addr.value;
+  // What you typed: without an autofill still selected at the end.
+  sugTyped = addr.selectionEnd === v.length && addr.selectionStart < v.length ? v.slice(0, addr.selectionStart) : v;
+  const r = addr.getBoundingClientRect();
+  sugOpen = sugTyped.trim() !== '';
+  post({ cmd: 'suggest', text: sugTyped, seq: ++sugSeq, noFill: !!deleting, x: r.left, y: r.bottom + 4, w: r.width });
+}
+// No autofill while deleting, or while an input method composes a character.
+addr.addEventListener('input', (e) => suggest(/^delete/.test(e.inputType || '') || e.isComposing));
+function hideSuggest() {
+  if (!sugOpen) return;
+  sugOpen = false;
+  sugSeq++;
+  post({ cmd: 'suggest_hide' });
+}
 addr.addEventListener('keydown', (e) => {
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && sugOpen) {
+    e.preventDefault();
+    post({ cmd: 'suggest_move', d: e.key === 'ArrowDown' ? 1 : -1 });
+    return;
+  }
+  if (e.key === 'Escape' && sugOpen) {
+    e.preventDefault();
+    hideSuggest();
+    addr.value = sugTyped;
+    return;
+  }
   if (e.key === 'Enter') {
+    sugOpen = false;
     let text = addr.value.trim();
     if (e.ctrlKey && text && !/[.\s]/.test(text)) text = 'https://www.' + text + '.com';
     if (text) post({ cmd: 'navigate', text });
@@ -1132,7 +1177,11 @@ addr.addEventListener('keydown', (e) => {
     post({ cmd: 'focus_page' });
   }
 });
-addr.addEventListener('blur', () => { addr.value = state.url; });
+addr.addEventListener('blur', () => {
+  addr.value = state.url;
+  // A moment later: a click on a suggestion must still reach it.
+  setTimeout(() => { if (document.activeElement !== addr) hideSuggest(); }, 300);
+});
 
 // No browser context menu / text drag on the bar itself.
 // A rename box (saved tab, folder, tab group) ends when you click anywhere else

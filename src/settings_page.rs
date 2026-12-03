@@ -188,6 +188,7 @@ pub fn send_state(wv: &ICoreWebView2) {
             m.insert("http_warning".into(), st.http_warning.into());
             m.insert("google_unlocked".into(), st.google_unlocked.into());
             m.insert("google_web_only".into(), st.google_web_only.into());
+            m.insert("search_suggestions".into(), st.search_suggestions.into());
             m.insert("flash".into(), st.flash.into());
             m.insert("adblock_options".into(), crate::filter_lists::settings_json(st));
             m.insert("reader_font".into(), st.reader_font.clone().into());
@@ -353,6 +354,7 @@ fn set(key: &str, v: &serde_json::Value) {
             "http_warning" => st.http_warning = b,
             "google_unlocked" => st.google_unlocked = b,
             "google_web_only" => st.google_web_only = b,
+            "search_suggestions" => st.search_suggestions = b,
             // Settings -> Privacy -> Ad blocker: a filter list on / off, YouTube and Spotify.
             "adblock_list" => {
                 let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");

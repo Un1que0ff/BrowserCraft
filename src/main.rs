@@ -70,6 +70,7 @@ mod settings;
 mod settings_page;
 mod shortcuts;
 mod sqlite;
+mod suggest;
 mod sleeper;
 mod tabs;
 mod tabsearch;
