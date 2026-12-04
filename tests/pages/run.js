@@ -184,6 +184,26 @@ async function test(name, fn) {
     assert.deepEqual(p.errors, []);
   });
 
+  await test('settings: sync in Dropbox or Google Drive (shown choice, sends where), Other folder asks', async () => {
+    const p = await own('settings.html');
+    await p.evaluate(() => __send({ type: 'settings', platform: 'windows', lang: 'en', home: 'x', search: 0, engines: ['Google'], dark: true, accent: '#0078d4', windows_accent: '#0078d4', radius: 10, ui_scale: 100, on_accent: 'auto', tabs_pos: 'top', nav_pos: 'top', saved_pos: 'top', row_order: ['tabs', 'nav', 'saved'], theme: 'dark', tint: '#ff0000', tint_amount: 0, tab_corners: 'auto', corner_shape: 'round', icon_pack: 'line', colors: {}, palette: {}, adblock: true, cookies: true, cookie_mode: 'necessary', passwords: true, autofill: true, saved_bar: true, restore: true, auto_update: true, sleep: 5, discard: 30, allow: [], extensions: [], version: '0.0.0', engine: '1', scripts: 'x', data: 'y', fill_forms: true, offer_save: true, sync_on: true, dl_button: true, player_button: true, fonts: ['Arial'], ui_font: '', text_size: 100, show_donate: true, notifications: true, http_warning: true, google_web_only: false, flash: true }));
+    await p.evaluate(() => { location.hash = '#passwords'; });
+    await p.evaluate(() => __send({ type: 'wallet', logins: [], addresses: [], cards: [], paypal: [], sync: { on: true, place: 'gdrive', folder: 'G:\\My Drive\\BrowserCraft', gdrive: true, dropbox: false, has_pass: true, status: '', ok: true } }));
+    await p.waitForTimeout(150);
+    assert.equal(await p.locator('#sync-place button.primary').getAttribute('data-v'), 'gdrive');
+    assert.equal(await p.locator('#sync-folder').textContent(), 'G:\\My Drive\\BrowserCraft');
+    await p.click('#sync-place button[data-v="dropbox"]');
+    await p.click('#sync-place button[data-v="custom"]');
+    const posted = await p.evaluate(() => window.__posted);
+    assert.ok(posted.some((m) => m.cmd === 'wallet' && m.op === 'sync_place' && m.value === 'dropbox'), JSON.stringify(posted));
+    assert.ok(posted.some((m) => m.cmd === 'action' && m.name === 'sync_folder'));
+    assert.ok(!posted.some((m) => m.op === 'sync_place' && m.value === 'custom'));
+    // Not found on this PC: say so for the chosen app.
+    await p.evaluate(() => __send({ type: 'wallet', logins: [], addresses: [], cards: [], paypal: [], sync: { on: true, place: 'gdrive', folder: '', gdrive: false } }));
+    assert.ok((await p.locator('#sync-folder').textContent()).includes('No Google Drive found'));
+    assert.deepEqual(p.errors, []);
+  });
+
   await test('Web only: a button next to the search box (accent, hover text), stays next to a pinned search bar, look-alike hosts', async () => {
     const p = await page();
     await p.route('https://www.google.com/**', (r) => r.fulfill({ contentType: 'text/html', headers: { 'Content-Security-Policy': "require-trusted-types-for 'script'" }, body: '<form role="search" style="width:600px;height:46px"><textarea name="q"></textarea></form><div id="center_col"><div id="search">results</div></div>' }));
