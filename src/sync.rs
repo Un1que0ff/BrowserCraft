@@ -1,16 +1,18 @@
 // Sync and share passwords, addresses, cards and PayPal accounts through Dropbox
-// (Settings -> Passwords -> Sync with Dropbox; off until you turn it on).
+// or Google Drive (Settings -> Passwords -> Sync and share; off until you turn it on).
 //
-// BrowserCraft writes one file, <Dropbox>\Apps\BrowserCraft\suppa-vault.json, through the
-// Dropbox app on this PC (BrowserCraft itself never talks to Dropbox's servers and needs
-// no Dropbox login). The file is encrypted with a passphrase you choose:
+// BrowserCraft writes one file, suppa-vault.json, through the Dropbox or Google
+// Drive app on this PC (BrowserCraft itself never talks to their servers and needs
+// no login): <Dropbox>\Apps\BrowserCraft\ or <Google Drive>\My Drive\BrowserCraft\.
+// AndroidCraft (BrowserCraft for Android) opens the same file, so the phone and
+// the PCs share one list. The file is encrypted with a passphrase you choose:
 // PBKDF2-SHA256 (310 000 rounds) -> AES-256-GCM, both from Windows (CNG), so
-// Dropbox and anyone without the passphrase see only random bytes.
+// Dropbox / Google and anyone without the passphrase see only random bytes.
 //
-// Every PC with the same Dropbox folder and passphrase gets the same passwords,
-// so does anyone you share that Dropbox folder with ("sharing"). Changes are
-// merged per entry (the newer one wins, deletions are passed on); passwords from
-// other PCs go into the engine's own password store at the next start.
+// Every device with the same file and passphrase gets the same passwords, so
+// does anyone you share that folder with ("sharing"). Changes are merged per
+// entry (the newer one wins, deletions are passed on); passwords from other
+// devices go into the engine's own password store at the next start.
 // Another folder (OneDrive, a USB stick...) can be chosen too.
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -30,7 +32,7 @@ struct State {
     ok: bool,
     last: Option<std::time::SystemTime>,
     running: bool,
-    /// Modified time of the Dropbox file when it was last read or written.
+    /// Modified time of the sync file when it was last read or written.
     seen: Option<std::time::SystemTime>,
     /// (salt, key) of the last derivation (PBKDF2 is slow on purpose).
     key: Option<(Vec<u8>, Vec<u8>)>,
@@ -64,13 +66,111 @@ pub fn dropbox_dir() -> Option<PathBuf> {
     home.is_dir().then_some(home)
 }
 
+/// The Google Drive app's "My Drive" folder on this PC. Google Drive for desktop
+/// shows a drive (G: by default) named "Google Drive" with "My Drive" in it
+/// (its name follows Windows' language); older versions and "mirror" mode use a
+/// folder in your user folder.
+pub fn gdrive_dir() -> Option<PathBuf> {
+    // Checking every drive takes a moment (Settings asks often): remembered for 30 s.
+    static FOUND: Mutex<Option<(std::time::Instant, Option<PathBuf>)>> = Mutex::new(None);
+    let mut f = FOUND.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((at, p)) = f.as_ref() {
+        if at.elapsed().as_secs() < 30 {
+            return p.clone();
+        }
+    }
+    let p = find_gdrive();
+    *f = Some((std::time::Instant::now(), p.clone()));
+    p
+}
+
+fn find_gdrive() -> Option<PathBuf> {
+    // The "My Drive" folder in a Google Drive root.
+    fn my_drive(root: &std::path::Path) -> Option<PathBuf> {
+        const NAMES: [&str; 6] = ["My Drive", "Мой диск", "Meine Ablage", "Mi unidad", "我的云端硬盘", "Mon Drive"];
+        for n in NAMES {
+            let p = root.join(n);
+            if p.is_dir() {
+                return Some(p);
+            }
+        }
+        // Another language: the one folder that is not hidden or a shared drive / shortcut store.
+        let dirs: Vec<PathBuf> = std::fs::read_dir(root)
+            .ok()?
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.is_dir())
+            .filter(|p| {
+                let n = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                !n.starts_with('.') && !n.starts_with('$') && n != "System Volume Information" && !n.to_lowercase().contains("shared")
+            })
+            .collect();
+        (dirs.len() == 1).then(|| dirs[0].clone())
+    }
+    unsafe {
+        use windows::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW};
+        let mask = GetLogicalDrives();
+        for i in 3..26u32 {
+            if mask & (1 << i) == 0 {
+                continue;
+            }
+            let root = format!("{}:\\", (b'A' + i as u8) as char);
+            let wroot = windows::core::HSTRING::from(root.as_str());
+            // Not CD / USB drives (an empty drive can be slow to answer): 3 = fixed, 4 = network, 6 = RAM disk.
+            if !matches!(GetDriveTypeW(&wroot), 3 | 4 | 6) {
+                continue;
+            }
+            let mut label = [0u16; 64];
+            if GetVolumeInformationW(&wroot, Some(&mut label), None, None, None, None).is_err() {
+                continue;
+            }
+            let label = String::from_utf16_lossy(&label[..label.iter().position(|&c| c == 0).unwrap_or(label.len())]);
+            if label == "Google Drive" {
+                if let Some(p) = my_drive(std::path::Path::new(&root)) {
+                    return Some(p);
+                }
+            }
+        }
+    }
+    let home = PathBuf::from(std::env::var("USERPROFILE").ok()?);
+    for p in [home.join("My Drive"), home.join("Google Drive").join("My Drive"), home.join("Google Drive")] {
+        if p.is_dir() {
+            return Some(p);
+        }
+    }
+    None
+}
+
+/// Where the file is kept (Settings): sync_folder "" = Dropbox, "gdrive" = Google Drive, else that folder.
+pub const GDRIVE: &str = "gdrive";
+
 /// Folder that holds the sync file.
 fn folder() -> Option<PathBuf> {
     let custom = app::with(|s| s.settings.sync_folder.clone()).unwrap_or_default();
-    if !custom.is_empty() {
-        return Some(PathBuf::from(custom));
+    match custom.as_str() {
+        "" => dropbox_dir().map(|d| d.join("Apps").join("BrowserCraft")),
+        GDRIVE => gdrive_dir().map(|d| d.join("BrowserCraft")),
+        _ => Some(PathBuf::from(custom)),
     }
-    dropbox_dir().map(|d| d.join("Apps").join("BrowserCraft"))
+}
+
+/// Settings: keep the file in Dropbox ("dropbox") or Google Drive ("gdrive").
+pub fn set_place(place: &str) {
+    let v = match place {
+        "dropbox" => "",
+        "gdrive" => GDRIVE,
+        _ => return,
+    };
+    app::with(|s| {
+        s.settings.sync_folder = v.to_string();
+        crate::settings::save(&s.settings);
+    });
+    st(|s| {
+        s.seen = None;
+        s.status.clear();
+    });
+    sync_now();
+    crate::settings_page::refresh_wallet();
 }
 
 fn file() -> Option<PathBuf> {
@@ -86,7 +186,7 @@ fn passphrase() -> Option<String> {
     String::from_utf8(vault::unprotect(&raw)?).ok().filter(|p| !p.is_empty())
 }
 
-/// Settings: the passphrase for the Dropbox file (kept encrypted for this account).
+/// Settings: the passphrase for the sync file (kept encrypted for this account).
 pub fn set_passphrase(p: &str) -> Result<(), String> {
     if p.chars().count() < 8 {
         return Err("Use at least 8 characters for the passphrase".into());
@@ -106,7 +206,8 @@ pub fn status_json() -> serde_json::Value {
         "on": enabled(),
         "folder": folder().map(|f| f.display().to_string()).unwrap_or_default(),
         "dropbox": dropbox_dir().is_some(),
-        "custom": !app::with(|s| s.settings.sync_folder.clone()).unwrap_or_default().is_empty(),
+        "gdrive": gdrive_dir().is_some(),
+        "place": match app::with(|s| s.settings.sync_folder.clone()).unwrap_or_default().as_str() { "" => "dropbox", GDRIVE => "gdrive", _ => "custom" },
         "has_pass": passphrase().is_some(),
         "status": status, "ok": ok, "ago": ago, "running": running,
     })
@@ -151,17 +252,17 @@ fn encrypt(pass: &str, salt: &[u8], plain: &[u8]) -> Result<String, String> {
 
 /// -> (salt, plain JSON)
 fn decrypt(pass: &str, text: &str) -> Result<(Vec<u8>, serde_json::Value), String> {
-    let v: serde_json::Value = serde_json::from_str(text).map_err(|_| "The Dropbox file is damaged".to_string())?;
+    let v: serde_json::Value = serde_json::from_str(text).map_err(|_| "The sync file is damaged".to_string())?;
     let salt = unb64(&v["salt"]);
-    let nonce: [u8; 12] = unb64(&v["nonce"]).try_into().map_err(|_| "The Dropbox file is damaged")?;
+    let nonce: [u8; 12] = unb64(&v["nonce"]).try_into().map_err(|_| "The sync file is damaged")?;
     let data = unb64(&v["data"]);
     if data.len() < 16 || salt.is_empty() {
-        return Err("The Dropbox file is damaged".into());
+        return Err("The sync file is damaged".into());
     }
     let key = derive(pass, &salt)?;
     let (ct, tag) = data.split_at(data.len() - 16);
     let (plain, _) = crate::passwords::aes_gcm(&key, &nonce, ct, false, Some(tag))
-        .map_err(|_| "Wrong passphrase: the Dropbox file was made with another one".to_string())?;
+        .map_err(|_| "Wrong passphrase: the sync file was made with another one".to_string())?;
     let json = serde_json::from_slice(&plain).map_err(|e| e.to_string())?;
     Ok((salt, json))
 }
@@ -254,7 +355,7 @@ pub fn schedule() {
     }
 }
 
-/// BrowserCraft got the focus again: sync if the Dropbox file changed meanwhile.
+/// BrowserCraft got the focus again: sync if the sync file changed meanwhile.
 pub fn check_remote() {
     if !enabled() {
         return;
@@ -272,7 +373,15 @@ pub fn sync_now() {
         return;
     }
     let Some(file) = file() else {
-        finish(false, "No Dropbox folder found on this PC. Install the Dropbox app, or choose a folder.".into());
+        let gd = app::with(|s| s.settings.sync_folder == GDRIVE).unwrap_or(false);
+        finish(
+            false,
+            if gd {
+                "No Google Drive found on this PC. Install Google Drive for desktop, or choose a folder.".into()
+            } else {
+                "No Dropbox folder found on this PC. Install the Dropbox app, or choose a folder.".into()
+            },
+        );
         return;
     };
     let Some(pass) = passphrase() else {
@@ -303,7 +412,7 @@ fn finish(ok: bool, msg: String) {
 
 fn run(file: &std::path::Path, pass: &str) -> Result<String, String> {
     let _ = std::fs::create_dir_all(file.parent().unwrap_or(file));
-    // 1. What the other PCs wrote.
+    // 1. What the other devices wrote.
     let (salt, remote) = match std::fs::read_to_string(file) {
         Ok(text) => {
             let (salt, json) = decrypt(pass, &text)?;
@@ -338,8 +447,8 @@ fn run(file: &std::path::Path, pass: &str) -> Result<String, String> {
     // 4. Write the merged result back.
     let text = encrypt(pass, &salt, merged.to_json().to_string().as_bytes())?;
     let tmp = file.with_extension("tmp");
-    std::fs::write(&tmp, text).map_err(|e| format!("Could not write to the Dropbox folder: {e}"))?;
-    std::fs::rename(&tmp, file).map_err(|e| format!("Could not write to the Dropbox folder: {e}"))?;
+    std::fs::write(&tmp, text).map_err(|e| format!("Could not write the sync file: {e}"))?;
+    std::fs::rename(&tmp, file).map_err(|e| format!("Could not write the sync file: {e}"))?;
     let seen = std::fs::metadata(file).and_then(|m| m.modified()).ok();
     st(|s| s.seen = seen);
     let count = |k: &str| merged.list(k).iter().filter(|o| !deleted(o)).count();
@@ -351,7 +460,7 @@ fn run(file: &std::path::Path, pass: &str) -> Result<String, String> {
         count("paypal")
     );
     if !add.is_empty() {
-        msg += &format!(" - {} new from other PCs (in the browser's own list after a restart)", add.len());
+        msg += &format!(" - {} new from other devices (in the browser's own list after a restart)", add.len());
     }
     Ok(msg)
 }
@@ -363,7 +472,7 @@ pub fn on_done() {
 
 /// Settings -> Choose folder.
 pub fn choose_folder() {
-    if let Some(p) = crate::extensions::pick_folder_titled("Folder to sync BrowserCraft's passwords with (e.g. in Dropbox)") {
+    if let Some(p) = crate::extensions::pick_folder_titled("Folder to sync BrowserCraft's passwords with (e.g. in Dropbox or Google Drive)") {
         app::with(|s| {
             s.settings.sync_folder = p.display().to_string();
             crate::settings::save(&s.settings);

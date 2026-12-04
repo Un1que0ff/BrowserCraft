@@ -25,7 +25,7 @@ Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is al
 - **Cookie popups handled for you** - **only necessary cookies** by default ("Reject all"), or "Accept all" if you prefer (Settings → Privacy; can be turned off).
 - **Addresses, cards and PayPal** - save several addresses, payment cards and PayPal accounts (typed in Settings or saved from a form you send) and fill them in with one click; cards need Windows Hello first, security codes are never stored.
 - **Strong passwords** - sign-up forms get a generated password like `A%$3G&8^ga12Kq` that BrowserCraft fills in and saves for that site.
-- **Sync and share with Dropbox** (optional) - passwords, addresses and cards in one file encrypted with your passphrase, through the Dropbox app; every PC or person with the same folder and passphrase gets them.
+- **Sync and share with Dropbox or Google Drive** (optional) - passwords, addresses and cards in one file encrypted with your passphrase, through the Dropbox or Google Drive app; every PC, your phone with AndroidCraft and every person with the same file and passphrase gets them.
 - **Player and per-tab volume** - a player button next to the downloads shows what plays (album cover from Spotify / Tidal, a small video preview from YouTube) with play / pause, next, and a volume slider for each tab, independent of the Windows volume. Tabs show a speaker you can click to mute.
 - **Save video / Save as MP3** - right-click a video (or a YouTube page) and save it, or just its sound as an MP3.
 - **Keep a tab awake** - tabs you choose never fall asleep in the background.
@@ -116,7 +116,7 @@ The only connections BrowserCraft itself makes:
 | Only on a page that has Flash content, with **Play Flash content** on | cdn.jsdelivr.net | load Ruffle (the Flash emulator, a fixed version checked with its hash) |
 | Only the first time you use **Save video / Save as MP3** (you are asked first), then a yt-dlp update check at most once a week when you save something | github.com | download yt-dlp and FFmpeg into BrowserCraft's data folder (`tools\`) |
 
-**Dropbox sync** (off unless you turn it on) makes no connection itself: BrowserCraft writes one file into your Dropbox folder and the Dropbox app syncs it. The file is encrypted with your passphrase (PBKDF2-SHA256 + AES-256-GCM), so Dropbox cannot read it.
+**Dropbox / Google Drive sync** (off unless you turn it on) makes no connection itself: BrowserCraft writes one file into your Dropbox or Google Drive folder and the Dropbox or Google Drive app syncs it. The file is encrypted with your passphrase (PBKDF2-SHA256 + AES-256-GCM), so Dropbox and Google cannot read it.
 
 Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` requests are switched off, Edge shopping/translate/SmartScreen extras are disabled, incognito tabs keep nothing after closing.
 
@@ -156,7 +156,7 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 - **Settings → Addresses and payments**: add as many addresses (Home, Work, ...), payment cards and PayPal accounts as you like, or let BrowserCraft offer to save them when you send a form. Everything is encrypted for your Windows account (`vault.dat`).
 - In web forms a small **key button** appears in address, card, PayPal and password fields. It opens BrowserCraft's own menu - the page never sees what you saved - and fills in only what you pick. Cards are filled after Windows Hello; the security code (CVC) is never saved. When a shop also offers PayPal, the menu has **Pay with PayPal instead**; on PayPal's sign-in page it fills your PayPal e-mail.
 - **Strong passwords**: in a sign-up form the key button offers a generated password (upper and lower case, digits, symbols). BrowserCraft fills it into both password fields, saves it for the site and puts it into the browser's own password store at the next start. Settings → Passwords has a generator too (`Ctrl+Shift+G` copies one).
-- **Sync and share with Dropbox** (Settings → Passwords, off by default): one file in `Dropbox\Apps\BrowserCraft`, encrypted with your passphrase. Every PC with the same passphrase - and anyone you share that Dropbox folder with - gets the same passwords, addresses and cards; changes are merged per entry and deletions are passed on. Any other synced folder (OneDrive, a USB stick) can be chosen instead.
+- **Sync and share with Dropbox or Google Drive** (Settings → Passwords, off by default): one file, `suppa-vault.json`, in `Dropbox\Apps\BrowserCraft` or in `My Drive\BrowserCraft` on Google Drive (BrowserCraft finds the folder of the Dropbox or Google Drive for desktop app itself), encrypted with your passphrase. Every PC with the same passphrase, your phone with AndroidCraft (pick that file once there), and anyone you share the folder with get the same passwords, addresses and cards; changes are merged per entry and deletions are passed on. Any other synced folder (OneDrive, a USB stick) can be chosen instead.
 
 ### Media
 - **Player button** next to the download button (≡ → Look and toolbar → Show player button) while a tab plays: album cover (Spotify, Tidal, SoundCloud, YouTube Music...) or a small live preview of the video (YouTube and most video sites), play / pause, previous / next, mute, and a **volume slider for that tab only** - Windows' volume stays as it is. Click the title to go to the tab. `Ctrl+Shift+M` opens it.
@@ -292,7 +292,7 @@ It installs for your user only (no root): the program in `~/.local/share/browser
 
 **Build it yourself:** `sh linux/build.sh` installs what is missing (Rust, the WebKitGTK development files), then builds `dist/linux/` with `browsercraft`, `scripts/` and `install.sh`.
 
-Not in the Linux version (yet): Chrome extensions (WebKitGTK has no extension support), Dropbox sync, backup and bookmark import, the setup program (`install.sh` installs it; after that BrowserCraft updates itself), freezing background tabs (they are unloaded after the set time instead) and the interface tint. It has history, downloads with progress and a stop button, the player with a volume for each tab, Save video / MP3, PDF files in the tab, Flash, Translate, **passwords, addresses and cards** (saved when you sign in, filled with the key button; encrypted, with the key in your desktop keyring - GNOME Keyring / KWallet - or in a file only you can read), the HTTPS warning, desktop notifications, all five languages, font and text size, and updates from GitHub. On Wayland desktops BrowserCraft runs through XWayland so its menus can be placed exactly.
+Not in the Linux version (yet): Chrome extensions (WebKitGTK has no extension support), Dropbox / Google Drive sync, backup and bookmark import, the setup program (`install.sh` installs it; after that BrowserCraft updates itself), freezing background tabs (they are unloaded after the set time instead) and the interface tint. It has history, downloads with progress and a stop button, the player with a volume for each tab, Save video / MP3, PDF files in the tab, Flash, Translate, **passwords, addresses and cards** (saved when you sign in, filled with the key button; encrypted, with the key in your desktop keyring - GNOME Keyring / KWallet - or in a file only you can read), the HTTPS warning, desktop notifications, all five languages, font and text size, and updates from GitHub. On Wayland desktops BrowserCraft runs through XWayland so its menus can be placed exactly.
 
 ---
 
@@ -347,7 +347,7 @@ When a file changes, the **≡** button becomes **Update ≡** - click Update an
 | `src/updater.rs` | Updates from GitHub releases, What's new |
 | `src/sqlite.rs` | Windows' own SQLite, for the engine's password and history files |
 | `src/sleeper.rs` | Sleeping and unloading background tabs (except tabs kept awake) |
-| `src/vault.rs` / `src/sync.rs` | Addresses, cards, PayPal, generated passwords and filling forms (`scripts/forms.js`) / Dropbox sync and sharing |
+| `src/vault.rs` / `src/sync.rs` | Addresses, cards, PayPal, generated passwords and filling forms (`scripts/forms.js`) / Dropbox / Google Drive sync and sharing (shared with AndroidCraft) |
 | `src/i18n.rs` | Interface language for menus and dialogs (`scripts/i18n.js` translates the pages; both use `scripts/lang.json`) |
 | `src/media.rs` / `src/savemedia.rs` | Player button and popup, per-tab volume (`scripts/media.js`) / Save video and Save as MP3 |
 | `src/translate.rs` / `src/translate_core.rs` | Translate a selection / translate a page in place (shared with Linux: collects the text, asks Google, puts the words back) |

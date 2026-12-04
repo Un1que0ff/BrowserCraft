@@ -656,6 +656,8 @@ pub fn on_settings_message(wv: &ICoreWebView2, v: &serde_json::Value) {
         }
         "sync_now" => util::post(app::hwnd(), crate::app::WM_APP_COMMAND, crate::app::CMD_SYNC_NOW as usize, 0),
         "sync_folder" => util::post(app::hwnd(), crate::app::WM_APP_COMMAND, crate::app::CMD_SYNC_FOLDER as usize, 0),
+        // Where the file is kept: Dropbox or Google Drive (found on this PC).
+        "sync_place" => crate::sync::set_place(&st("value")),
         _ => {}
     }
 }
