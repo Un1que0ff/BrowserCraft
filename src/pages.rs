@@ -88,7 +88,7 @@ pub fn broadcast(host: &str, v: &serde_json::Value) {
 
 
 /// A point in the active tab's page (CSS px) -> the screen.
-fn page_to_screen(x: f64, y: f64) -> windows::Win32::Foundation::POINT {
+pub fn page_to_screen(x: f64, y: f64) -> windows::Win32::Foundation::POINT {
     use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller3;
     let r = app::with(|s| (crate::ui::content_rect(s), s.hwnd, s.active_tab().and_then(|t| t.controller.clone())));
     let Some((rc, hwnd, ctrl)) = r else { return Default::default() };
