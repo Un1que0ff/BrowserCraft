@@ -700,11 +700,8 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
                             let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("").to_string();
                             let name = v.get("name").and_then(|x| x.as_str()).unwrap_or("").to_string();
                             let css = |k: &str| v.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0);
-                            let dpi = app::with(|s| s.dpi).unwrap_or(96) as f64 / 96.0;
-                            let anchor = page_to_screen(windows::Win32::Foundation::POINT {
-                                x: (css("x") * dpi) as i32,
-                                y: (css("y") * dpi) as i32,
-                            });
+                            // CSS px -> screen, with display scaling and the page's zoom.
+                            let anchor = crate::pages::page_to_screen(css("x"), css("y"));
                             extensions::ask_install(id, name, anchor);
                         }
                     }
@@ -785,7 +782,7 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
                     let _ = args.Location(&mut pt);
                     let deferral = args.GetDeferral()?;
                     args.SetHandled(true)?;
-                    let anchor = page_to_screen(pt);
+                    let anchor = menu_anchor(pt);
                     let wv_for_tools = sender.clone();
                     popup::show("page", items, anchor, false, move |pick| {
                         match pick {
@@ -961,6 +958,28 @@ fn context_items(coll: &ICoreWebView2ContextMenuItemCollection) -> Vec<popup::It
 }
 
 /// Point inside the page (WebView pixels) -> screen pixels.
+/// Where a page's right-click menu opens: at the mouse pointer when it is over
+/// the page (a right-click). The click position the page reports is not in
+/// screen pixels with Windows display scaling or a zoomed page, which put the
+/// menu far left of the pointer. From the keyboard (Menu key, pointer elsewhere):
+/// the page's position.
+fn menu_anchor(pt: windows::Win32::Foundation::POINT) -> windows::Win32::Foundation::POINT {
+    let mut cur = windows::Win32::Foundation::POINT::default();
+    let over_page = unsafe { windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut cur).is_ok() }
+        && app::with(|s| {
+            let rc = ui::content_rect(s);
+            let mut tl = windows::Win32::Foundation::POINT { x: rc.left, y: rc.top };
+            let mut br = windows::Win32::Foundation::POINT { x: rc.right, y: rc.bottom };
+            unsafe {
+                let _ = windows::Win32::Graphics::Gdi::ClientToScreen(s.hwnd, &mut tl);
+                let _ = windows::Win32::Graphics::Gdi::ClientToScreen(s.hwnd, &mut br);
+            }
+            cur.x >= tl.x && cur.x < br.x && cur.y >= tl.y && cur.y < br.y
+        })
+        .unwrap_or(false);
+    if over_page { cur } else { page_to_screen(pt) }
+}
+
 fn page_to_screen(pt: windows::Win32::Foundation::POINT) -> windows::Win32::Foundation::POINT {
     let r = app::with(|s| (ui::content_rect(s), s.hwnd));
     let Some((rc, hwnd)) = r else { return pt };
