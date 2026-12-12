@@ -262,6 +262,32 @@ async function test(name, fn) {
     assert.deepEqual(p.errors, []);
   });
 
+  await test('i18n.js: English is left alone; another language translates new text too', async () => {
+    const p = await page();
+    await p.route('https://lang.test/**', (r) => {
+      const u = r.request().url();
+      if (u.endsWith('/lang.json')) return r.fulfill({ contentType: 'application/json', body: read('lang.json').replace(/^\uFEFF/, '') });
+      if (u.endsWith('/i18n.js')) return r.fulfill({ contentType: 'text/javascript', body: read('i18n.js') });
+      return r.fulfill({ contentType: 'text/html', body: '<button id="a">Save</button><script src="i18n.js"></script>' });
+    });
+    await p.goto('https://lang.test/');
+    await p.evaluate(() => SuppaI18n.set('en'));
+    await p.evaluate(() => { const b = document.createElement('button'); b.id = 'b'; b.textContent = 'Close'; document.body.appendChild(b); });
+    await p.waitForTimeout(50);
+    assert.equal(await p.textContent('#b'), 'Close');
+    await p.evaluate(() => SuppaI18n.set('ru'));
+    assert.equal(await p.textContent('#a'), 'Сохранить');
+    assert.equal(await p.textContent('#b'), 'Закрыть');
+    // Text added after the switch is translated as it appears.
+    await p.evaluate(() => { const b = document.createElement('button'); b.id = 'c'; b.textContent = 'Settings'; document.body.appendChild(b); });
+    await p.waitForTimeout(50);
+    assert.equal(await p.textContent('#c'), 'Настройки');
+    // Back to English: as written again.
+    await p.evaluate(() => SuppaI18n.set('en'));
+    assert.equal(await p.textContent('#a'), 'Save');
+    assert.deepEqual(p.errors, []);
+  });
+
   await test('Flash: Ruffle is requested only when Flash content appears', async () => {
     const p = await page();
     const cdn = [];

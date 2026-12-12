@@ -137,13 +137,14 @@ dependencies = [
 
 [[package]]
 name = "browsercraft-linux"
-version = "0.17.7"
+version = "0.17.8"
 dependencies = [
  "adblock",
  "aes-gcm",
  "gtk",
  "javascriptcore-rs",
  "regex",
+ "serde",
  "serde_json",
  "soup3",
  "webkit2gtk",

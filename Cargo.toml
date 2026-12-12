@@ -1,6 +1,6 @@
 [package]
 name = "browsercraft"
-version = "0.17.7"
+version = "0.17.8"
 edition = "2024"
 build = "build.rs"
 
@@ -10,11 +10,14 @@ path = "src/main.rs"
 
 [dependencies]
 regex = "1"
-# Brave's ad-block engine (EasyList / uBlock syntax, cosmetic filters, scriptlets)
-adblock = "0.13.6"
+# Brave's ad-block engine (EasyList / uBlock syntax, cosmetic filters, scriptlets).
+# Without its "single-thread" feature, so the engine can be loaded on a
+# background thread (the UI thread only receives it).
+adblock = { version = "0.13.6", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
 # WebView2 (Edge Chromium already installed in Windows) COM bindings
 webview2-com = "0.39.1"
 serde_json = "1"
+serde = { version = "1", features = ["derive"] }
 base64 = "0.23"
 # WinRT async results (Windows Hello check)
 windows-future = "0.3"
@@ -53,9 +56,9 @@ features = [
     "Win32_UI_WindowsAndMessaging",
 ]
 
-# Small + fast release build
+# Fast release build (opt-level 3: the ad blocker matches ~30% faster than with "s")
 [profile.release]
-opt-level = "s"
+opt-level = 3
 lto = "fat"
 codegen-units = 1
 panic = "abort"

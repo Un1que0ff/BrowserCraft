@@ -11,7 +11,8 @@
 // for parameter names in the query and the #fragment, "rawRules" are cut out
 // of the whole address, and "redirections" give the real target in their
 // first group.
-use std::cell::RefCell;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
 
 use regex::{Regex, RegexBuilder};
 
@@ -27,11 +28,12 @@ struct Provider {
     redirections: Vec<Regex>,
 }
 
-thread_local! {
-    static RULES: RefCell<Option<Vec<Provider>>> = const { RefCell::new(None) };
-}
-/// A newly downloaded rules file, taken up by the UI thread at the next page.
-static FRESH: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+/// The rules in use. They are read and compiled on a background thread (that
+/// took ~90 ms on the UI thread at every start); pages use them from there.
+static RULES: Mutex<Option<Arc<Vec<Provider>>>> = Mutex::new(None);
+static LOADED: Condvar = Condvar::new();
+/// The rules file is being read (a page opening right at start waits for it).
+static LOADING: AtomicBool = AtomicBool::new(false);
 
 /// Google search options (Web only, no filtering...) and
 /// the search itself: never taken out.
@@ -40,6 +42,20 @@ const KEEP: [&str; 13] = ["q", "udm", "tbm", "tbs", "filter", "pws", "nfpr", "st
 fn re(p: &str) -> Option<Regex> {
     // Patterns written for JavaScript that Rust's regex cannot read are skipped.
     RegexBuilder::new(p).case_insensitive(true).size_limit(1 << 20).build().ok()
+}
+
+/// Many patterns as one regex (one compile, one match instead of dozens);
+/// when that can't be compiled, each pattern that can on its own.
+fn any_of(patterns: &[String], whole: bool) -> Vec<Regex> {
+    if patterns.is_empty() {
+        return Vec::new();
+    }
+    let (open, close) = if whole { ("^(?:", ")$") } else { ("(?:", ")") };
+    let joined = patterns.iter().map(|p| format!("(?:{p})")).collect::<Vec<_>>().join("|");
+    if let Some(r) = RegexBuilder::new(&format!("{open}{joined}{close}")).case_insensitive(true).size_limit(4 << 20).build().ok() {
+        return vec![r];
+    }
+    patterns.iter().filter_map(|p| re(&format!("{open}{p}{close}"))).collect()
 }
 
 /// Reads the ClearURLs rules (the JSON of data.min.json).
@@ -59,8 +75,8 @@ fn parse(json: &str) -> Vec<Provider> {
         let names: Vec<String> = list(p, "rules").into_iter().chain(list(p, "referralMarketing")).collect();
         out.push(Provider {
             pattern,
-            exceptions: list(p, "exceptions").iter().filter_map(|e| re(e)).collect(),
-            params: names.iter().filter_map(|r| re(&format!("^(?:{r})$"))).collect(),
+            exceptions: any_of(&list(p, "exceptions"), false),
+            params: any_of(&names, true),
             raw: list(p, "rawRules").iter().filter_map(|r| re(r)).collect(),
             redirections: list(p, "redirections").iter().filter_map(|r| re(r)).collect(),
         });
@@ -162,10 +178,20 @@ fn clean_with(rules: &[Provider], url: &str) -> Option<String> {
 /// The address with its tracking parts taken out (None: nothing to take out,
 /// or the rules are not loaded yet).
 pub fn clean(url: &str) -> Option<String> {
-    if let Some(text) = FRESH.lock().unwrap_or_else(|e| e.into_inner()).take() {
-        load(text);
+    clean_with(&current()?, url)
+}
+
+fn current() -> Option<Arc<Vec<Provider>>> {
+    let rules = RULES.lock().unwrap_or_else(|e| e.into_inner());
+    if rules.is_some() || !LOADING.load(Ordering::SeqCst) {
+        return rules.clone();
     }
-    RULES.with(|r| r.borrow().as_ref().and_then(|rules| clean_with(rules, url)))
+    // The first page, right at start: wait a moment for the rules.
+    let waited = LOADED.wait_timeout_while(rules, std::time::Duration::from_millis(500), |r| r.is_none() && LOADING.load(Ordering::SeqCst));
+    match waited {
+        Ok((r, _)) => r.clone(),
+        Err(e) => e.into_inner().0.clone(),
+    }
 }
 
 /// For a page about to open: the clean address, if Clean links is on and
@@ -179,21 +205,32 @@ pub fn for_navigation(url: &str) -> Option<String> {
 
 /// The rules: read from the data folder; downloaded again in the background
 /// when older than 4 days (`get` downloads to a file).
+/// All of it runs on a background thread.
 pub fn start(dir: std::path::PathBuf, get: fn(&str, &std::path::Path) -> Result<(), String>) {
     let path = dir.join(FILE);
-    if let Ok(text) = std::fs::read_to_string(&path) {
-        load(text);
-    }
-    let fresh = std::fs::metadata(&path).ok().and_then(|m| m.modified().ok()).and_then(|t| t.elapsed().ok()).is_some_and(|age| age.as_secs() < REFRESH_SECS);
-    if fresh {
-        return;
-    }
+    let saved = path.exists();
+    LOADING.store(saved, Ordering::SeqCst);
     std::thread::spawn(move || {
+        if saved {
+            if let Ok(text) = std::fs::read_to_string(&path) {
+                set(parse(&text));
+            }
+            {
+                let _rules = RULES.lock().unwrap_or_else(|e| e.into_inner());
+                LOADING.store(false, Ordering::SeqCst);
+            }
+            LOADED.notify_all();
+        }
+        let fresh = std::fs::metadata(&path).ok().and_then(|m| m.modified().ok()).and_then(|t| t.elapsed().ok()).is_some_and(|age| age.as_secs() < REFRESH_SECS);
+        if fresh {
+            return;
+        }
         let tmp = path.with_extension("json.part");
         if get(RULES_URL, &tmp).is_ok() {
             if let Ok(text) = std::fs::read_to_string(&tmp) {
-                if !parse(&text).is_empty() && std::fs::rename(&tmp, &path).is_ok() {
-                    *FRESH.lock().unwrap_or_else(|e| e.into_inner()) = Some(text);
+                let rules = parse(&text);
+                if !rules.is_empty() && std::fs::rename(&tmp, &path).is_ok() {
+                    set(rules);
                     return;
                 }
             }
@@ -202,11 +239,10 @@ pub fn start(dir: std::path::PathBuf, get: fn(&str, &std::path::Path) -> Result<
     });
 }
 
-/// UI thread: the rules to use from now on.
-fn load(text: String) {
-    let rules = parse(&text);
+/// The rules to use from now on.
+fn set(rules: Vec<Provider>) {
     if !rules.is_empty() {
-        RULES.with(|r| *r.borrow_mut() = Some(rules));
+        *RULES.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(rules));
     }
 }
 
@@ -223,6 +259,7 @@ mod tests {
         "redirections":["^https?:\\/\\/(?:[a-z0-9-]+\\.)*?google(?:\\.[a-z]{2,}){1,}\\/url\\?.*?(?:url|q)=(https?[^&]+)"],"forceRedirection":true},
       "amazon":{"urlPattern":"^https?:\\/\\/(?:[a-z0-9-]+\\.)*?amazon(?:\\.[a-z]{2,}){1,}","completeProvider":false,"rules":["pf_rd_[a-z]*"],
         "referralMarketing":["tag"],"rawRules":["\\/ref=[^/?]*"],"exceptions":[],"redirections":[],"forceRedirection":false},
+      "mixed":{"urlPattern":"^https?:\\/\\/mixed\\.test","rules":["(?<=x)y","sid"],"exceptions":["(?<=x)y","\\/keep"]},
       "adtech":{"urlPattern":"^https?:\\/\\/(?:[a-z0-9-]+\\.)*?adtech(?:\\.[a-z]{2,}){1,}","completeProvider":true,"rules":[]},
       "broken":{"urlPattern":"(?<=x)y","rules":["a"]}
     }}"#;
@@ -230,7 +267,7 @@ mod tests {
     #[test]
     fn cleans_addresses() {
         let r = parse(RULES);
-        assert_eq!(r.len(), 3); // completeProvider and a JS-only pattern are skipped
+        assert_eq!(r.len(), 4); // completeProvider and a JS-only pattern are skipped
         let c = |u: &str| clean_with(&r, u);
         assert_eq!(c("https://shop.test/p?id=5&utm_source=x&utm_medium=y&fbclid=abc").as_deref(), Some("https://shop.test/p?id=5"));
         assert_eq!(c("https://shop.test/p?id=5"), None);
@@ -248,5 +285,8 @@ mod tests {
         assert_eq!(c("https://a.test/doc?utm_source=x#install").as_deref(), Some("https://a.test/doc#install"));
         assert_eq!(c("https://a.test/#a=1&utm_source=x").as_deref(), Some("https://a.test/#a=1"));
         assert_eq!(c("ftp://a.test/?utm_source=x"), None);
+        // A pattern Rust can't read doesn't take the provider's other ones with it.
+        assert_eq!(c("https://mixed.test/a?sid=1&x=2").as_deref(), Some("https://mixed.test/a?x=2"));
+        assert_eq!(c("https://mixed.test/keep?sid=1"), None);
     }
 }

@@ -90,8 +90,10 @@ Por qué se mantiene ligero:
 
 - **Pestañas dormidas**: las pestañas que no has mirado en 5 minutos se congelan (0 % de CPU); a los 30 minutos se descargan y liberan su memoria. Al hacer clic en la pestaña se vuelve a cargar. Las pestañas que reproducen sonido y las que mantienes activas nunca se suspenden. (Los tiempos se cambian en Ajustes.)
 - **Restauración diferida**: las pestañas de tu última sesión solo se cargan cuando haces clic en ellas.
+- **Inicio rápido**: al arrancar, el hilo de la interfaz solo hace lo que necesita la primera página: las reglas de «Enlaces limpios» y el motor de filtros del bloqueador de anuncios se cargan en hilos en segundo plano, el motor se inicia primero y la ventana del menú se crea después de la primera página. BrowserCraft 0.17.8 arranca alrededor de un 25 % más rápido que 0.17.7 (medido en Linux con el bloqueador activado: barra lista a los 264 ms en lugar de 349 ms, primera página cargada a los 279 ms en lugar de 394 ms).
+- **Bloqueador de anuncios rápido**: cada solicitud se comprueba en unos 2,5 µs (el motor adblock-rust de Brave, compilado con optimización completa, ~30 % más rápido que antes de 0.17.8); en Linux, WebKit aplica las reglas de red por sí mismo.
 - **Procesos compartidos**: las pestañas del mismo sitio comparten un proceso de renderizado; la barra y los menús comparten otro.
-- **Nada en segundo plano**: los cambios de archivos se detectan con notificaciones de Windows en lugar de sondeos; una ventana minimizada no dibuja nada.
+- **Nada en segundo plano**: los cambios de archivos se detectan con notificaciones del sistema (Windows; inotify en Linux) en lugar de sondeos; una ventana minimizada no dibuja nada.
 - **Dibujo rápido**: las páginas se dibujan con 4 hilos de rasterizado y en la tarjeta gráfica; las descargas grandes usan varias conexiones.
 
 La mayor parte de la memoria es del propio motor Chromium (renderizado de páginas, proceso de GPU, red). BrowserCraft añade unos 13 MB.

@@ -251,9 +251,18 @@ fn create() {
     });
 }
 
-/// Creates the menu window early so the first menu opens instantly.
+/// Creates the menu window early so the first menu opens instantly: once the
+/// first page has loaded (`page_loaded`), or after 3 seconds. Not at start:
+/// its engine process would compete with the bar's and the first page's.
 pub fn preload() {
-    create();
+    gtk::glib::timeout_add_local_once(std::time::Duration::from_secs(3), create);
+}
+
+/// A page finished loading.
+pub fn page_loaded() {
+    if POPUP.with(|c| c.borrow().is_none()) {
+        gtk::glib::idle_add_local_once(create);
+    }
 }
 
 /// Sends a message to the popup page (e.g. a new video frame for the player).

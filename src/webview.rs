@@ -84,13 +84,14 @@ fn on_environment(env: ICoreWebView2Environment) {
         s.hwnd
     })
     .unwrap_or_default();
-    // Top bar (scripts\ui.html) first, then the menu popup, then the page.
+    // Top bar (scripts\ui.html) first, then the page, then the menu popup
+    // (it isn't needed before the page; a menu asked for earlier waits for it).
     ui::create(&env, hwnd);
-    crate::popup::create(&env);
     // Load the active tab (others stay lazy).
     if let Some(a) = app::with(|s| s.active) {
         tabs::activate(a);
     }
+    crate::popup::create(&env);
 }
 
 pub fn set_memory_low(c: &ICoreWebView2Controller, low: bool) {
@@ -991,75 +992,37 @@ fn page_to_screen(pt: windows::Win32::Foundation::POINT) -> windows::Win32::Foun
 }
 
 fn on_resource_requested(id: u32, args: &ICoreWebView2WebResourceRequestedEventArgs) {
+    // Every request of every page comes here (and waits for it): kept short.
     unsafe {
         let Ok(req) = args.Request() else { return };
         let uri = get_str(|p| req.Uri(p));
+        let host = util::host_of(&uri);
+        // BrowserCraft's own pages: Settings, History, Downloads, new tab.
+        if host == tabs::SETTINGS_HOST || host == newtab::HOST || crate::pages::file_for(&host).is_some() {
+            serve_own_page(args, &uri, &host);
+            return;
+        }
         let mut ctx = COREWEBVIEW2_WEB_RESOURCE_CONTEXT::default();
         let _ = args.ResourceContext(&mut ctx);
-        let r = app::with(|s| {
+        // Checked right where the tab's state is (no copies per request).
+        let verdict = app::with(|s| {
             let t = s.tab(id)?;
-            let enabled = adblock_active_for(s, &t.doc_url);
-            Some((t.doc_url.clone(), s.env.clone()?, enabled, s.settings.search_base()))
+            if !adblock_active_for(s, &t.doc_url) {
+                return None;
+            }
+            // Never block the page the user navigated to.
+            if ctx == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT && uri == t.doc_url {
+                return None;
+            }
+            Some(adblock::check(&uri, &t.doc_url, ctx))
         })
         .flatten();
-        let Some((doc_url, env, enabled, search)) = r else { return };
-        // Settings page (scripts\settings.html and files next to it).
-        if util::host_of(&uri) == tabs::SETTINGS_HOST {
-            let path = uri.split_once("://").and_then(|(_, r)| r.split_once('/')).map(|(_, p)| p).unwrap_or("");
-            let path = path.split(['?', '#']).next().unwrap_or("");
-            let file = if path.is_empty() { "settings.html" } else { path };
-            let (status, mime, body) = match crate::scripts::serve(&format!("https://x/{file}")) {
-                Some((m, b)) => (200, m, b),
-                None => (404, "text/plain", b"not found".to_vec()),
-            };
-            let stream = SHCreateMemStream(Some(&body));
-            if let Ok(resp) = env.CreateWebResourceResponse(
-                stream.as_ref(),
-                status,
-                w!("OK"),
-                &HSTRING::from(format!("Content-Type: {mime}\r\nCache-Control: no-store")),
-            ) {
-                let _ = args.SetResponse(&resp);
-            }
+        let Some(verdict) = verdict else { return };
+        if matches!(verdict, adblock::Verdict::Allow) {
             return;
         }
-        // History and Downloads pages (scripts\history.html, downloads.html).
-        if let Some(file) = crate::pages::file_for(&util::host_of(&uri)) {
-            let path = uri.split_once("://").and_then(|(_, r)| r.split_once('/')).map(|(_, p)| p).unwrap_or("");
-            let path = path.split(['?', '#']).next().unwrap_or("");
-            let file = if path.is_empty() { file } else { path };
-            let (status, mime, body) = match crate::scripts::serve(&format!("https://x/{file}")) {
-                Some((m, b)) => (200, m, b),
-                None => (404, "text/plain", b"not found".to_vec()),
-            };
-            let stream = SHCreateMemStream(Some(&body));
-            if let Ok(resp) = env.CreateWebResourceResponse(
-                stream.as_ref(),
-                status,
-                w!("OK"),
-                &HSTRING::from(format!("Content-Type: {mime}\r\nCache-Control: no-store")),
-            ) {
-                let _ = args.SetResponse(&resp);
-            }
-            return;
-        }
-        // Built-in new-tab page, served from memory.
-        if util::host_of(&uri) == newtab::HOST {
-            let body = newtab::html(search).into_bytes();
-            let stream = SHCreateMemStream(Some(&body));
-            if let Ok(resp) = env.CreateWebResourceResponse(stream.as_ref(), 200, w!("OK"), w!("Content-Type: text/html; charset=utf-8")) {
-                let _ = args.SetResponse(&resp);
-            }
-            return;
-        }
-        if !enabled {
-            return;
-        }
-        // Never block the page the user navigated to.
-        if ctx == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT && uri == doc_url {
-            return;
-        }
-        let response = match adblock::check(&uri, &doc_url, ctx) {
+        let Some(Some(env)) = app::with(|s| s.env.clone()) else { return };
+        let response = match verdict {
             adblock::Verdict::Allow => return,
             adblock::Verdict::Block => env.CreateWebResourceResponse(None, 403, w!("Blocked"), w!("")),
             adblock::Verdict::Redirect(mime, body) => {
@@ -1080,6 +1043,31 @@ fn on_resource_requested(id: u32, args: &ICoreWebView2WebResourceRequestedEventA
                     t.blocked += 1;
                 }
             });
+        }
+    }
+}
+
+/// Settings (scripts\settings.html and the files next to it), History and
+/// Downloads (history.html, downloads.html) and the new-tab page.
+fn serve_own_page(args: &ICoreWebView2WebResourceRequestedEventArgs, uri: &str, host: &str) {
+    let Some(Some((env, search))) = app::with(|s| s.env.clone().map(|e| (e, s.settings.search_base()))) else { return };
+    let (status, mime, body, cache) = if host == newtab::HOST {
+        (200, "text/html; charset=utf-8", newtab::html(search).into_bytes(), false)
+    } else {
+        let path = uri.split_once("://").and_then(|(_, r)| r.split_once('/')).map(|(_, p)| p).unwrap_or("");
+        let path = path.split(['?', '#']).next().unwrap_or("");
+        let index = crate::pages::file_for(host).unwrap_or("settings.html");
+        let file = if path.is_empty() { index } else { path };
+        match crate::scripts::serve(&format!("https://x/{file}")) {
+            Some((m, b)) => (200, m, b, true),
+            None => (404, "text/plain", b"not found".to_vec(), true),
+        }
+    };
+    let headers = if cache { format!("Content-Type: {mime}\r\nCache-Control: no-store") } else { format!("Content-Type: {mime}") };
+    unsafe {
+        let stream = SHCreateMemStream(Some(&body));
+        if let Ok(resp) = env.CreateWebResourceResponse(stream.as_ref(), status, w!("OK"), &HSTRING::from(headers)) {
+            let _ = args.SetResponse(&resp);
         }
     }
 }

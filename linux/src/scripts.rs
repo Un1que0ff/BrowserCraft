@@ -196,6 +196,29 @@ fn walk(p: &Path, out: &mut Vec<(String, u64, u64)>, depth: u32) {
     }
 }
 
+/// The folders whose files make up `signature()`: watched for changes
+/// (window.rs) instead of looked at every few seconds.
+pub fn watched_dirs() -> Vec<PathBuf> {
+    fn dirs(p: &Path, out: &mut Vec<PathBuf>, depth: u32) {
+        out.push(p.to_path_buf());
+        let Ok(rd) = std::fs::read_dir(p) else { return };
+        for e in rd.flatten() {
+            if depth < 4 && e.file_type().is_ok_and(|t| t.is_dir()) {
+                dirs(&e.path(), out, depth + 1);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    dirs(dir(), &mut out, 0);
+    if let Some(d) = source_dir() {
+        dirs(&d.join("src"), &mut out, 0);
+        out.push(d.to_path_buf()); // Cargo.toml
+        out.push(d.join("..").join("src")); // settings.rs
+    }
+    out.push(exe_dir());
+    out
+}
+
 fn mtime_ms(m: &std::fs::Metadata) -> u64 {
     m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64).unwrap_or(0)
 }

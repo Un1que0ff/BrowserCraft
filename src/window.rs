@@ -250,18 +250,21 @@ pub fn run() {
             let _ = ShowWindow(hwnd, if maximized { SW_SHOWMAXIMIZED } else { SW_SHOWDEFAULT });
         }
         ui::layout();
+        // The engine (WebView2) first: it starts in its own processes while the
+        // rest below gets ready (its answer comes through the message loop).
+        webview::create_environment(hwnd);
         SetTimer(Some(hwnd), TIMER_SLEEP, 30_000, None);
         // Files are watched by change notifications; TIMER_WATCH only runs once,
         // 400 ms after a change (several changes in a row = one check).
         scripts::start_watcher(hwnd);
 
         adblock::start(hwnd, false);
-        // Clean links: the ClearURLs rules (downloaded every 4 days).
+        // Clean links: the ClearURLs rules (downloaded every 4 days), read on a
+        // background thread.
         crate::cleanurl::start(util::sub_dir("filters"), |url, dest| {
             let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
             util::download(url, dest)
         });
-        webview::create_environment(hwnd);
         // The extra windows of last time (on their monitors), or forgotten if
         // tabs are not restored.
         if !secondary {

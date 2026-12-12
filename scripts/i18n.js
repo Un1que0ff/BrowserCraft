@@ -76,10 +76,14 @@
       }
     } finally { busy = false; }
   });
+  // Only watched once another language than English was chosen: in English
+  // (as written) nothing has to be translated, so changes cost nothing extra.
+  let watching = false;
   function start() {
+    if (watching) return;
+    watching = true;
     obs.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   }
-  if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
 
   window.SuppaI18n = {
     set(l) {
@@ -87,7 +91,10 @@
       if (l === lang && (l === 'en' || dict)) return Promise.resolve();
       return load().then(() => {
         lang = dict && (dict[l] || l === 'en') ? l : 'en';
-        if (lang !== 'en') document.documentElement.__wasTranslated = true;
+        if (lang !== 'en') {
+          document.documentElement.__wasTranslated = true;
+          start();
+        }
         document.documentElement.lang = lang;
         if (document.body) all(); else document.addEventListener('DOMContentLoaded', all, { once: true });
       });

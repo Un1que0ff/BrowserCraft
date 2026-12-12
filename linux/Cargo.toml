@@ -1,6 +1,6 @@
 ﻿[package]
 name = "browsercraft-linux"
-version = "0.17.7"
+version = "0.17.8"
 edition = "2024"
 description = "BrowserCraft for Linux (GTK + WebKitGTK)"
 
@@ -11,9 +11,11 @@ path = "src/main.rs"
 [dependencies]
 regex = "1"
 # Brave's ad-block engine (same as the Windows version) + conversion of the
-# network rules to WebKit content-blocker rules.
-adblock = { version = "0.13.6", features = ["content-blocking"] }
+# network rules to WebKit content-blocker rules. Without its "single-thread"
+# feature, so the engine can be loaded on a background thread.
+adblock = { version = "0.13.6", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling", "content-blocking"] }
 serde_json = "1"
+serde = { version = "1", features = ["derive"] }
 gtk = "0.18"
 webkit2gtk = { version = "2.0", features = ["v2_40"] }
 javascriptcore-rs = "1.1"
@@ -22,8 +24,9 @@ soup3 = "0.5"
 # The password vault (vault.dat): AES-256-GCM, from RustCrypto
 aes-gcm = "0.10"
 
+# opt-level 3: the ad blocker and Clean links run ~30% faster than with "s".
 [profile.release]
-opt-level = "s"
+opt-level = 3
 lto = "fat"
 codegen-units = 1
 panic = "abort"
