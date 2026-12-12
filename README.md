@@ -90,8 +90,10 @@ How it stays light:
 
 - **Sleeping tabs** - tabs you haven't looked at for 5 minutes are frozen (0 % CPU); after 30 minutes they are unloaded and free their memory. Clicking the tab loads it again. Tabs playing audio and tabs kept awake are never put to sleep. (Times can be changed in Settings.)
 - **Lazy restore** - tabs from your last session only load when you click them.
+- **Quick start** - at start the UI thread only does what the first page needs: the Clean links rules and the ad blocker's filter engine are loaded on background threads, the engine is started first and the menu window is made after the first page. BrowserCraft 0.17.8 starts about 25% faster than 0.17.7 (measured on Linux with the ad blocker on: toolbar ready after 264 ms instead of 349 ms, first page loaded after 279 ms instead of 394 ms).
+- **Fast ad blocker** - a request is checked in about 2.5 µs (Brave's adblock-rust engine, built with full optimisation, ~30% quicker than before 0.17.8); on Linux, WebKit applies the network rules itself.
 - **Shared processes** - tabs of the same site share one renderer process; the toolbar and the menus share another.
-- **Nothing runs in the background** - file changes are noticed through Windows change notifications instead of polling; a minimized window renders nothing.
+- **Nothing runs in the background** - file changes are noticed through the system's change notifications (Windows; inotify on Linux) instead of polling; a minimized window renders nothing.
 - **Fast drawing** - pages are drawn by 4 raster threads and on the graphics card; big downloads use several connections.
 
 Most of the memory is the Chromium engine itself (page renderer, GPU process, network). BrowserCraft adds about 13 MB on top.

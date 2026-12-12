@@ -54,11 +54,22 @@
     }
   }
 
-  // Flash content added later (players built by the page's script).
+  // Flash content added later (players built by the page's script). Only what
+  // was added is looked at (busy pages change all the time; most of it is not
+  // Flash), then the page is checked 0.3 s later.
   let timer = 0;
-  const observer = new MutationObserver(() => {
-    clearTimeout(timer);
-    timer = setTimeout(check, 300);
+  const flashy = (n) => n.nodeType === 1 && (n.nodeName === 'EMBED' || n.nodeName === 'OBJECT' || n.nodeName === 'PARAM'
+    || (n.firstElementChild !== null && n.querySelector('embed, object') !== null));
+  const observer = new MutationObserver((list) => {
+    for (const m of list) {
+      for (const n of m.addedNodes) {
+        if (flashy(n)) {
+          clearTimeout(timer);
+          timer = setTimeout(check, 300);
+          return;
+        }
+      }
+    }
   });
   const start = () => {
     check();

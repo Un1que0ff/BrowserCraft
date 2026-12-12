@@ -26,10 +26,42 @@ const RESOURCES: (&str, &str) = (
 );
 const REFRESH_SECS: u64 = 4 * 24 * 3600;
 
-static PENDING: Mutex<Option<(Vec<u8>, Vec<Resource>)>> = Mutex::new(None);
+/// The engine loaded by the background thread, taken by the UI thread.
+static PENDING: Mutex<Option<Engine>> = Mutex::new(None);
 
 thread_local! {
     static ENGINE: RefCell<Option<Engine>> = const { RefCell::new(None) };
+    /// The latest pages' cosmetic exceptions (see `remember`).
+    static COSMETIC: RefCell<Vec<Cosmetic>> = const { RefCell::new(Vec::new()) };
+}
+
+/// What a page's address gave for the generic rules (`url_cosmetic_resources`),
+/// kept from the start of the page for its class / id list a moment later.
+struct Cosmetic {
+    url: String,
+    generichide: bool,
+    exceptions: HashSet<String>,
+}
+
+fn remember(url: &str, generichide: bool, exceptions: &HashSet<String>) {
+    COSMETIC.with(|c| {
+        let mut c = c.borrow_mut();
+        c.retain(|x| x.url != url);
+        if c.len() >= 8 {
+            c.remove(0);
+        }
+        c.push(Cosmetic { url: url.to_string(), generichide, exceptions: exceptions.clone() });
+    });
+}
+
+/// The page's class names and ids, sent by COLLECTOR_SCRIPT.
+#[derive(serde::Deserialize)]
+struct Collected {
+    t: String,
+    #[serde(default)]
+    c: Vec<String>,
+    #[serde(default)]
+    i: Vec<String>,
 }
 
 /// Loads (or downloads + compiles) the filter engine on a background thread.
@@ -122,15 +154,30 @@ pub fn start(hwnd: HWND, force_update: bool) {
             }
         }
 
-        let Ok(bytes) = std::fs::read(&dat) else { return };
-        let resources: Vec<Resource> = std::fs::read(dir.join(RESOURCES.0))
-            .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default();
-        *PENDING.lock().unwrap() = Some((bytes, resources));
+        // Loaded here, not on the UI thread (it only takes the finished engine).
+        let t0 = std::time::Instant::now();
+        let engine = load_engine(&dat, &dir.join(RESOURCES.0));
+        if engine.is_some() {
+            util::log(&format!("adblock: engine loaded in {} ms (background)", t0.elapsed().as_millis()));
+        }
+        *PENDING.lock().unwrap_or_else(|e| e.into_inner()) = engine;
         drop(_busy); // before "ready": a build asked for from now on starts at once
         util::post(HWND(hwnd_raw as *mut _), WM_APP_ADBLOCK_READY, 0, 0);
     });
+}
+
+/// The engine from its cache (engine.dat) with the scriptlet resources.
+fn load_engine(dat: &std::path::Path, resources: &std::path::Path) -> Option<Engine> {
+    let bytes = std::fs::read(dat).ok()?;
+    let mut engine = Engine::default();
+    if engine.deserialize(&bytes).is_err() {
+        // Corrupt/old cache: delete so the next start rebuilds it.
+        let _ = std::fs::remove_file(dat);
+        return None;
+    }
+    let resources: Vec<Resource> = std::fs::read(resources).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    engine.use_resources(resources);
+    Some(engine)
 }
 
 /// Called on the UI thread when the background loader is finished.
@@ -139,21 +186,10 @@ pub fn on_ready() {
     if AGAIN.swap(false, std::sync::atomic::Ordering::SeqCst) {
         start(crate::app::hwnd(), false);
     }
-    let Some((bytes, resources)) = PENDING.lock().unwrap().take() else { return };
-    let t0 = std::time::Instant::now();
-    let mut engine = Engine::default();
-    if engine.deserialize(&bytes).is_err() {
-        // Corrupt/old cache: delete so the next start rebuilds it.
-        let _ = std::fs::remove_file(util::sub_dir("filters").join("engine.dat"));
-        return;
-    }
-    engine.use_resources(resources);
+    let Some(engine) = PENDING.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
     ENGINE.with(|e| *e.borrow_mut() = Some(engine));
-    util::log(&format!(
-        "startup: ad blocker ready at {} ms (loading it took {} ms on the UI thread)",
-        crate::util::since_start_ms(),
-        t0.elapsed().as_millis()
-    ));
+    COSMETIC.with(|c| c.borrow_mut().clear());
+    util::log(&format!("startup: ad blocker ready at {} ms", crate::util::since_start_ms()));
 }
 
 pub fn is_ready() -> bool {
@@ -242,6 +278,7 @@ pub fn document_script(url: &str) -> String {
         let e = e.borrow();
         let Some(engine) = e.as_ref() else { return String::new() };
         let res = engine.url_cosmetic_resources(url);
+        remember(url, res.generichide, &res.exceptions);
         let css = css_rules(res.hide_selectors.iter());
         let host = util::host_of(url);
         // YouTube / Spotify: BrowserCraft's own scripts as well (scripts\youtube.js, spotify.js).
@@ -307,27 +344,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 /// Returns JS that injects generic hide rules for the given page, or empty.
 pub fn generic_hide_script(url: &str, message_json: &str) -> String {
-    let Ok(v) = serde_json::from_str::<serde_json::Value>(message_json) else { return String::new() };
-    if v.get("t").and_then(|t| t.as_str()) != Some("suppa-cos") {
+    let Ok(mut v) = serde_json::from_str::<Collected>(message_json) else { return String::new() };
+    if v.t != "suppa-cos" {
         return String::new();
     }
-    let list = |key: &str| -> Vec<String> {
-        v.get(key)
-            .and_then(|a| a.as_array())
-            .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).take(5000).collect())
-            .unwrap_or_default()
-    };
-    let classes = list("c");
-    let ids = list("i");
+    v.c.truncate(5000);
+    v.i.truncate(5000);
     ENGINE.with(|e| {
         let e = e.borrow();
         let Some(engine) = e.as_ref() else { return String::new() };
-        let res = engine.url_cosmetic_resources(url);
-        if res.generichide {
+        // Usually known from the start of the page (document_script).
+        let known = COSMETIC.with(|c| c.borrow().iter().find(|x| x.url == url).map(|x| (x.generichide, x.exceptions.clone())));
+        let (generichide, exceptions) = known.unwrap_or_else(|| {
+            let res = engine.url_cosmetic_resources(url);
+            (res.generichide, res.exceptions)
+        });
+        if generichide {
             return String::new();
         }
-        let exceptions: HashSet<String> = res.exceptions;
-        let sels = engine.hidden_class_id_selectors(&classes, &ids, &exceptions);
+        let sels = engine.hidden_class_id_selectors(&v.c, &v.i, &exceptions);
         if sels.is_empty() {
             return String::new();
         }

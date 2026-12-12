@@ -90,8 +90,10 @@ Warum er leicht bleibt:
 
 - **Schlafende Tabs** – Tabs, die du 5 Minuten nicht angesehen hast, werden eingefroren (0 % CPU); nach 30 Minuten werden sie entladen und geben ihren Speicher frei. Ein Klick auf den Tab lädt ihn wieder. Tabs mit Ton und wach gehaltene Tabs schlafen nie. (Die Zeiten lassen sich in den Einstellungen ändern.)
 - **Verzögertes Wiederherstellen** – Tabs der letzten Sitzung laden erst, wenn du sie anklickst.
+- **Schneller Start** – beim Start erledigt der Oberflächen-Thread nur, was die erste Seite braucht: die Regeln von „Saubere Links“ und die Filter-Engine des Werbeblockers werden in Hintergrund-Threads geladen, die Engine startet zuerst und das Menüfenster entsteht erst nach der ersten Seite. BrowserCraft 0.17.8 startet etwa 25 % schneller als 0.17.7 (gemessen unter Linux mit eingeschaltetem Werbeblocker: Symbolleiste nach 264 ms statt 349 ms bereit, erste Seite nach 279 ms statt 394 ms geladen).
+- **Schneller Werbeblocker** – eine Anfrage wird in etwa 2,5 µs geprüft (Braves adblock-rust-Engine, mit voller Optimierung gebaut, ~30 % schneller als vor 0.17.8); unter Linux wendet WebKit die Netzwerkregeln selbst an.
 - **Gemeinsame Prozesse** – Tabs derselben Seite teilen sich einen Renderprozess; Symbolleiste und Menüs teilen sich einen anderen.
-- **Nichts läuft im Hintergrund** – Dateiänderungen werden über Windows-Benachrichtigungen statt durch Abfragen erkannt; ein minimiertes Fenster zeichnet nichts.
+- **Nichts läuft im Hintergrund** – Dateiänderungen werden über Benachrichtigungen des Systems (Windows; inotify unter Linux) statt durch Abfragen erkannt; ein minimiertes Fenster zeichnet nichts.
 - **Schnelles Zeichnen** – Seiten werden von 4 Raster-Threads und auf der Grafikkarte gezeichnet; große Downloads nutzen mehrere Verbindungen.
 
 Der meiste Speicher gehört der Chromium-Engine selbst (Seitendarstellung, GPU-Prozess, Netzwerk). BrowserCraft kommt mit etwa 13 MB dazu.

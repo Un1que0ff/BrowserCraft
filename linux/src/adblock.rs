@@ -30,6 +30,36 @@ thread_local! {
     static ENGINE: RefCell<Option<Engine>> = const { RefCell::new(None) };
     static STORE: Cell<*mut wk::WebKitUserContentFilterStore> = const { Cell::new(std::ptr::null_mut()) };
     static FILTER: Cell<*mut wk::WebKitUserContentFilter> = const { Cell::new(std::ptr::null_mut()) };
+    /// The latest pages' cosmetic exceptions (see `remember`).
+    static COSMETIC: RefCell<Vec<Cosmetic>> = const { RefCell::new(Vec::new()) };
+}
+
+/// What a page's address gave for the generic rules (`url_cosmetic_resources`),
+/// kept from the start of the page for its class / id list a moment later.
+struct Cosmetic {
+    url: String,
+    generichide: bool,
+    exceptions: HashSet<String>,
+}
+
+fn remember(url: &str, generichide: bool, exceptions: &HashSet<String>) {
+    COSMETIC.with(|c| {
+        let mut c = c.borrow_mut();
+        c.retain(|x| x.url != url);
+        if c.len() >= 8 {
+            c.remove(0);
+        }
+        c.push(Cosmetic { url: url.to_string(), generichide, exceptions: exceptions.clone() });
+    });
+}
+
+/// The page's class names and ids, sent by COLLECTOR_SCRIPT.
+#[derive(serde::Deserialize)]
+struct Collected {
+    #[serde(default)]
+    c: Vec<String>,
+    #[serde(default)]
+    i: Vec<String>,
 }
 
 /// Loads (or downloads + compiles) the filters on a background thread.
@@ -126,29 +156,42 @@ pub fn start(force_update: bool) {
             }
         }
 
-        let bytes = std::fs::read(&dat).ok();
-        let resources: Vec<Resource> =
-            std::fs::read(dir.join(RESOURCES.0)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        clean_store(&dir.join("webkit-store"));
+        // Loaded here, not on the main thread (it only takes the finished engine).
+        let t0 = std::time::Instant::now();
+        let engine = load_engine(&dat, &dir.join(RESOURCES.0));
+        if engine.is_some() {
+            util::log(&format!("adblock: engine loaded in {} ms (background)", t0.elapsed().as_millis()));
+        }
         drop(_busy); // before "ready": a build asked for from now on starts at once
-        glib::MainContext::default().invoke(move || on_ready(bytes, resources, rules_changed));
+        glib::MainContext::default().invoke(move || on_ready(engine, rules_changed));
     });
 }
 
+/// The engine from its cache (engine.dat) with the scriptlet resources.
+fn load_engine(dat: &std::path::Path, resources: &std::path::Path) -> Option<Engine> {
+    let bytes = std::fs::read(dat).ok()?;
+    let mut engine = Engine::default();
+    if engine.deserialize(&bytes).is_err() {
+        // Corrupt/old cache: delete so the next start rebuilds it.
+        let _ = std::fs::remove_file(dat);
+        return None;
+    }
+    let resources: Vec<Resource> = std::fs::read(resources).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    engine.use_resources(resources);
+    Some(engine)
+}
+
 /// On the main thread once the background loader is finished.
-fn on_ready(bytes: Option<Vec<u8>>, resources: Vec<Resource>, rules_changed: bool) {
+fn on_ready(engine: Option<Engine>, rules_changed: bool) {
     // Lists changed again while this one was built: build once more.
     if AGAIN.swap(false, std::sync::atomic::Ordering::SeqCst) {
         start(false);
     }
-    if let Some(bytes) = bytes {
-        let mut engine = Engine::default();
-        if engine.deserialize(&bytes).is_ok() {
-            engine.use_resources(resources);
-            ENGINE.with(|e| *e.borrow_mut() = Some(engine));
-            util::log(&format!("startup: ad blocker ready at {} ms", util::since_start_ms()));
-        } else {
-            let _ = std::fs::remove_file(util::sub_dir("filters").join("engine.dat"));
-        }
+    if let Some(engine) = engine {
+        ENGINE.with(|e| *e.borrow_mut() = Some(engine));
+        COSMETIC.with(|c| c.borrow_mut().clear());
+        util::log(&format!("startup: ad blocker ready at {} ms", util::since_start_ms()));
     }
     load_webkit_filter(rules_changed);
 }
@@ -168,6 +211,20 @@ fn store() -> *mut wk::WebKitUserContentFilterStore {
         }
         s.get()
     })
+}
+
+/// A compile that didn't finish (BrowserCraft closed during the few seconds
+/// WebKit compiles the rules) leaves its temporary file in the store, ~17 MB
+/// each time: those older than 10 minutes are removed.
+fn clean_store(store: &std::path::Path) {
+    let keep = format!("ContentRuleList-{FILTER_ID}");
+    let Ok(rd) = std::fs::read_dir(store) else { return };
+    for e in rd.flatten() {
+        let name = e.file_name().to_string_lossy().to_string();
+        if name.starts_with("ContentRuleList-") && name != keep && util::file_age_secs(&e.path()).is_some_and(|a| a > 600) {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
 }
 
 /// Loads the compiled rules (fast), or compiles them from webkit-rules.json.
@@ -243,19 +300,37 @@ fn set_filter(f: *mut wk::WebKitUserContentFilter) {
             unsafe { wk::webkit_user_content_filter_unref(old) };
         }
     });
+    FILTER_GEN.with(|g| g.set(g.get() + 1));
     reattach_all();
 }
 
-/// Turns network blocking on/off for one page's content manager.
+thread_local! {
+    /// Which rules are in use (counts up with every new set of rules).
+    static FILTER_GEN: Cell<u64> = const { Cell::new(0) };
+}
+/// What a page's content manager has: 0 = no rules, else FILTER_GEN.
+const ATTACHED: &str = "bc-adblock-rules";
+
+/// Turns network blocking on/off for one page's content manager. Only when
+/// that changes: WebKit sends the whole list (145 000 rules) to the page's
+/// process each time it is added.
 pub fn attach(ucm: &UserContentManager, on: bool) {
+    use glib::prelude::ObjectExt;
     let f = FILTER.with(|c| c.get());
+    let want = if on && !f.is_null() && app::with(|s| s.settings.adblock).unwrap_or(true) { FILTER_GEN.with(|g| g.get()) } else { 0 };
+    // SAFETY: this key only ever holds a u64.
+    let have = unsafe { ucm.data::<u64>(ATTACHED).map(|p| *p.as_ref()) };
+    if have == Some(want) {
+        return;
+    }
     let ptr: *mut wk::WebKitUserContentManager = ucm.to_glib_none().0;
     unsafe {
-        if on && !f.is_null() && app::with(|s| s.settings.adblock).unwrap_or(true) {
+        if want != 0 {
             wk::webkit_user_content_manager_add_filter(ptr, f);
         } else {
             wk::webkit_user_content_manager_remove_all_filters(ptr);
         }
+        ucm.set_data(ATTACHED, want);
     }
 }
 
@@ -293,6 +368,7 @@ pub fn document_script(url: &str) -> String {
         let e = e.borrow();
         let Some(engine) = e.as_ref() else { return String::new() };
         let res = engine.url_cosmetic_resources(url);
+        remember(url, res.generichide, &res.exceptions);
         let css = css_rules(res.hide_selectors.iter());
         // YouTube / Spotify: BrowserCraft's own scripts as well (scripts/youtube.js, spotify.js).
         let own = site_script(url);
@@ -347,24 +423,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 /// Returns JS that injects generic hide rules for the given page, or empty.
 pub fn generic_hide_script(url: &str, message_json: &str) -> String {
-    let Ok(v) = serde_json::from_str::<serde_json::Value>(message_json) else { return String::new() };
-    let list = |key: &str| -> Vec<String> {
-        v.get(key)
-            .and_then(|a| a.as_array())
-            .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).take(5000).collect())
-            .unwrap_or_default()
-    };
-    let classes = list("c");
-    let ids = list("i");
+    let Ok(mut v) = serde_json::from_str::<Collected>(message_json) else { return String::new() };
+    v.c.truncate(5000);
+    v.i.truncate(5000);
     ENGINE.with(|e| {
         let e = e.borrow();
         let Some(engine) = e.as_ref() else { return String::new() };
-        let res = engine.url_cosmetic_resources(url);
-        if res.generichide {
+        // Usually known from the start of the page (document_script).
+        let known = COSMETIC.with(|c| c.borrow().iter().find(|x| x.url == url).map(|x| (x.generichide, x.exceptions.clone())));
+        let (generichide, exceptions) = known.unwrap_or_else(|| {
+            let res = engine.url_cosmetic_resources(url);
+            (res.generichide, res.exceptions)
+        });
+        if generichide {
             return String::new();
         }
-        let exceptions: HashSet<String> = res.exceptions;
-        let sels = engine.hidden_class_id_selectors(&classes, &ids, &exceptions);
+        let sels = engine.hidden_class_id_selectors(&v.c, &v.i, &exceptions);
         if sels.is_empty() {
             return String::new();
         }

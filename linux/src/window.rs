@@ -439,20 +439,59 @@ fn save_session_now() {
 // ---- Timers -------------------------------------------------------------------------------
 
 fn start_timers() {
-    // The Update button lights up when the scripts folder or the Rust code changes.
-    let sig = Cell::new(scripts::signature());
-    glib::timeout_add_seconds_local(2, move || {
-        let now = scripts::signature();
-        if now != sig.get() {
-            sig.set(now);
-            ui::set_update_available(true);
-        }
-        glib::ControlFlow::Continue
-    });
+    watch_files();
     // Unused background tabs are unloaded (Settings -> Unload after).
     glib::timeout_add_seconds_local(60, || {
         tabs::unload_idle();
         glib::ControlFlow::Continue
+    });
+}
+
+// The Update button lights up when the scripts folder or the Rust code changes.
+// The system tells about changes (inotify, through gio), so nothing runs while
+// nothing changes; the files are compared 400 ms after the last change.
+thread_local! {
+    static WATCH: std::cell::RefCell<Vec<gtk::gio::FileMonitor>> = const { std::cell::RefCell::new(Vec::new()) };
+    static WATCH_SIG: Cell<u64> = const { Cell::new(0) };
+    static WATCH_SEQ: Cell<u64> = const { Cell::new(0) };
+}
+
+fn watch_files() {
+    WATCH_SIG.with(|s| s.set(scripts::signature()));
+    rewatch();
+}
+
+/// A monitor for each folder (again after a change: folders may be new).
+fn rewatch() {
+    use gtk::gio;
+    use gtk::gio::prelude::*;
+    let mut list = Vec::new();
+    for d in scripts::watched_dirs() {
+        if let Ok(m) = gio::File::for_path(&d).monitor_directory(gio::FileMonitorFlags::NONE, gio::Cancellable::NONE) {
+            m.connect_changed(|_, _, _, _| files_changed());
+            list.push(m);
+        }
+    }
+    let old = WATCH.with(|w| w.replace(list));
+    for m in old {
+        m.cancel();
+    }
+}
+
+fn files_changed() {
+    let seq = WATCH_SEQ.with(|s| {
+        s.set(s.get() + 1);
+        s.get()
+    });
+    glib::timeout_add_local_once(std::time::Duration::from_millis(400), move || {
+        if WATCH_SEQ.with(|s| s.get()) != seq {
+            return; // more changes came: the last one checks
+        }
+        let now = scripts::signature();
+        if WATCH_SIG.with(|s| s.replace(now)) != now {
+            ui::set_update_available(true);
+        }
+        rewatch();
     });
 }
 
