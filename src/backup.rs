@@ -308,6 +308,11 @@ pub fn apply_pending() {
         }
         if std::fs::copy(&src, data.join(f)).is_ok() {
             n += 1;
+            if f == "saved.json" {
+                // Synced saved tabs: the restored ones are added to the synced
+                // ones (as on a first sync), so nothing is deleted on other devices.
+                let _ = std::fs::remove_file(data.join("saved-sync.json"));
+            }
         }
     }
     for rel in PROFILE_FILES {

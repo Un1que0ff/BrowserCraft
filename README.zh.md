@@ -25,7 +25,7 @@
 - **自动处理 Cookie 弹窗**——默认**只接受必要的 Cookie**（“全部拒绝”），也可选择“全部接受”（设置 → 隐私；可关闭）。
 - **地址、银行卡和 PayPal**——保存多个地址、银行卡和 PayPal 账户（在设置中输入，或从提交的表单保存），一键填写；填写银行卡前需通过 Windows Hello，安全码从不保存。
 - **强密码**——注册表单会获得一个类似 `A%$3G&8^ga12Kq` 的生成密码，BrowserCraft 会填写并为该网站保存。
-- **通过 Dropbox 或 Google Drive 同步和共享**（可选）——密码、地址和银行卡保存在一个用你的密码短语加密的文件中，通过 Dropbox 或 Google Drive 应用同步；每台电脑、装有 AndroidCraft 的手机，以及拥有同一文件和密码短语的每个人都能获得它们。
+- **通过 Dropbox 或 Google Drive 同步和共享**（可选）——密码、地址、银行卡和已保存标签页（书签）保存在一个用你的密码短语加密的文件中，通过 Dropbox 或 Google Drive 应用同步；每台电脑、装有 AndroidCraft 的手机，以及拥有同一文件和密码短语的每个人都能获得它们。
 - **播放器和每个标签页的音量**——下载按钮旁的播放器按钮显示正在播放的内容（来自 Spotify / Tidal 的专辑封面、来自 YouTube 的小视频预览），可播放 / 暂停、下一首，并为每个标签页提供独立于 Windows 音量的音量滑块。标签页上会显示扬声器图标，点击即可静音。
 - **保存视频 / MP3**——右键单击视频（或 YouTube 页面）即可保存，或只把声音保存为 MP3。
 - **保持标签页唤醒**——你选择的标签页在后台永不休眠。
@@ -143,6 +143,7 @@ BrowserCraft 自身发起的连接只有这些：
 - 地址栏末尾的 ☆ 保存当前网站（★ = 已保存，再次点击移除），或右键单击标签页 → *保存*。
 - 拖动排序。把一项拖到另一项的中间 → 生成包含两者的文件夹。拖到文件夹上 → 移入其中。把链接从打开的文件夹拖到栏上即可移出。
 - 右键可选择*在新标签页 / 无痕中打开、重命名、删除、新建文件夹*。
+- 开启 **Dropbox / Google Drive 同步**（设置 → 密码）后，它们在每台电脑上都相同，与密码保存在同一个加密文件中。
 
 ### 广告拦截和 Cookie 弹窗
 - 网络拦截、外观隐藏和反广告脚本（Brave 的 `adblock-rust` 引擎）。
@@ -158,7 +159,7 @@ BrowserCraft 自身发起的连接只有这些：
 - **设置 → 地址和付款**：添加任意数量的地址（家、公司……）、银行卡和 PayPal 账户，或让 BrowserCraft 在你提交表单时提示保存。所有内容都为你的 Windows 账户加密（`vault.dat`）。
 - 网页表单的地址、银行卡、PayPal 和密码字段中会出现一个小**钥匙按钮**。它打开 BrowserCraft 自己的菜单——网页永远看不到你保存的内容——只填写你选择的项目。银行卡在通过 Windows Hello 后填写；安全码（CVC）从不保存。如果商店同时支持 PayPal，菜单中会有**改用 PayPal 支付**；在 PayPal 登录页会填写你的 PayPal 邮箱。
 - **强密码**：在注册表单中，钥匙按钮会提供一个生成的密码（大小写字母、数字、符号）。BrowserCraft 会把它填入两个密码框，为该网站保存，并在下次启动时放入浏览器自己的密码库。设置 → 密码 中也有生成器（`Ctrl+Shift+G` 复制一个）。
-- **通过 Dropbox 或 Google Drive 同步和共享**（设置 → 密码，默认关闭）：一个文件 `suppa-vault.json`，位于 `Dropbox\Apps\BrowserCraft` 或 Google Drive 的 `我的云端硬盘\BrowserCraft`（BrowserCraft 会自动找到 Dropbox 或 Google 云端硬盘桌面版的文件夹），用你的密码短语加密。使用相同密码短语的每台电脑、装有 AndroidCraft 的手机（在那里选择该文件一次）以及与你共享该文件夹的人，都会获得相同的密码、地址和银行卡；更改按条目合并，删除也会同步。也可以改选任何其他同步文件夹（OneDrive、U 盘）。
+- **通过 Dropbox 或 Google Drive 同步和共享**（设置 → 密码，默认关闭）：一个文件 `suppa-vault.json`，位于 `Dropbox\Apps\BrowserCraft` 或 Google Drive 的 `我的云端硬盘\BrowserCraft`（BrowserCraft 会自动找到 Dropbox 或 Google 云端硬盘桌面版的文件夹），用你的密码短语加密。使用相同密码短语的每台电脑、装有 AndroidCraft 的手机（在那里选择该文件一次）以及与你共享该文件夹的人，都会获得相同的密码、地址、银行卡和已保存标签页（书签，包括文件夹和顺序）；更改按条目合并，删除也会同步，因此在一台电脑上保存或移除的网站，在其他电脑上也会被保存或移除。文件格式见 [docs/sync-file.md](docs/sync-file.md)。也可以改选任何其他同步文件夹（OneDrive、U 盘）。
 
 ### 媒体
 - 当标签页在播放时，下载按钮旁会出现**播放器按钮**（≡ → 外观和工具栏 → 显示播放器按钮）：专辑封面（Spotify、Tidal、SoundCloud、YouTube Music……）或视频的小型实时预览（YouTube 和大多数视频网站），播放 / 暂停、上一首 / 下一首、静音，以及**仅针对该标签页的音量滑块**——Windows 音量保持不变。点击标题可转到该标签页。`Ctrl+Shift+M` 打开播放器。
@@ -350,7 +351,7 @@ Linux 版（暂时）没有：Chrome 扩展（WebKitGTK 不支持扩展）、Dro
 | `src/updater.rs` | 从 GitHub 发行版更新、新功能 |
 | `src/sqlite.rs` | Windows 自带的 SQLite，用于引擎的密码和历史记录文件 |
 | `src/sleeper.rs` | 休眠和卸载后台标签页（保持唤醒的除外） |
-| `src/vault.rs` / `src/sync.rs` | 地址、银行卡、PayPal、生成的密码和表单填写（`scripts/forms.js`）/ 通过 Dropbox 或 Google Drive 同步和共享 |
+| `src/vault.rs` / `src/sync.rs` | 地址、银行卡、PayPal、生成的密码和表单填写（`scripts/forms.js`）/ 通过 Dropbox 或 Google Drive 同步和共享（已保存标签页由 `src/bookmark_sync.rs` 处理）|
 | `src/i18n.rs` | 菜单和对话框的界面语言（`scripts/i18n.js` 翻译页面；两者都使用 `scripts/lang.json`） |
 | `src/media.rs` / `src/savemedia.rs` | 播放器按钮和弹窗、每个标签页的音量（`scripts/media.js`）/ 保存视频和 MP3 |
 | `src/scripts.rs` | scripts 文件夹、变更检测、重新构建 |

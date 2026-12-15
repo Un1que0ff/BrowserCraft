@@ -39,6 +39,7 @@ mod extensions;
 mod filter_lists;
 mod menu;
 mod backup;
+mod bookmark_sync;
 mod cleanurl;
 mod default_browser;
 mod downloads;

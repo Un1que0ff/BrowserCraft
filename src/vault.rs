@@ -12,7 +12,9 @@
 //  * Settings -> Addresses and payments / Passwords show and edit everything.
 //
 // Every entry is a JSON object with "id", "t" (changed, ms) and "del" (deleted,
-// kept so Dropbox sync can pass deletions on). See sync.rs.
+// kept so Dropbox sync can pass deletions on). See sync.rs. The "bookmarks"
+// list is the saved tabs bar for that sync (saved.rs, bookmark_sync.rs); the
+// bar itself stays in saved.json.
 use std::sync::Mutex;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
@@ -25,11 +27,14 @@ use crate::{app, util};
 
 pub type Obj = serde_json::Map<String, serde_json::Value>;
 
-pub const KINDS: [&str; 4] = ["logins", "addresses", "cards", "paypal"];
+pub const KINDS: [&str; 5] = ["logins", "addresses", "cards", "paypal", "bookmarks"];
 
 #[derive(Default, Clone)]
 pub struct Vault {
-    pub lists: [Vec<Obj>; 4],
+    pub lists: [Vec<Obj>; 5],
+    /// Lists this version does not know (from a newer BrowserCraft or AndroidCraft):
+    /// kept as they are, so syncing does not drop them from the file.
+    pub other: Obj,
 }
 
 impl Vault {
@@ -40,7 +45,7 @@ impl Vault {
         &mut self.lists[kind_index(kind)]
     }
     pub fn to_json(&self) -> serde_json::Value {
-        let mut m = Obj::new();
+        let mut m = self.other.clone();
         for (i, k) in KINDS.iter().enumerate() {
             m.insert(k.to_string(), serde_json::Value::Array(self.lists[i].iter().cloned().map(serde_json::Value::Object).collect()));
         }
@@ -53,12 +58,20 @@ impl Vault {
                 out.lists[i] = a.iter().filter_map(|x| x.as_object().cloned()).filter(|o| !s(o, "id").is_empty()).collect();
             }
         }
+        if let Some(m) = v.as_object() {
+            out.other = m.iter().filter(|(k, _)| !KINDS.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect();
+        }
         out
     }
 }
 
 fn kind_index(kind: &str) -> usize {
     KINDS.iter().position(|k| *k == kind).unwrap_or(1)
+}
+
+/// The lists Settings edits (addresses, cards, PayPal).
+fn wallet_kind(kind: &str) -> bool {
+    matches!(kind, "addresses" | "cards" | "paypal")
 }
 
 /// A string field of an entry.
@@ -333,6 +346,9 @@ pub fn put(kind: &str, item: &serde_json::Value) -> bool {
 }
 
 pub fn delete(kind: &str, id: &str) {
+    if !wallet_kind(kind) {
+        return;
+    }
     change(|v| {
         if let Some(o) = v.list_mut(kind).iter_mut().find(|o| s(o, "id") == id) {
             let keep = ["id"];

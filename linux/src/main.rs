@@ -19,6 +19,10 @@
 //   ../src/settings.rs, history.rs, i18n.rs  shared with Windows
 mod adblock;
 mod app;
+// Saved-tabs sync with the vault file: Windows only for now, its tests run here too.
+#[cfg(test)]
+#[path = "../../src/bookmark_sync.rs"]
+mod bookmark_sync;
 #[path = "../../src/cleanurl.rs"]
 mod cleanurl;
 mod downloads;

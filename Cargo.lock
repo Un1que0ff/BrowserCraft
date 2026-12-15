@@ -79,7 +79,7 @@ dependencies = [
 
 [[package]]
 name = "browsercraft"
-version = "0.17.8"
+version = "0.17.9"
 dependencies = [
  "adblock",
  "base64",
