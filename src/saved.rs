@@ -3,15 +3,19 @@
 //  * Drag items to sort them. Drop one link on the middle of another to make a
 //    folder with both; drop a link on a folder to move it inside.
 //  * Right-click the bar for New folder, Rename, Delete...
-// Stored in %LOCALAPPDATA%\BrowserCraft\saved.json.
+// Stored in %LOCALAPPDATA%\BrowserCraft\saved.json. With sync on (Settings ->
+// Passwords -> Sync and share) they are synced in the same Dropbox / Google
+// Drive file as the passwords (sync.rs, bookmark_sync.rs).
 use std::cell::RefCell;
+use std::collections::HashSet;
 
 use serde_json::{Value, json};
 use windows::Win32::Foundation::POINT;
 
 use crate::app;
+use crate::bookmark_sync as bs;
 use crate::popup::{self, Item};
-use crate::{tabs, ui, util};
+use crate::{tabs, ui, util, vault};
 
 #[derive(Clone)]
 pub struct Link {
@@ -92,7 +96,13 @@ fn link_json(l: &Link) -> Value {
     json!({ "title": l.title, "url": l.url, "icon": l.icon })
 }
 
+/// Writes the saved tabs and syncs them a few seconds later (if sync is on).
 fn save(v: &[Node]) {
+    write(v);
+    crate::sync::changed();
+}
+
+fn write(v: &[Node]) {
     let arr: Vec<Value> = v
         .iter()
         .map(|n| match n {
@@ -608,4 +618,131 @@ fn show_folder(fi: usize, anchor: POINT) {
             sync();
         },
     );
+}
+
+// ---- sync (sync.rs): the saved tabs in the Dropbox / Google Drive file -------------------
+
+thread_local! {
+    /// The bar as it went into the vault before the running sync.
+    static PUSHED: RefCell<Option<Vec<(String, bs::Item)>>> = const { RefCell::new(None) };
+}
+
+/// The bar as one list: each folder followed by its links.
+fn items_of(v: &[Node]) -> Vec<bs::Item> {
+    let mut out = Vec::new();
+    for n in v {
+        match n {
+            Node::Link(l) if !l.url.is_empty() => out.push(bs::Item::link("", &l.title, &l.url, &l.icon)),
+            Node::Link(_) => {}
+            Node::Folder { title, items } => {
+                // (an imported folder may have no name: in the sync it is "Folder")
+                let title = if title.is_empty() { "Folder" } else { title.as_str() };
+                out.push(bs::Item::folder(title));
+                out.extend(items.iter().filter(|l| !l.url.is_empty()).map(|l| bs::Item::link(title, &l.title, &l.url, &l.icon)));
+            }
+        }
+    }
+    out
+}
+
+fn nodes_of(items: &[(String, bs::Item)]) -> Vec<Node> {
+    let mut out: Vec<Node> = Vec::new();
+    for (_, it) in items {
+        let link = Link { title: it.title.clone(), url: it.url.clone(), icon: it.icon.clone() };
+        if it.is_folder {
+            out.push(Node::Folder { title: it.title.clone(), items: Vec::new() });
+        } else if it.folder.is_empty() {
+            out.push(Node::Link(link));
+        } else if let Some(Node::Folder { items, .. }) =
+            out.iter_mut().rev().find(|n| matches!(n, Node::Folder { title, .. } if *title == it.folder))
+        {
+            items.push(link);
+        }
+    }
+    out
+}
+
+/// How the bar was after the last sync (None: never synced on this PC).
+fn base_file() -> std::path::PathBuf {
+    util::data_dir().join("saved-sync.json")
+}
+
+fn read_base() -> Option<bs::Base> {
+    let text = std::fs::read_to_string(base_file()).ok()?;
+    let arr: Vec<bs::Obj> = serde_json::from_str(&text).ok()?;
+    Some(
+        arr.iter()
+            .filter_map(|o| {
+                let id = o.get("id")?.as_str()?.to_string();
+                let it = bs::Item::from_obj(o)?;
+                Some((it.key(), (id, it)))
+            })
+            .collect(),
+    )
+}
+
+fn write_base(items: &[(String, bs::Item)]) {
+    let arr: Vec<Value> = items.iter().map(|(id, it)| Value::Object(it.to_obj(id, None))).collect();
+    let tmp = base_file().with_extension("json.tmp");
+    if std::fs::write(&tmp, Value::Array(arr).to_string()).is_ok() {
+        let _ = std::fs::rename(&tmp, base_file());
+    }
+}
+
+/// A sync starts (UI thread): what changed on the bar since the last sync goes
+/// into the vault. On this PC's first sync: the ids of its items (they go after
+/// the saved tabs other devices have in the file).
+pub fn push_for_sync() -> Option<HashSet<String>> {
+    // Another BrowserCraft window may have changed the bar.
+    reload_if_changed();
+    let base = read_base();
+    let first = base.is_none();
+    let base = base.unwrap_or_default();
+    let cur = bs::entries(with(|v| items_of(v)), &base);
+    let (changed, gone) = bs::local_changes(&cur, &base);
+    vault::with(|v| {
+        if bs::apply_local(v.list_mut("bookmarks"), &changed, &gone, vault::now_ms()) {
+            vault::save(v);
+        }
+    });
+    PUSHED.with(|p| *p.borrow_mut() = Some(cur));
+    first.then(|| changed.into_iter().map(|(id, _)| id).collect())
+}
+
+/// The sync is done (UI thread): the bar shows the merged saved tabs.
+pub fn pull_after_sync(ok: bool) {
+    let Some(pushed) = PUSHED.with(|p| p.borrow_mut().take()) else { return };
+    if !ok {
+        return; // tried again at the next sync
+    }
+    reload_if_changed();
+    // Changed on the bar while the sync ran: into the vault too (and synced next time).
+    let pushed = bs::base_of(&pushed);
+    let shown = with(|v| items_of(v));
+    let (changed, gone) = bs::local_changes(&bs::entries(shown.clone(), &pushed), &pushed);
+    let now = vault::now_ms();
+    let (items, dirty) = vault::with(|v| {
+        let list = v.list_mut("bookmarks");
+        let mut dirty = bs::apply_local(list, &changed, &gone, now);
+        let r = bs::rebuild(list, now);
+        dirty |= !r.fixes.is_empty();
+        for f in r.fixes {
+            bs::upsert(list, f);
+        }
+        if dirty {
+            vault::save(v);
+        }
+        (r.items, dirty)
+    });
+    let new: Vec<bs::Item> = items.iter().map(|(_, it)| bs::Item { pos: 0.0, ..it.clone() }).collect();
+    if new != shown {
+        let nodes = nodes_of(&items);
+        write(&nodes);
+        SAVED.with(|c| *c.borrow_mut() = Some(nodes));
+        sync();
+    }
+    write_base(&items);
+    if dirty {
+        crate::sync::changed();
+    }
 }

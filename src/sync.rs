@@ -1,5 +1,6 @@
-// Sync and share passwords, addresses, cards and PayPal accounts through Dropbox
-// or Google Drive (Settings -> Passwords -> Sync and share; off until you turn it on).
+// Sync and share passwords, addresses, cards, PayPal accounts and the saved tabs
+// (bookmarks) through Dropbox or Google Drive (Settings -> Passwords -> Sync and
+// share; off until you turn it on).
 //
 // BrowserCraft writes one file, suppa-vault.json, through the Dropbox or Google
 // Drive app on this PC (BrowserCraft itself never talks to their servers and needs
@@ -9,11 +10,12 @@
 // PBKDF2-SHA256 (310 000 rounds) -> AES-256-GCM, both from Windows (CNG), so
 // Dropbox / Google and anyone without the passphrase see only random bytes.
 //
-// Every device with the same file and passphrase gets the same passwords, so
-// does anyone you share that folder with ("sharing"). Changes are merged per
-// entry (the newer one wins, deletions are passed on); passwords from other
-// devices go into the engine's own password store at the next start.
-// Another folder (OneDrive, a USB stick...) can be chosen too.
+// Every device with the same file and passphrase gets the same passwords and
+// saved tabs, so does anyone you share that folder with ("sharing"). Changes are
+// merged per entry (the newer one wins, deletions are passed on); passwords from
+// other devices go into the engine's own password store at the next start, saved
+// tabs onto the bar right away (saved.rs, bookmark_sync.rs). The file's format
+// is in docs/sync-file.md. Another folder (OneDrive, a USB stick...) can be chosen too.
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -32,13 +34,15 @@ struct State {
     ok: bool,
     last: Option<std::time::SystemTime>,
     running: bool,
+    /// Asked to sync while one was running: once more after it.
+    again: bool,
     /// Modified time of the sync file when it was last read or written.
     seen: Option<std::time::SystemTime>,
     /// (salt, key) of the last derivation (PBKDF2 is slow on purpose).
     key: Option<(Vec<u8>, Vec<u8>)>,
 }
 
-static STATE: Mutex<State> = Mutex::new(State { status: String::new(), ok: true, last: None, running: false, seen: None, key: None });
+static STATE: Mutex<State> = Mutex::new(State { status: String::new(), ok: true, last: None, running: false, again: false, seen: None, key: None });
 
 fn st<R>(f: impl FnOnce(&mut State) -> R) -> R {
     f(&mut STATE.lock().unwrap_or_else(|e| e.into_inner()))
@@ -271,6 +275,10 @@ fn decrypt(pass: &str, text: &str) -> Result<(Vec<u8>, serde_json::Value), Strin
 
 /// Newer entry wins, per id. Returns the logins that came (new or changed) from `remote`.
 fn merge(local: &mut Vault, remote: &Vault) -> Vec<Obj> {
+    // Lists of newer versions: as the file has them.
+    for (k, v) in &remote.other {
+        local.other.insert(k.clone(), v.clone());
+    }
     let mut came = Vec::new();
     for (i, kind) in vault::KINDS.iter().enumerate() {
         for r in &remote.lists[i] {
@@ -367,9 +375,13 @@ pub fn check_remote() {
     }
 }
 
-/// Syncs now, in the background (CMD_SYNC_NOW, the timer, start).
+/// Syncs now, in the background (CMD_SYNC_NOW, the timer, start). UI thread.
 pub fn sync_now() {
-    if !enabled() || st(|s| std::mem::replace(&mut s.running, true)) {
+    // Running until on_done (UI thread) has put the result on the bar.
+    if !enabled() || st(|s| {
+        s.again |= s.running;
+        std::mem::replace(&mut s.running, true)
+    }) {
         return;
     }
     let Some(file) = file() else {
@@ -388,8 +400,15 @@ pub fn sync_now() {
         finish(false, "Choose a passphrase to start syncing".into());
         return;
     };
+    // The saved tabs changed here since the last sync -> the vault.
+    let fresh = crate::saved::push_for_sync();
+    // The result in the language of Settings (only the UI thread knows it).
+    let texts = [
+        crate::i18n::tr("Synced: {} passwords, {} addresses, {} cards, {} PayPal, {} saved tabs"),
+        crate::i18n::tr(" - {} new from other devices (in the browser's own list after a restart)"),
+    ];
     std::thread::spawn(move || {
-        let r = run(&file, &pass);
+        let r = run(&file, &pass, fresh, &texts);
         match r {
             Ok(msg) => finish(true, msg),
             Err(e) => finish(false, e),
@@ -402,15 +421,32 @@ fn finish(ok: bool, msg: String) {
         util::log(&format!("sync: {msg}"));
     }
     st(|s| {
-        s.running = false;
         s.ok = ok;
         s.status = msg;
         s.last = Some(std::time::SystemTime::now());
     });
-    util::post(app::hwnd(), WM_APP_COMMAND, CMD_SYNC_DONE as usize, 0);
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    let posted = unsafe {
+        windows::Win32::UI::WindowsAndMessaging::PostMessageW(Some(app::hwnd()), WM_APP_COMMAND, WPARAM(CMD_SYNC_DONE as usize), LPARAM(0)).is_ok()
+    };
+    if !posted {
+        st(|s| s.running = false); // no window (closing): no on_done either
+    }
 }
 
-fn run(file: &std::path::Path, pass: &str) -> Result<String, String> {
+/// A text with "{}" places, the values put in.
+fn fill(text: &str, args: &[String]) -> String {
+    let mut s = text.to_string();
+    for a in args {
+        if let Some(i) = s.find("{}") {
+            s.replace_range(i..i + 2, a);
+        }
+    }
+    s
+}
+
+/// `fresh`: this PC's saved tabs on its first sync. `texts`: the result, translated.
+fn run(file: &std::path::Path, pass: &str, fresh: Option<std::collections::HashSet<String>>, texts: &[String; 2]) -> Result<String, String> {
     let _ = std::fs::create_dir_all(file.parent().unwrap_or(file));
     // 1. What the other devices wrote.
     let (salt, remote) = match std::fs::read_to_string(file) {
@@ -426,6 +462,9 @@ fn run(file: &std::path::Path, pass: &str) -> Result<String, String> {
         adopt_engine_logins(v);
         if let Some(r) = &remote {
             came = merge(v, r);
+            if let Some(fresh) = &fresh {
+                crate::bookmark_sync::place_after(v.list_mut("bookmarks"), r.list("bookmarks"), fresh);
+            }
         }
         vault::save(v);
         v.clone()
@@ -451,28 +490,32 @@ fn run(file: &std::path::Path, pass: &str) -> Result<String, String> {
     std::fs::rename(&tmp, file).map_err(|e| format!("Could not write the sync file: {e}"))?;
     let seen = std::fs::metadata(file).and_then(|m| m.modified()).ok();
     st(|s| s.seen = seen);
-    let count = |k: &str| merged.list(k).iter().filter(|o| !deleted(o)).count();
-    let mut msg = format!(
-        "Synced: {} passwords, {} addresses, {} cards, {} PayPal",
-        count("logins"),
-        count("addresses"),
-        count("cards"),
-        count("paypal")
-    );
+    let count = |k: &str| merged.list(k).iter().filter(|o| !deleted(o)).count().to_string();
+    let links = merged.list("bookmarks").iter().filter(|o| !deleted(o) && s(o, "kind") == "link").count().to_string();
+    let mut msg = fill(&texts[0], &[count("logins"), count("addresses"), count("cards"), count("paypal"), links]);
     if !add.is_empty() {
-        msg += &format!(" - {} new from other devices (in the browser's own list after a restart)", add.len());
+        msg += &fill(&texts[1], &[add.len().to_string()]);
     }
     Ok(msg)
 }
 
-/// CMD_SYNC_DONE: Settings pages show the result.
+/// CMD_SYNC_DONE (UI thread): the saved tabs bar and Settings show the result.
 pub fn on_done() {
+    let ok = st(|s| s.ok);
+    crate::saved::pull_after_sync(ok);
+    if st(|s| {
+        s.running = false;
+        std::mem::take(&mut s.again)
+    }) && ok
+    {
+        schedule(); // changed meanwhile
+    }
     crate::settings_page::refresh_wallet();
 }
 
 /// Settings -> Choose folder.
 pub fn choose_folder() {
-    if let Some(p) = crate::extensions::pick_folder_titled("Folder to sync BrowserCraft's passwords with (e.g. in Dropbox or Google Drive)") {
+    if let Some(p) = crate::extensions::pick_folder_titled("Folder to sync BrowserCraft's passwords and saved tabs with (e.g. in Dropbox or Google Drive)") {
         app::with(|s| {
             s.settings.sync_folder = p.display().to_string();
             crate::settings::save(&s.settings);
@@ -480,5 +523,32 @@ pub fn choose_folder() {
         st(|s| s.seen = None);
         sync_now();
         crate::settings_page::refresh_wallet();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn merge_passes_saved_tabs_on_and_keeps_unknown_lists() {
+        let local = serde_json::json!({
+            "logins": [],
+            "bookmarks": [{ "id": "a", "t": 1, "kind": "link", "title": "A", "url": "https://a.test/", "icon": "", "folder": "", "pos": 1.0 }],
+        });
+        let remote = serde_json::json!({
+            "bookmarks": [{ "id": "a", "t": 2, "del": true }, { "id": "b", "t": 1, "kind": "folder", "title": "B", "pos": 2.0 }],
+            "notes": [{ "id": "n", "t": 1 }],
+        });
+        let mut v = Vault::from_json(&local);
+        let came = merge(&mut v, &Vault::from_json(&remote));
+        assert!(came.is_empty()); // only logins go to the engine
+        let list = v.list("bookmarks");
+        assert_eq!(list.len(), 2);
+        assert!(deleted(&list[0]) && s(&list[1], "title") == "B");
+        // A list of a newer BrowserCraft / AndroidCraft stays in the file.
+        let out = v.to_json();
+        assert_eq!(out["notes"], remote["notes"]);
+        assert_eq!(Vault::from_json(&out).to_json(), out);
     }
 }
