@@ -1,18 +1,69 @@
 // BrowserCraft - YouTube ad skipper. Runs on youtube.com when the ad blocker
 // is on for it (a backstop for ads the filter lists miss):
-//  * a video ad is muted, jumped to its end and its "Skip" button clicked -
+//  * the ads are taken out of the player's data before the player reads it, so
+//    no ad is asked for and YouTube has no blocked ad to notice (no "Ad blockers
+//    violate YouTube's Terms of Service" wall) - only when the uBlock filter
+//    lists don't already do this on the page (window.__bcYT.prune);
+//  * a video ad that still comes is muted, jumped to its end and its "Skip" button clicked -
 //    with a real (trusted) mouse click from BrowserCraft, because YouTube ignores
 //    clicks made by scripts on that button;
 //  * ad slots in the feed, search, next to videos and over the player are hidden;
 //  * Shorts are hidden, if you chose that.
 // Settings -> Privacy -> Ad blocker -> YouTube. BrowserCraft puts window.__bcYT
-// ({skip, shorts}) in front of this file.
+// ({skip, shorts, prune}) in front of this file.
 // Edit, then press "Update" in the browser.
 (function () {
   if (window.__suppaYT) return;
   window.__suppaYT = true;
   if (!/(^|\.)youtube\.com$/.test(location.hostname) || window.top !== window) return;
-  const OPT = Object.assign({ skip: true, shorts: false }, window.__bcYT || {});
+  const OPT = Object.assign({ skip: true, shorts: false, prune: true }, window.__bcYT || {});
+
+  // The ads in the player's data (adPlacements, adSlots, playerAds...), taken out
+  // as YouTube's code reads the data: from JSON.parse and Response.json (the player
+  // and page requests) and from ytInitialPlayerResponse (the first video, set by an
+  // inline script). Without them the player asks for no ad. This is the idea of
+  // ReVanced (github.com/ReVanced) and of uBlock Origin's json-prune scriptlets
+  // (github.com/gorhill/uBlock), written anew for BrowserCraft. The uBlock lists do
+  // it themselves (with uBlock's scriptlets) when they are on: then this is off.
+  if (OPT.prune) {
+    const KEYS = ['adPlacements', 'adSlots', 'playerAds', 'adBreakHeartbeatParams'];
+    const has = Object.prototype.hasOwnProperty;
+    const strip = (o) => {
+      if (!o || typeof o !== 'object') return;
+      for (const k of KEYS) if (has.call(o, k)) delete o[k];
+    };
+    // A player response, or one inside (playerResponse, [].playerResponse).
+    const clean = (o) => {
+      if (!o || typeof o !== 'object') return o;
+      try {
+        if (Array.isArray(o)) {
+          for (const x of o) if (x && typeof x === 'object') strip(x.playerResponse);
+        } else {
+          strip(o);
+          strip(o.playerResponse);
+        }
+      } catch (e) {}
+      return o;
+    };
+    // Wrapped with a Proxy, so the functions still look like the browser's own.
+    const after = (obj, name, then) => {
+      try {
+        const orig = obj[name];
+        if (typeof orig !== 'function') return;
+        obj[name] = new Proxy(orig, { apply: (f, self, args) => then(Reflect.apply(f, self, args)) });
+      } catch (e) {}
+    };
+    after(JSON, 'parse', clean);
+    if (window.Response) after(Response.prototype, 'json', (p) => (p && typeof p.then === 'function' ? p.then(clean) : p));
+    try {
+      let first;
+      Object.defineProperty(window, 'ytInitialPlayerResponse', {
+        configurable: true,
+        get: () => first,
+        set: (v) => { first = clean(v); },
+      });
+    } catch (e) {}
+  }
 
   // Ad slots (hidden with CSS, so YouTube's own layout stays intact).
   const HIDE = [

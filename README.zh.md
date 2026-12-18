@@ -21,6 +21,7 @@
 - **节省 CPU 和内存**——后台标签页会自动休眠和卸载；空闲时约占**一个 CPU 核心的 0.1%**。
 - **注重隐私**——无需账户，没有遥测和分析。BrowserCraft 本身从不向任何地方发送关于你的任何信息（详见下文）。
 - **内置广告和跟踪器拦截**——Brave 的广告拦截引擎，包含 EasyList、EasyPrivacy、uBlock 过滤器和快速修复、Cookie 横幅列表，以及你自己的规则。
+- **没有 YouTube 的广告拦截器墙**——在播放器读取之前就把广告从 YouTube 的播放器数据中去掉（为 uBlock 列表使用 uBlock Origin 自己的脚本），所以不会请求任何广告，YouTube 也就无从察觉：不会出现“广告拦截器违反了 YouTube 服务条款”，而广告拦截器保持开启。
 - **跳过 YouTube 广告**——漏网的广告会被静音、快进到结尾，并替你点击**跳过**按钮（使用 YouTube 认可的真实点击）；信息流和视频旁边的广告位会被隐藏。
 - **自动处理 Cookie 弹窗**——默认**只接受必要的 Cookie**（“全部拒绝”），也可选择“全部接受”（设置 → 隐私；可关闭）。
 - **地址、银行卡和 PayPal**——保存多个地址、银行卡和 PayPal 账户（在设置中输入，或从提交的表单保存），一键填写；填写银行卡前需通过 Windows Hello，安全码从不保存。
@@ -109,6 +110,7 @@ BrowserCraft 自身发起的连接只有这些：
 | 何时 | 连接到 | 用途 |
 |---|---|---|
 | 首次启动，之后每 4 天一次 | easylist.to、ublockorigin.github.io、secure.fanboy.co.nz、raw.githubusercontent.com（以及你启用的列表：filters.adtidy.org、pgl.yoyo.org、malware-filter.gitlab.io、easylist-downloads.adblockplus.org） | 下载广告过滤列表 |
+| 首次启动，之后每 4 天一次；仅当 uBlock Origin 有新版本时才下载文件 | api.github.com（或 data.jsdelivr.com）、raw.githubusercontent.com | 读取 uBlock Origin 的最新版本号，并下载 uBlock 列表使用的脚本和重定向文件（例如用于对付 YouTube 的广告拦截器墙） |
 | 仅在你点击 **Add to BrowserCraft** 时 | clients2.google.com | 从 Chrome 网上应用店下载该扩展 |
 | 每天一次（可在 设置 → 更新和文件 中关闭），以及你点击**检查更新**时 | api.github.com、github.com | 读取最新的 BrowserCraft 版本号及其发行说明；在你点击**立即更新**时下载更新 |
 | 你在地址栏中输入的内容 | 你选择的搜索引擎（Google、DuckDuckGo、Bing、Brave） | 你的搜索 |
@@ -151,7 +153,8 @@ BrowserCraft 自身发起的连接只有这些：
 - 你自己的规则：`scripts\filters\*.txt`（uBlock / AdBlock 语法）。
 - **干净链接**（设置 → 隐私，默认开启）：在页面打开前从网址中去掉跟踪部分（`utm_…`、`fbclid`、`gclid`、Google 的 `ei` / `ved` / `sca_esv`…），像 `google.com/url?q=…` 这样的跟踪跳转会直接前往目标，因此地址栏显示干净的网址。使用 [ClearURLs](https://github.com/ClearURLs/Rules) 的规则。
 - 自动处理 Cookie 横幅（支持多种语言）：默认**仅必要** Cookie（“全部拒绝”/“仅必要”，若无此按钮则点横幅的 ×），或**全部接受**——设置 → 隐私。也可在那里关闭。
-- YouTube：视频广告会被静音、快进到结尾，并用真实（受信任）的鼠标点击按下**跳过**按钮，你无需自己点击。
+- YouTube：uBlock 列表在播放器读取之前，用 uBlock Origin 自己的脚本（从其最新版本下载，并转换为引擎的资源；与 uBlock 中一样，uBlock 列表可以使用 uBlock 的*受信任*脚本，其他列表和你自己的规则不可以）把广告从 YouTube 的播放器数据中去掉。不会请求任何广告，所以 YouTube 没有被拦截的广告可察觉，也不会显示“广告拦截器违反了 YouTube 服务条款”的墙。关闭 uBlock 列表时，由 BrowserCraft 自己的脚本（`youtube.js`）去掉广告数据。
+- YouTube：仍然出现的视频广告会被静音、快进到结尾，并用真实（受信任）的鼠标点击按下**跳过**按钮，你无需自己点击。
 - **更多过滤列表**：设置 → 隐私 → *过滤列表* 可按组启用更多列表：广告和跟踪器（uBlock Privacy 和 Unbreak、AdGuard Base 和 Tracking Protection、Peter Lowe 列表）、烦扰元素（Fanboy Annoyance 和 Social、AdGuard Annoyances）、安全（uBlock Badware 和 Resource abuse、Malicious URL Blocklist）以及地区列表（德语、俄语、西班牙语、中文）。YouTube：*跳过漏网的 YouTube 广告* 和 *隐藏 YouTube Shorts*。
 - **Spotify**（网页播放器，默认开启）：拦截其广告请求，仍在播放的广告会被静音并跳过，隐藏广告横幅和“升级”框（设置 → 隐私 → *拦截 Spotify 广告*）。这违反 Spotify 使用条款；不影响应用程序。
 
@@ -311,7 +314,7 @@ Linux 版（暂时）没有：Chrome 扩展（WebKitGTK 不支持扩展）、Dro
 | `settings.html` | 设置标签页（左侧分组） |
 | `lang.json`、`i18n.js` | 界面翻译（俄语、德语、西班牙语、中文） |
 | `cookies.js` | 点击哪些 Cookie 按钮 |
-| `youtube.js` | YouTube 广告跳过器（在 youtube.com 上广告拦截开启时运行） |
+| `youtube.js` | 去除 YouTube 广告数据（uBlock 列表关闭时）和 YouTube 广告跳过器（在 youtube.com 上广告拦截开启时运行） |
 | `forms.js` | 表单中的钥匙按钮：地址、银行卡、PayPal、密码 |
 | `media.js` | 播放器所需的数据和每个标签页的音量 |
 | `text.js` | 界面字体和文字大小 |
@@ -375,6 +378,8 @@ BrowserCraft 由 [Un1que0ff](https://github.com/Un1que0ff) 制作。它基于、
 
 - [adblock-rust](https://github.com/brave/adblock-rust) – 广告拦截引擎 – [Brave](https://github.com/brave) (MPL-2.0)
 - [EasyList, EasyPrivacy](https://easylist.to/) ([easylist](https://github.com/easylist/easylist)), [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) ([Raymond Hill](https://github.com/gorhill) 及贡献者), [Fanboy's lists](https://www.fanboy.co.nz/) – 过滤列表
+- [uBlock Origin](https://github.com/gorhill/uBlock) – [Raymond Hill](https://github.com/gorhill) 及贡献者（GPL-3.0，从其最新版本下载，不随附）– uBlock 列表使用的脚本和重定向文件（YouTube 的广告数据、广告拦截器墙）
+- [ReVanced](https://github.com/ReVanced) – 在播放器读取之前把广告从 YouTube 播放器数据中去掉的想法（BrowserCraft 使用自己的代码，在 `youtube.js` 中）
 - [ClearURLs Rules](https://github.com/ClearURLs/Rules) – [Kevin Röbert](https://github.com/KevinRoebert) and contributors (LGPL-3.0, downloaded, not bundled) – ClearURLs 规则，“干净链接”功能
 - Optional filter lists: [AdGuard filters](https://github.com/AdguardTeam/AdguardFilters) ([AdGuard](https://adguard.com/)), [Peter Lowe's list](https://pgl.yoyo.org/adservers/), [Malicious URL Blocklist](https://gitlab.com/malware-filter/urlhaus-filter) ([curbengh](https://gitlab.com/curbengh), data from [URLhaus](https://urlhaus.abuse.ch/)), [EasyList Germany, EasyList Spanish, EasyList China](https://easylist.to/), [RU AdList](https://easylist-downloads.adblockplus.org/advblock+cssfixes.txt) – 可启用的额外列表
 - [Spotify Ad Skipper](https://github.com/devycx/spotify-ad-skipper) by [devycx](https://github.com/devycx) (after [simonwep](https://github.com/simonwep)'s original) and [Spotify Ad Shield](https://github.com/YASMANTH-VEMALA/spotify-ad-blocker) by Yasmanth Vemula (MIT) – Spotify 网页播放器中哪些部分显示广告

@@ -21,6 +21,7 @@
 - **Бережёт процессор и память** — фоновые вкладки засыпают и выгружаются сами; в простое около **0,1 % одного ядра**.
 - **Приватный** — без аккаунта, телеметрии и аналитики. Сам BrowserCraft никуда ничего о вас не отправляет (подробности ниже).
 - **Встроенный блокировщик рекламы и трекеров** — движок Brave со списками EasyList, EasyPrivacy, фильтрами и быстрыми исправлениями uBlock, списками для cookie-баннеров и вашими собственными правилами.
+- **Без стены YouTube «Блокировщики рекламы нарушают Условия использования»** — реклама вынимается из данных плеера YouTube до того, как плеер их прочтёт (скриптлетами самого uBlock Origin для списков uBlock), поэтому реклама не запрашивается и YouTube нечего заметить — а блокировщик остаётся включённым.
 - **Реклама на YouTube пропускается** — прорвавшаяся реклама отключается по звуку, перематывается в конец, а кнопка **«Пропустить»** нажимается за вас (настоящим щелчком, который YouTube принимает); рекламные места в ленте и рядом с видео скрыты.
 - **Окна cookie — без вашего участия** — по умолчанию **только необходимые cookie** («Отклонить все») или «Принять все», если хотите (Настройки → Конфиденциальность; можно отключить).
 - **Адреса, карты и PayPal** — сохраняйте несколько адресов, платёжных карт и аккаунтов PayPal (в Настройках или из отправленной формы) и заполняйте их одним щелчком; для карт сначала нужен Windows Hello, коды безопасности не сохраняются.
@@ -109,6 +110,7 @@
 | Когда | Куда | Зачем |
 |---|---|---|
 | При первом запуске, затем раз в 4 дня | easylist.to, ublockorigin.github.io, secure.fanboy.co.nz, raw.githubusercontent.com (и списки, которые вы включили: filters.adtidy.org, pgl.yoyo.org, malware-filter.gitlab.io, easylist-downloads.adblockplus.org) | загрузить списки фильтров рекламы |
+| При первом запуске, затем раз в 4 дня; файлы — только когда у uBlock Origin выходит новая версия | api.github.com (или data.jsdelivr.com), raw.githubusercontent.com | узнать номер новейшей версии uBlock Origin и скачать его скриптлеты и файлы перенаправлений, которые используют списки uBlock (например, против стены блокировщиков на YouTube) |
 | Только когда вы нажимаете **Add to BrowserCraft** | clients2.google.com | скачать это расширение из Chrome Web Store |
 | Раз в день (отключается в Настройки → Обновления и файлы) и когда вы нажимаете **Проверить обновления** | api.github.com, github.com | узнать номер новейшей версии и её описание; скачать обновление, когда вы нажмёте **Обновить** |
 | То, что вы вводите в адресной строке | выбранный поисковик (Google, DuckDuckGo, Bing, Brave) | ваш поиск |
@@ -151,7 +153,8 @@
 - Свои правила: `scripts\filters\*.txt` (синтаксис uBlock / AdBlock).
 - **Чистые ссылки** (Настройки → Конфиденциальность, включено по умолчанию): следящие части убираются из адресов до открытия страницы (`utm_…`, `fbclid`, `gclid`, у Google `ei` / `ved` / `sca_esv`…), а следящие перенаправления вроде `google.com/url?q=…` ведут сразу на цель, так что в адресной строке видны чистые адреса. По правилам [ClearURLs](https://github.com/ClearURLs/Rules).
 - На cookie-баннеры отвечается автоматически (на многих языках): по умолчанию **только необходимые** cookie («Отклонить все» / «Только необходимые» или × баннера, если такой кнопки нет), либо **принять все** — Настройки → Конфиденциальность. Там же можно отключить.
-- YouTube: видеореклама отключается по звуку, перематывается в конец, а кнопка **«Пропустить»** нажимается настоящим (доверенным) щелчком мыши, так что нажимать её не придётся.
+- YouTube: списки uBlock вынимают рекламу из данных плеера YouTube до того, как плеер их прочтёт, скриптлетами самого uBlock Origin (скачиваются из его новейшей версии и превращаются в ресурсы движка; спискам uBlock можно использовать *доверенные* скриптлеты uBlock, как в самом uBlock, другим спискам и вашим правилам — нет). Реклама не запрашивается, поэтому YouTube нечего заметить и стены «Блокировщики рекламы нарушают Условия использования YouTube» нет. Если списки uBlock выключены, данные рекламы вынимает собственный скрипт BrowserCraft (`youtube.js`).
+- YouTube: прорвавшаяся видеореклама отключается по звуку, перематывается в конец, а кнопка **«Пропустить»** нажимается настоящим (доверенным) щелчком мыши, так что нажимать её не придётся.
 - **Больше списков фильтров**: Настройки → Конфиденциальность → *Списки фильтров* включает дополнительные списки по группам: реклама и трекеры (uBlock Privacy и Unbreak, AdGuard Base и Tracking Protection, список Питера Лоу), раздражители (Fanboy Annoyance и Social, AdGuard Annoyances), безопасность (uBlock Badware и Resource abuse, Malicious URL Blocklist) и региональные (немецкий, русский, испанский, китайский). YouTube: *Пропускать рекламу YouTube, которая прошла фильтры* и *Скрывать YouTube Shorts*.
 - **Spotify** (веб-плеер, включено по умолчанию): запросы рекламы блокируются, реклама, которая всё же играет, приглушается и пропускается, баннеры и окна «Перейти на Premium» скрываются (Настройки → Конфиденциальность → *Блокировать рекламу Spotify*). Это нарушает условия использования Spotify; приложения это не затрагивает.
 
@@ -311,7 +314,7 @@ sh install.sh
 | `settings.html` | вкладка Настроек (разделы слева) |
 | `lang.json`, `i18n.js` | переводы интерфейса (русский, немецкий, испанский, китайский) |
 | `cookies.js` | какие кнопки cookie нажимаются |
-| `youtube.js` | пропуск рекламы на YouTube (работает на youtube.com, пока там включён блокировщик) |
+| `youtube.js` | удаление данных рекламы (когда списки uBlock выключены) и пропуск рекламы на YouTube (работает на youtube.com, пока там включён блокировщик) |
 | `forms.js` | кнопка-ключ в формах: адреса, карты, PayPal, пароли |
 | `media.js` | данные для плеера и громкость каждой вкладки |
 | `text.js` | шрифт и размер текста интерфейса |
@@ -375,6 +378,8 @@ BrowserCraft создан [Un1que0ff](https://github.com/Un1que0ff). Он пос
 
 - [adblock-rust](https://github.com/brave/adblock-rust) – движок блокировки рекламы – [Brave](https://github.com/brave) (MPL-2.0)
 - [EasyList, EasyPrivacy](https://easylist.to/) ([easylist](https://github.com/easylist/easylist)), [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) ([Raymond Hill](https://github.com/gorhill) и участники), [Fanboy's lists](https://www.fanboy.co.nz/) – списки фильтров
+- [uBlock Origin](https://github.com/gorhill/uBlock) – [Raymond Hill](https://github.com/gorhill) и участники (GPL-3.0, скачивается из новейшей версии, не входит в BrowserCraft) – скриптлеты и файлы перенаправлений для списков uBlock (данные рекламы YouTube, стена блокировщиков)
+- [ReVanced](https://github.com/ReVanced) – идея вынимать рекламу из данных плеера YouTube до того, как плеер их прочтёт (код у BrowserCraft свой, в `youtube.js`)
 - [ClearURLs Rules](https://github.com/ClearURLs/Rules) – [Kevin Röbert](https://github.com/KevinRoebert) and contributors (LGPL-3.0, downloaded, not bundled) – правила ClearURLs, функция «Чистые ссылки»
 - Optional filter lists: [AdGuard filters](https://github.com/AdguardTeam/AdguardFilters) ([AdGuard](https://adguard.com/)), [Peter Lowe's list](https://pgl.yoyo.org/adservers/), [Malicious URL Blocklist](https://gitlab.com/malware-filter/urlhaus-filter) ([curbengh](https://gitlab.com/curbengh), data from [URLhaus](https://urlhaus.abuse.ch/)), [EasyList Germany, EasyList Spanish, EasyList China](https://easylist.to/), [RU AdList](https://easylist-downloads.adblockplus.org/advblock+cssfixes.txt) – дополнительные списки, которые можно включить
 - [Spotify Ad Skipper](https://github.com/devycx/spotify-ad-skipper) by [devycx](https://github.com/devycx) (after [simonwep](https://github.com/simonwep)'s original) and [Spotify Ad Shield](https://github.com/YASMANTH-VEMALA/spotify-ad-blocker) by Yasmanth Vemula (MIT) – какие части веб-плеера Spotify показывают рекламу

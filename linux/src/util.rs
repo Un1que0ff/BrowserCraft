@@ -195,6 +195,19 @@ pub fn download(url: &str, dest: &Path) -> Result<(), String> {
     std::fs::rename(&tmp, dest).map_err(|e| e.to_string())
 }
 
+/// A small file (up to `max` bytes, Err when bigger), through curl. Any thread.
+pub fn get_bytes(url: &str, max: usize) -> Result<Vec<u8>, String> {
+    let out = std::process::Command::new("curl")
+        .args(["-fsSL", "--max-time", "60", "--max-filesize", &max.to_string(), "-A", "BrowserCraft"])
+        .arg(url)
+        .output()
+        .map_err(|e| format!("curl: {e}"))?;
+    if !out.status.success() || out.stdout.len() > max {
+        return Err(format!("download failed: {url}"));
+    }
+    Ok(out.stdout)
+}
+
 /// Appends a line to <data>/browsercraft.log (for troubleshooting).
 pub fn log(line: &str) {
     use std::io::Write;

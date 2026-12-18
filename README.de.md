@@ -21,6 +21,7 @@ Geschrieben in Rust auf Basis von Microsoft **WebView2**, der Chromium-Engine, d
 - **Sparsam mit CPU und RAM** – Hintergrund-Tabs schlafen ein und werden automatisch entladen; im Leerlauf etwa **0,1 % eines CPU-Kerns**.
 - **Privat** – kein Konto, keine Telemetrie, keine Analyse. BrowserCraft selbst sendet nie etwas über dich irgendwohin (Details unten).
 - **Werbe- und Trackerblocker eingebaut** – Braves Ad-Block-Engine mit EasyList, EasyPrivacy, uBlock-Filtern und Schnellkorrekturen, Cookie-Banner-Listen und deinen eigenen Regeln.
+- **Keine YouTube-Werbeblocker-Sperre** – die Werbung wird aus YouTubes Player-Daten genommen, bevor der Player sie liest (mit den Scriptlets von uBlock Origin selbst für die uBlock-Listen), also wird keine Werbung angefordert und YouTube bemerkt nichts: keine Meldung „Werbeblocker verstoßen gegen die Nutzungsbedingungen von YouTube“, und der Werbeblocker bleibt an.
 - **YouTube-Werbung übersprungen** – Werbung, die durchkommt, wird stummgeschaltet, ans Ende gespult und ihre **Überspringen**-Schaltfläche für dich gedrückt (mit einem echten Klick, den YouTube akzeptiert); Werbeplätze im Feed und neben Videos werden ausgeblendet.
 - **Cookie-Hinweise erledigt** – standardmäßig **nur notwendige Cookies** („Alle ablehnen“) oder „Alle akzeptieren“, wenn du willst (Einstellungen → Datenschutz; abschaltbar).
 - **Adressen, Karten und PayPal** – speichere mehrere Adressen, Zahlungskarten und PayPal-Konten (in den Einstellungen oder aus einem abgesendeten Formular) und fülle sie mit einem Klick aus; Karten erst nach Windows Hello, Sicherheitscodes werden nie gespeichert.
@@ -109,6 +110,7 @@ Die einzigen Verbindungen, die BrowserCraft selbst aufbaut:
 | Wann | Wohin | Wozu |
 |---|---|---|
 | Beim ersten Start, dann alle 4 Tage | easylist.to, ublockorigin.github.io, secure.fanboy.co.nz, raw.githubusercontent.com (und die Listen, die du einschaltest: filters.adtidy.org, pgl.yoyo.org, malware-filter.gitlab.io, easylist-downloads.adblockplus.org) | die Werbefilterlisten herunterladen |
+| Beim ersten Start, dann alle 4 Tage; die Dateien nur bei einer neuen Version von uBlock Origin | api.github.com (oder data.jsdelivr.com), raw.githubusercontent.com | die neueste Versionsnummer von uBlock Origin lesen und seine Scriptlets und Umleitungsdateien herunterladen, die die uBlock-Listen nutzen (zum Beispiel gegen YouTubes Werbeblocker-Sperre) |
 | Nur wenn du **Add to BrowserCraft** klickst | clients2.google.com | diese Erweiterung aus dem Chrome Web Store herunterladen |
 | Einmal am Tag (abschaltbar unter Einstellungen → Updates und Dateien) und wenn du **Nach Updates suchen** klickst | api.github.com, github.com | die neueste Versionsnummer und ihre Versionshinweise lesen; das Update herunterladen, wenn du **Jetzt aktualisieren** klickst |
 | Was du in die Adressleiste tippst | die gewählte Suchmaschine (Google, DuckDuckGo, Bing, Brave) | deine Suche |
@@ -151,7 +153,8 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 - Eigene Regeln: `scripts\filters\*.txt` (uBlock- / AdBlock-Syntax).
 - **Saubere Links** (Einstellungen → Datenschutz, standardmäßig an): Tracking-Teile werden vor dem Öffnen einer Seite aus Adressen entfernt (`utm_…`, `fbclid`, `gclid`, bei Google `ei` / `ved` / `sca_esv`…), und Tracking-Weiterleitungen wie `google.com/url?q=…` führen direkt zum Ziel, sodass die Adressleiste saubere Adressen zeigt. Mit den Regeln von [ClearURLs](https://github.com/ClearURLs/Rules).
 - Cookie-Banner werden automatisch beantwortet (viele Sprachen): standardmäßig **nur notwendige** Cookies („Alle ablehnen“ / „Nur notwendige“ oder das × des Banners, wenn es keine solche Schaltfläche hat) oder **alle akzeptieren** – Einstellungen → Datenschutz. Dort auch abschaltbar.
-- YouTube: Videowerbung wird stummgeschaltet, ans Ende gespult und die **Überspringen**-Schaltfläche mit einem echten (vertrauenswürdigen) Mausklick gedrückt, du musst sie also nie selbst drücken.
+- YouTube: Die uBlock-Listen nehmen die Werbung aus YouTubes Player-Daten, bevor der Player sie liest, mit den Scriptlets von uBlock Origin selbst (aus seiner neuesten Version heruntergeladen und zu Ressourcen für die Engine gemacht; die uBlock-Listen dürfen uBlocks *vertrauenswürdige* Scriptlets nutzen, wie in uBlock, andere Listen und deine eigenen Regeln nicht). Es wird keine Werbung angefordert, also hat YouTube keine blockierte Werbung zu bemerken und zeigt keine Sperre „Werbeblocker verstoßen gegen die Nutzungsbedingungen von YouTube“. Sind die uBlock-Listen aus, nimmt BrowserCrafts eigenes Skript (`youtube.js`) die Werbedaten heraus.
+- YouTube: Videowerbung, die trotzdem kommt, wird stummgeschaltet, ans Ende gespult und die **Überspringen**-Schaltfläche mit einem echten (vertrauenswürdigen) Mausklick gedrückt, du musst sie also nie selbst drücken.
 - **Mehr Filterlisten**: Einstellungen → Datenschutz → *Filterlisten* schaltet weitere Listen nach Gruppen ein: Werbung und Tracker (uBlock Privacy und Unbreak, AdGuard Base und Tracking Protection, Peter Lowes Liste), Störendes (Fanboy Annoyance und Social, AdGuard Annoyances), Sicherheit (uBlock Badware und Resource abuse, Malicious URL Blocklist) und regionale Listen (Deutsch, Russisch, Spanisch, Chinesisch). YouTube: *YouTube-Werbung überspringen, die durchkommt* und *YouTube Shorts ausblenden*.
 - **Spotify** (Webplayer, standardmäßig an): Werbeanfragen werden blockiert, Werbung, die trotzdem läuft, wird stummgeschaltet und übersprungen, Werbebanner und „Upgrade“-Kästen werden ausgeblendet (Einstellungen → Datenschutz → *Spotify-Werbung blockieren*). Das verstößt gegen die Nutzungsbedingungen von Spotify; die Apps sind nicht betroffen.
 
@@ -311,7 +314,7 @@ Alles in `scripts\` neben `BrowserCraft.exe` lässt sich bearbeiten:
 | `settings.html` | den Einstellungs-Tab (Bereiche links) |
 | `lang.json`, `i18n.js` | die Übersetzungen der Oberfläche (Russisch, Deutsch, Spanisch, Chinesisch) |
 | `cookies.js` | welche Cookie-Schaltflächen geklickt werden |
-| `youtube.js` | den YouTube-Werbeüberspringer (läuft auf youtube.com, solange dort der Werbeblocker an ist) |
+| `youtube.js` | das Entfernen der YouTube-Werbedaten (wenn die uBlock-Listen aus sind) und den Werbeüberspringer (läuft auf youtube.com, solange dort der Werbeblocker an ist) |
 | `forms.js` | die Schlüssel-Schaltfläche in Formularen: Adressen, Karten, PayPal, Passwörter |
 | `media.js` | Daten für den Player und die Lautstärke pro Tab |
 | `text.js` | Schriftart und Textgröße der Oberfläche |
@@ -375,6 +378,8 @@ BrowserCraft stammt von [Un1que0ff](https://github.com/Un1que0ff). Es baut auf d
 
 - [adblock-rust](https://github.com/brave/adblock-rust) – die Werbeblocker-Engine – [Brave](https://github.com/brave) (MPL-2.0)
 - [EasyList, EasyPrivacy](https://easylist.to/) ([easylist](https://github.com/easylist/easylist)), [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) ([Raymond Hill](https://github.com/gorhill) und Mitwirkende), [Fanboy's lists](https://www.fanboy.co.nz/) – die Filterlisten
+- [uBlock Origin](https://github.com/gorhill/uBlock) – [Raymond Hill](https://github.com/gorhill) und Mitwirkende (GPL-3.0, aus der neuesten Version heruntergeladen, nicht mitgeliefert) – die Scriptlets und Umleitungsdateien, die die uBlock-Listen nutzen (YouTubes Werbedaten, die Werbeblocker-Sperre)
+- [ReVanced](https://github.com/ReVanced) – die Idee, die Werbung aus YouTubes Player-Daten zu nehmen, bevor der Player sie liest (BrowserCraft hat eigenen Code dafür, in `youtube.js`)
 - [ClearURLs Rules](https://github.com/ClearURLs/Rules) – [Kevin Röbert](https://github.com/KevinRoebert) and contributors (LGPL-3.0, downloaded, not bundled) – die ClearURLs-Regeln, die Funktion „Saubere Links“
 - Optional filter lists: [AdGuard filters](https://github.com/AdguardTeam/AdguardFilters) ([AdGuard](https://adguard.com/)), [Peter Lowe's list](https://pgl.yoyo.org/adservers/), [Malicious URL Blocklist](https://gitlab.com/malware-filter/urlhaus-filter) ([curbengh](https://gitlab.com/curbengh), data from [URLhaus](https://urlhaus.abuse.ch/)), [EasyList Germany, EasyList Spanish, EasyList China](https://easylist.to/), [RU AdList](https://easylist-downloads.adblockplus.org/advblock+cssfixes.txt) – die zusätzlichen Listen, die du einschalten kannst
 - [Spotify Ad Skipper](https://github.com/devycx/spotify-ad-skipper) by [devycx](https://github.com/devycx) (after [simonwep](https://github.com/simonwep)'s original) and [Spotify Ad Shield](https://github.com/YASMANTH-VEMALA/spotify-ad-blocker) by Yasmanth Vemula (MIT) – welche Teile des Spotify-Webplayers Werbung zeigen

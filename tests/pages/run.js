@@ -440,6 +440,37 @@ async function test(name, fn) {
     }
   });
 
+  await test('YouTube: ads taken out of the player data (not when the lists do it)', async () => {
+    const data = { videoDetails: { videoId: 'x' }, adPlacements: [1], adSlots: [2], playerAds: [3], adBreakHeartbeatParams: 'h' };
+    for (const prune of [true, false]) {
+      const p = await page();
+      await p.route('https://www.youtube.com/**', (r) => {
+        if (r.request().url().includes('/youtubei/v1/player')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
+        r.fulfill({ contentType: 'text/html', body: `<script>var ytInitialPlayerResponse = ${JSON.stringify(data)};</script><p>video</p>` });
+      });
+      await p.addInitScript({ content: `window.__bcYT = { skip: true, shorts: false, prune: ${prune} };\n` + read('youtube.js') });
+      await p.goto('https://www.youtube.com/watch?v=x');
+      const got = await p.evaluate(async () => {
+        const keys = (o) => Object.keys(o).sort().join(',');
+        const j = await (await fetch('/youtubei/v1/player', { method: 'POST' })).json();
+        const t = JSON.parse(await (await fetch('/youtubei/v1/player')).text());
+        const nested = JSON.parse(JSON.stringify([{ playerResponse: { adPlacements: [1], streamingData: {} } }]));
+        return {
+          first: keys(window.ytInitialPlayerResponse), json: keys(j), text: keys(t), nested: keys(nested[0].playerResponse),
+          native: Function.prototype.toString.call(JSON.parse).includes('[native code]') && JSON.parse.name === 'parse',
+          plain: JSON.stringify(JSON.parse('{"a":[1,{"b":2}],"c":"adPlacements"}')),
+        };
+      });
+      const all = 'adBreakHeartbeatParams,adPlacements,adSlots,playerAds,videoDetails';
+      const want = prune ? 'videoDetails' : all;
+      assert.deepEqual([got.first, got.json, got.text], [want, want, want]);
+      assert.equal(got.nested, prune ? 'streamingData' : 'adPlacements,streamingData');
+      assert.equal(got.native, true);
+      assert.equal(got.plain, '{"a":[1,{"b":2}],"c":"adPlacements"}');
+      assert.deepEqual(p.errors, []);
+    }
+  });
+
   await browser.close();
   console.log(failed ? `\n${failed} test(s) failed` : '\nall page tests passed');
   process.exit(failed ? 1 : 0);

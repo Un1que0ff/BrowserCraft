@@ -52,6 +52,7 @@ mod notify;
 mod tooltip;
 mod translate;
 mod translate_core;
+mod ubo_resources;
 mod webonly;
 mod savemedia;
 mod sync;
