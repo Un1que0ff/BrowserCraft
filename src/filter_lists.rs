@@ -61,6 +61,13 @@ pub fn enabled(ids: &[String]) -> Vec<&'static List> {
     LISTS.iter().filter(|l| ids.iter().any(|i| i == l.id)).collect()
 }
 
+/// uBlock Origin's own lists may use uBlock's "trusted" scriptlets (the ones
+/// that change what a site's server sends, as against YouTube's ad data), as in
+/// uBlock itself; other lists and your own rules may not.
+pub fn trusted(l: &List) -> bool {
+    l.url.starts_with("https://ublockorigin.github.io/uAssets/")
+}
+
 /// The address with a cache-busting parameter (some list addresses have a query already).
 pub fn fresh_url(url: &str, bust: u64) -> String {
     format!("{url}{}_={bust}", if url.contains('?') { '&' } else { '?' })
@@ -99,8 +106,10 @@ pub fn settings_json(st: &Settings) -> serde_json::Value {
 }
 
 /// Options in front of scripts/youtube.js.
-pub fn youtube_options(st: &Settings) -> String {
-    format!("window.__bcYT = {{ skip: {}, shorts: {} }};\n", st.yt_skip, st.yt_shorts)
+/// `prune`: scripts/youtube.js takes the ads out of the player's data (off when
+/// the page's uBlock scriptlets already do).
+pub fn youtube_options(st: &Settings, prune: bool) -> String {
+    format!("window.__bcYT = {{ skip: {}, shorts: {}, prune: {prune} }};\n", st.yt_skip, st.yt_shorts)
 }
 
 pub fn is_spotify(host: &str) -> bool {
@@ -124,6 +133,8 @@ mod tests {
         assert!(LISTS.iter().all(|l| l.url.starts_with("https://")));
         // The lists BrowserCraft always had stay on by default.
         assert_eq!(default_ids(), ["easylist", "easyprivacy", "ublock", "ublock-quick", "cookies"]);
+        let t: Vec<&str> = LISTS.iter().filter(|l| trusted(l)).map(|l| l.id).collect();
+        assert!(t.contains(&"ublock-quick") && !t.contains(&"easylist") && t.iter().all(|i| i.starts_with("ublock")), "{t:?}");
         assert_eq!(enabled(&["urlhaus".into(), "nope".into(), "easylist".into()]).iter().map(|l| l.id).collect::<Vec<_>>(), ["easylist", "urlhaus"]);
     }
 

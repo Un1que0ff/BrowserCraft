@@ -12,7 +12,6 @@ use std::sync::Mutex;
 
 use adblock::lists::{FilterSet, ParseOptions};
 use adblock::request::Request;
-use adblock::resources::Resource;
 use adblock::Engine;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use windows::Win32::Foundation::HWND;
@@ -102,6 +101,8 @@ pub fn start(hwnd: HWND, force_update: bool) {
             custom.push(("browsercraft".to_string(), builtin));
         }
         let mut wanted: String = lists.iter().map(|l| l.url).collect::<Vec<_>>().join("\n");
+        // (how the lists are read: the uBlock lists with uBlock's trusted scriptlets)
+        wanted.push_str("\nscriptlets:trusted-1");
         for (name, text) in &custom {
             let mut h: u64 = 0xcbf29ce484222325;
             for b in text.bytes() {
@@ -111,6 +112,26 @@ pub fn start(hwnd: HWND, force_update: bool) {
             wanted.push_str(&format!("\ncustom:{name}:{h:x}"));
         }
         let changed = std::fs::read_to_string(&marker).map(|m| m != wanted).unwrap_or(true);
+
+        // uBlock Origin's scriptlets for its lists, from its latest release (a
+        // question every few days, the files only for a new release). On their
+        // own thread, so a slow network never holds up the ad blocker; when new
+        // ones came, the engine is loaded once more (on_ready -> start).
+        std::thread::spawn({
+            let dir = dir.clone();
+            move || {
+                let get = |u: &str| util::get_bytes(u, "", "", 16 << 20);
+                match crate::ubo_resources::refresh(&dir, force_update, REFRESH_SECS, &get) {
+                    Ok(Some(tag)) => {
+                        util::log(&format!("adblock: uBlock Origin {tag} scriptlets"));
+                        AGAIN.store(true, std::sync::atomic::Ordering::SeqCst);
+                        util::post(HWND(hwnd_raw as *mut _), WM_APP_ADBLOCK_READY, 0, 0);
+                    }
+                    Ok(None) => {}
+                    Err(e) => util::log(&format!("adblock: uBlock Origin scriptlets: {e}")),
+                }
+            }
+        });
 
         if force_update || stale || changed {
             // All lists download at the same time (one thread each).
@@ -133,12 +154,12 @@ pub fn start(hwnd: HWND, force_update: bool) {
             let mut any = false;
             for l in &lists {
                 if let Ok(text) = std::fs::read_to_string(dir.join(l.file)) {
-                    set.add_filter_list(text, ParseOptions::default());
+                    set.add_filter_list(text, parse_options(crate::filter_lists::trusted(l)));
                     any = true;
                 }
             }
-            for (_, text) in custom {
-                set.add_filter_list(text, ParseOptions::default());
+            for (name, text) in custom {
+                set.add_filter_list(text, parse_options(name == "browsercraft"));
             }
             if any {
                 let engine = Engine::new_with_filter_set(set);
@@ -156,7 +177,7 @@ pub fn start(hwnd: HWND, force_update: bool) {
 
         // Loaded here, not on the UI thread (it only takes the finished engine).
         let t0 = std::time::Instant::now();
-        let engine = load_engine(&dat, &dir.join(RESOURCES.0));
+        let engine = load_engine(&dat, &dir);
         if engine.is_some() {
             util::log(&format!("adblock: engine loaded in {} ms (background)", t0.elapsed().as_millis()));
         }
@@ -166,8 +187,19 @@ pub fn start(hwnd: HWND, force_update: bool) {
     });
 }
 
-/// The engine from its cache (engine.dat) with the scriptlet resources.
-fn load_engine(dat: &std::path::Path, resources: &std::path::Path) -> Option<Engine> {
+/// How a list is read: `trusted` for uBlock's own lists and BrowserCraft's rules
+/// (they may use uBlock's trusted scriptlets, as in uBlock).
+fn parse_options(trusted: bool) -> ParseOptions {
+    if trusted {
+        ParseOptions { permissions: crate::ubo_resources::TRUSTED, ..Default::default() }
+    } else {
+        ParseOptions::default()
+    }
+}
+
+/// The engine from its cache (engine.dat) with the scriptlet resources:
+/// uBlock Origin's, then Brave's.
+fn load_engine(dat: &std::path::Path, dir: &std::path::Path) -> Option<Engine> {
     let bytes = std::fs::read(dat).ok()?;
     let mut engine = Engine::default();
     if engine.deserialize(&bytes).is_err() {
@@ -175,8 +207,7 @@ fn load_engine(dat: &std::path::Path, resources: &std::path::Path) -> Option<Eng
         let _ = std::fs::remove_file(dat);
         return None;
     }
-    let resources: Vec<Resource> = std::fs::read(resources).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-    engine.use_resources(resources);
+    engine.use_resources(crate::ubo_resources::load(dir, &dir.join(RESOURCES.0)));
     Some(engine)
 }
 
@@ -282,7 +313,8 @@ pub fn document_script(url: &str) -> String {
         let css = css_rules(res.hide_selectors.iter());
         let host = util::host_of(url);
         // YouTube / Spotify: BrowserCraft's own scripts as well (scripts\youtube.js, spotify.js).
-        let yt = site_script(url);
+        // (the uBlock lists' scriptlets take the ads out of YouTube's data themselves)
+        let yt = site_script(url, res.injected_script.contains("adPlacements"));
         if css.is_empty() && res.injected_script.is_empty() && yt.is_empty() {
             return String::new();
         }
@@ -291,7 +323,7 @@ pub fn document_script(url: &str) -> String {
              var css={css};\n\
              if(css){{var add=function(){{var r=document.head||document.documentElement;if(!r)return false;var s=document.createElement('style');s.id='suppa-cosmetic';s.textContent=css;r.appendChild(s);return true;}};\
              if(!add())document.addEventListener('readystatechange',add,{{once:true}});}}\n\
-             {script}\n}})();\n{yt}",
+             var scriptletGlobals={{}};\n{script}\n}})();\n{yt}",
             host = util::js_str(&host),
             css = util::js_str(&css),
             script = res.injected_script,
@@ -310,15 +342,17 @@ pub fn youtube_late_script(url: &str) -> Option<String> {
     if !util::is_web_url(url) || !is_ready() {
         return None;
     }
-    Some(site_script(url)).filter(|s| !s.is_empty())
+    Some(site_script(url, false)).filter(|s| !s.is_empty())
 }
 
 /// BrowserCraft's own scripts for some sites, run with the ad blocker
 /// (Settings -> Privacy -> Ad blocker): the YouTube ad skipper / Shorts
 /// hider and the Spotify ad blocker. Empty elsewhere.
-pub fn site_script(url: &str) -> String {
+/// `lists_prune`: the page's filter-list scriptlets already take the ads out of
+/// YouTube's player data (then scripts/youtube.js does not).
+pub fn site_script(url: &str, lists_prune: bool) -> String {
     let host = util::host_of(url);
-    let opts = crate::app::with(|s| (crate::filter_lists::youtube_options(&s.settings), s.settings.spotify_ads));
+    let opts = crate::app::with(|s| (crate::filter_lists::youtube_options(&s.settings, !lists_prune), s.settings.spotify_ads));
     let Some((yt_opts, spotify)) = opts else { return String::new() };
     if is_youtube(&host) {
         return format!("{yt_opts}{}", crate::scripts::youtube_script());

@@ -50,6 +50,8 @@ mod savemedia;
 mod sqlite;
 mod tooltip;
 mod translate;
+#[path = "../../src/ubo_resources.rs"]
+mod ubo_resources;
 #[path = "../../src/translate_core.rs"]
 mod translate_core;
 #[path = "../../src/webonly.rs"]

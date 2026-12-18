@@ -247,6 +247,12 @@ pub fn download(url: &str, dest: &Path) -> Result<(), String> {
 /// A small text page (up to 4 MB), asked for with this User-Agent and extra
 /// header lines ("Name: value\r\n..."). Windows' own cookies are not sent.
 pub fn get_text(url: &str, user_agent: &str, headers: &str) -> Result<String, String> {
+    get_bytes(url, user_agent, headers, 4 << 20).map(|b| String::from_utf8_lossy(&b).into_owned())
+}
+
+/// A small file (up to `max` bytes, Err when bigger) with this User-Agent and
+/// extra header lines. Any thread.
+pub fn get_bytes(url: &str, user_agent: &str, headers: &str, max: usize) -> Result<Vec<u8>, String> {
     use windows::Win32::Networking::WinInet::*;
     struct H(*mut core::ffi::c_void);
     impl Drop for H {
@@ -284,12 +290,15 @@ pub fn get_text(url: &str, user_agent: &str, headers: &str) -> Result<String, St
             if InternetReadFile(req.0, buf.as_mut_ptr() as *mut _, buf.len() as u32, &mut n).is_err() {
                 return Err(format!("{url}: the download broke off"));
             }
-            if n == 0 || out.len() > 4 << 20 {
+            if n == 0 {
                 break;
             }
             out.extend_from_slice(&buf[..n as usize]);
+            if out.len() > max {
+                return Err(format!("{url}: bigger than {max} bytes"));
+            }
         }
-        Ok(String::from_utf8_lossy(&out).into_owned())
+        Ok(out)
     }
 }
 
