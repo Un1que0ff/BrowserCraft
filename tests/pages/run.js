@@ -525,6 +525,74 @@ async function test(name, fn) {
     }
   });
 
+  await test('YouTube: the wall - player request asks the channel-page way, video loaded again another way, abnormality report dropped, 17 s wait cut, stitched ad jumped', async () => {
+    for (const prune of [true, false]) {
+      const p = await page();
+      await p.route('https://www.youtube.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>video</p>' }));
+      await p.addInitScript({ content: `window.__bcYT = { skip: true, shorts: false, prune: ${prune} };\n` + read('youtube.js') });
+      await p.goto('https://www.youtube.com/watch?v=abc&t=7');
+      const got = await p.evaluate(async () => {
+        const req = () => ({ context: { client: { clientName: 'WEB', hl: 'en' } }, attestationRequest: { x: 1 }, videoId: 'abc' });
+        const asked = () => { const b = JSON.parse(JSON.stringify(req())); return b.params || b.context.client.clientScreen || 'plain'; };
+        const first = asked();
+        const other = JSON.stringify({ context: { client: { clientName: 'WEB' } }, browseId: 'x' });
+        const spaced = JSON.stringify({ a: 1 }, null, 1);
+        const native = Function.prototype.toString.call(JSON.stringify).includes('[native code]');
+        // A player that shows the wall until told otherwise.
+        const wall = { playabilityStatus: { status: 'UNPLAYABLE', errorScreen: { playerErrorMessageRenderer: { subreason: { runs: [{ navigationEndpoint: { commandMetadata: { webCommandMetadata: { url: 'https://support.google.com/youtube/answer/3037019' } } } }] } } } } };
+        const ok = { playabilityStatus: { status: 'OK' }, videoDetails: { videoId: 'abc' } };
+        const pl = document.createElement('div');
+        pl.id = 'movie_player';
+        let resp = wall;
+        const loads = [];
+        let seek = null;
+        let stats = { debug_info: 'normal' };
+        pl.getPlayerResponse = () => resp;
+        pl.loadVideoById = (id, start) => loads.push([id, start, asked()]);
+        pl.getStatsForNerds = () => stats;
+        pl.getProgressState = () => ({ duration: 15, current: 1 });
+        pl.seekTo = (t) => { seek = t; };
+        document.body.appendChild(pl);
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        await wait(1300);
+        const afterOne = loads.length;
+        await wait(4300);
+        const afterTwo = loads.length;
+        resp = ok;
+        await wait(1200);
+        stats = { debug_info: 'SSAP, AD 1' };
+        await wait(1200);
+        // The abnormality callback is dropped, other callbacks run.
+        let flagged = false, plain = false;
+        await Promise.resolve().then(function () { /* onAbnormalityDetected */ flagged = true; });
+        await Promise.resolve().then(() => { plain = true; });
+        // The 17 s wait with the browser's own (bound) function.
+        const t0 = Date.now();
+        const waited = await new Promise((r) => setTimeout(Function.prototype.bind.call(r, null, 0), 17000) && setTimeout(() => r(-1), 1500)).then(() => Date.now() - t0);
+        return { first, other, spaced, native, afterOne, afterTwo, loads, final: loads.length, seek, flagged, plain, waited };
+      });
+      assert.equal(got.other, '{"context":{"client":{"clientName":"WEB"}},"browseId":"x"}');
+      assert.equal(got.spaced, '{\n "a": 1\n}');
+      assert.equal(got.native, true);
+      assert.equal(got.plain, true);
+      if (prune) {
+        assert.equal(got.first, 'CHANNEL');
+        assert.equal(got.afterOne, 1);
+        assert.equal(got.afterTwo, 2);
+        assert.deepEqual(got.loads, [['abc', 7, 'CHANNEL'], ['abc', 7, 'oAEBogYBLg']]);
+        assert.equal(got.flagged, false);
+        assert.ok(got.waited < 1000, 'waited ' + got.waited);
+      } else {
+        assert.equal(got.first, 'plain');
+        assert.deepEqual(got.loads, []);
+        assert.equal(got.flagged, true);
+        assert.ok(got.waited >= 1400, 'waited ' + got.waited);
+      }
+      assert.equal(got.seek, 15);   // the stitched ad is jumped over (ad skipping is on)
+      assert.deepEqual(p.errors, []);
+    }
+  });
+
   await browser.close();
   console.log(failed ? `\n${failed} test(s) failed` : '\nall page tests passed');
   process.exit(failed ? 1 : 0);
