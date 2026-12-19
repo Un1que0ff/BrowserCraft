@@ -1,9 +1,10 @@
-// BrowserCraft - YouTube ad skipper. Runs on youtube.com when the ad blocker
-// is on for it (a backstop for ads the filter lists miss):
+// BrowserCraft - YouTube ad blocker. Runs on youtube.com when the ad blocker
+// is on for it. It is the only thing that does: on YouTube the filter lists
+// block nothing, hide nothing and change no script (adblock.rs, youtube_mode),
+// because YouTube shows its "Ad blockers violate YouTube's Terms of Service"
+// wall when it notices something missing. Instead:
 //  * the ads are taken out of the player's data before the player reads it, so
-//    no ad is asked for and YouTube has no blocked ad to notice (no "Ad blockers
-//    violate YouTube's Terms of Service" wall) - only when the uBlock filter
-//    lists don't already do this on the page (window.__bcYT.prune);
+//    no ad is asked for and there is no blocked ad to notice;
 //  * a video ad that still comes is muted, jumped to its end and its "Skip" button clicked -
 //    with a real (trusted) mouse click from BrowserCraft, because YouTube ignores
 //    clicks made by scripts on that button;
@@ -23,14 +24,18 @@
   // and page requests) and from ytInitialPlayerResponse (the first video, set by an
   // inline script). Without them the player asks for no ad. This is the idea of
   // ReVanced (github.com/ReVanced) and of uBlock Origin's json-prune scriptlets
-  // (github.com/gorhill/uBlock), written anew for BrowserCraft. The uBlock lists do
-  // it themselves (with uBlock's scriptlets) when they are on: then this is off.
+  // (github.com/gorhill/uBlock), written anew for BrowserCraft.
   if (OPT.prune) {
     const KEYS = ['adPlacements', 'adSlots', 'playerAds', 'adBreakHeartbeatParams'];
     const has = Object.prototype.hasOwnProperty;
     const strip = (o) => {
       if (!o || typeof o !== 'object') return;
       for (const k of KEYS) if (has.call(o, k)) delete o[k];
+      // The "Ad blockers are not allowed" pop-up over the player, if it comes anyway.
+      try {
+        const m = o.auxiliaryUi && o.auxiliaryUi.messageRenderers;
+        if (m && has.call(m, 'enforcementMessageViewModel')) delete m.enforcementMessageViewModel;
+      } catch (e) {}
     };
     // A player response, or one inside (playerResponse, [].playerResponse).
     const clean = (o) => {

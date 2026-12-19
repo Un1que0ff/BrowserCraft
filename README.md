@@ -21,7 +21,7 @@ Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is al
 - **Light on CPU and RAM** - background tabs fall asleep and unload automatically; about **0.1 % of one CPU core** when idle.
 - **Private** - no account, no telemetry, no analytics. BrowserCraft itself never sends anything about you anywhere (details below).
 - **Ad and tracker blocker built in** - Brave's ad-block engine with EasyList, EasyPrivacy, uBlock filters and quick fixes and cookie-banner lists, plus your own rules.
-- **No YouTube ad-blocker wall** - the ads are taken out of YouTube's player data before the player reads it (with uBlock Origin's own scriptlets for the uBlock lists), so no ad is requested and YouTube has nothing to notice: no "Ad blockers violate YouTube's Terms of Service" message, with the ad blocker still on.
+- **No YouTube ad-blocker wall** - the ads are taken out of YouTube's player data before the player reads it by BrowserCraft's own script, and on YouTube the filter lists block, hide and change nothing, so no ad is requested and YouTube has nothing to notice: no "Ad blockers violate YouTube's Terms of Service" message, with the ad blocker still on.
 - **YouTube ads skipped** - ads that still get through are muted, jumped to their end and their **Skip** button is pressed for you (with a real click, which YouTube accepts); ad slots in the feed and next to videos are hidden.
 - **Cookie popups handled for you** - **only necessary cookies** by default ("Reject all"), or "Accept all" if you prefer (Settings → Privacy; can be turned off).
 - **Addresses, cards and PayPal** - save several addresses, payment cards and PayPal accounts (typed in Settings or saved from a form you send) and fill them in with one click; cards need Windows Hello first, security codes are never stored.
@@ -151,11 +151,11 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 
 ### Ad blocker and cookie popups
 - Network blocking, cosmetic hiding and anti-ad scriptlets (Brave's `adblock-rust` engine).
-- ≡ → *Ad blocker*: see how many requests were blocked, allow ads on a site, update lists, and which uBlock Origin scriptlets are loaded (needed against YouTube's ad-blocker wall).
+- ≡ → *Ad blocker*: see how many requests were blocked, allow ads on a site, update lists, and which uBlock Origin scriptlets are loaded (the uBlock lists use them on other sites).
 - Your own rules: `scripts\filters\*.txt` (uBlock / AdBlock syntax).
 - **Clean links** (Settings → Privacy, on by default): tracking parts are taken out of addresses before a page opens (`utm_…`, `fbclid`, `gclid`, Google's `ei` / `ved` / `sca_esv`…), and tracking redirects like `google.com/url?q=…` go straight to their target, so the address bar shows clean addresses. With the rules of [ClearURLs](https://github.com/ClearURLs/Rules).
 - Cookie banners are answered automatically (many languages): **only necessary** cookies by default ("Reject all" / "Only necessary", or the banner's × when it has no such button), or **accept all** - Settings → Privacy. Turn off there too.
-- YouTube: the uBlock lists take the ads out of YouTube's player data before the player reads it, with uBlock Origin's own scriptlets (downloaded from its newest release, made into resources for the engine; the uBlock lists may use uBlock's *trusted* scriptlets, as in uBlock, other lists and your own rules may not). No ad is requested, so YouTube has no blocked ad to notice and shows no "Ad blockers violate YouTube's Terms of Service" wall. With the uBlock lists off, BrowserCraft's own script (`youtube.js`) takes the ad data out instead.
+- YouTube: YouTube shows its "Ad blockers violate YouTube's Terms of Service" wall when it notices something missing - a blocked request, a hidden element, a changed script. So on YouTube the filter lists (and your own rules) block nothing, hide nothing and run no scriptlets. Only BrowserCraft's own script (`youtube.js`) runs there: it takes the ads out of YouTube's player data before the player reads it (no ad is requested, so nothing is blocked), removes the ad-blocker pop-up from that data if it comes anyway, and hides the ad slots in the feed.
 - YouTube: video ads that still come are muted, skipped to their end, and the **Skip** button is clicked with a real (trusted) mouse click, so you never have to press it.
 - **More filter lists**: Settings → Privacy → *Filter lists* turns on more lists by group: ads and trackers (uBlock Privacy and Unbreak, AdGuard Base and Tracking Protection, Peter Lowe's), annoyances (Fanboy's Annoyance and Social, AdGuard Annoyances), safety (uBlock Badware and Resource abuse, Malicious URL Blocklist) and regional lists (German, Russian, Spanish, Chinese). YouTube: *Skip YouTube ads that get through* and *Hide YouTube Shorts*.
 - **Spotify** (web player, on by default): its ad requests are blocked, an ad that still plays is muted and skipped, ad banners and "Upgrade" boxes are hidden (Settings → Privacy → *Block Spotify ads*). This is against Spotify's terms of use; the apps are not affected.
@@ -315,7 +315,7 @@ Everything in `scripts\` next to `BrowserCraft.exe` can be edited:
 | `settings.html` | the Settings tab (groups as tabs on the left: Appearance, Corners, Layout, Custom colours, Start and search, Tabs and memory, Privacy, Passwords, Extensions, Backup and import, Update and files) |
 | `lang.json`, `i18n.js` | the interface translations (Russian, German, Spanish, Chinese) |
 | `cookies.js` | which cookie buttons are clicked |
-| `youtube.js` | the YouTube ad-data remover (when the uBlock lists are off) and ad skipper (runs on youtube.com while the ad blocker is on there) |
+| `youtube.js` | the only ad blocker on YouTube: ad-data remover, ad skipper and feed ad-slot hider (runs on youtube.com while the ad blocker is on there) |
 | `forms.js` | the key button in forms: addresses, cards, PayPal, passwords |
 | `media.js` | what the player shows and each tab's own volume |
 | `text.js` | the interface font and text size |
@@ -384,7 +384,7 @@ BrowserCraft is made by [Un1que0ff](https://github.com/Un1que0ff). It builds on,
 
 - [adblock-rust](https://github.com/brave/adblock-rust) – the ad-block engine – [Brave](https://github.com/brave) (MPL-2.0)
 - [EasyList, EasyPrivacy](https://easylist.to/) ([easylist](https://github.com/easylist/easylist)), [uBlock Origin filters](https://github.com/uBlockOrigin/uAssets) ([Raymond Hill](https://github.com/gorhill) and contributors), [Fanboy's lists](https://www.fanboy.co.nz/) – the filter lists
-- [uBlock Origin](https://github.com/gorhill/uBlock) – [Raymond Hill](https://github.com/gorhill) and contributors (GPL-3.0, downloaded from its newest release, not bundled) – the scriptlets and redirect files the uBlock lists use (YouTube's ad data, the ad-blocker wall)
+- [uBlock Origin](https://github.com/gorhill/uBlock) – [Raymond Hill](https://github.com/gorhill) and contributors (GPL-3.0, downloaded from its newest release, not bundled) – the scriptlets and redirect files the uBlock lists use (not on YouTube, where only `youtube.js` runs)
 - [ReVanced](https://github.com/ReVanced) – the idea of taking the ads out of YouTube's player data before the player reads it (BrowserCraft has its own code for it, in `youtube.js`)
 - [ClearURLs Rules](https://github.com/ClearURLs/Rules) – [Kevin Röbert](https://github.com/KevinRoebert) and contributors (LGPL-3.0, downloaded, not bundled) – ClearURLs rules, the Clean links feature
 - Optional filter lists: [AdGuard filters](https://github.com/AdguardTeam/AdguardFilters) ([AdGuard](https://adguard.com/)), [Peter Lowe's list](https://pgl.yoyo.org/adservers/), [Malicious URL Blocklist](https://gitlab.com/malware-filter/urlhaus-filter) ([curbengh](https://gitlab.com/curbengh), data from [URLhaus](https://urlhaus.abuse.ch/)), [EasyList Germany, EasyList Spanish, EasyList China](https://easylist.to/), [RU AdList](https://easylist-downloads.adblockplus.org/advblock+cssfixes.txt) – the extra lists you can turn on

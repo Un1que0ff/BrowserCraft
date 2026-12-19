@@ -492,7 +492,7 @@ async function test(name, fn) {
     }
   });
 
-  await test('YouTube: ads taken out of the player data (not when the lists do it)', async () => {
+  await test('YouTube: ads and the ad-blocker pop-up taken out of the player data (when pruning is on)', async () => {
     const data = { videoDetails: { videoId: 'x' }, adPlacements: [1], adSlots: [2], playerAds: [3], adBreakHeartbeatParams: 'h' };
     for (const prune of [true, false]) {
       const p = await page();
@@ -511,6 +511,7 @@ async function test(name, fn) {
           first: keys(window.ytInitialPlayerResponse), json: keys(j), text: keys(t), nested: keys(nested[0].playerResponse),
           native: Function.prototype.toString.call(JSON.parse).includes('[native code]') && JSON.parse.name === 'parse',
           plain: JSON.stringify(JSON.parse('{"a":[1,{"b":2}],"c":"adPlacements"}')),
+          popup: keys(JSON.parse('{"auxiliaryUi":{"messageRenderers":{"enforcementMessageViewModel":{},"x":1}}}').auxiliaryUi.messageRenderers),
         };
       });
       const all = 'adBreakHeartbeatParams,adPlacements,adSlots,playerAds,videoDetails';
@@ -519,6 +520,7 @@ async function test(name, fn) {
       assert.equal(got.nested, prune ? 'streamingData' : 'adPlacements,streamingData');
       assert.equal(got.native, true);
       assert.equal(got.plain, '{"a":[1,{"b":2}],"c":"adPlacements"}');
+      assert.equal(got.popup, prune ? 'x' : 'enforcementMessageViewModel,x');
       assert.deepEqual(p.errors, []);
     }
   });

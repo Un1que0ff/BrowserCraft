@@ -210,10 +210,9 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
                     }
                 });
                 crate::media::on_load_started(id);
-                // "Allow ads on this site": no blocking rules for that page.
+                // "Allow ads on this site" and YouTube: no blocking rules for that page.
                 if let Some(ucm) = v.user_content_manager() {
-                    let on = app::with(|s| s.settings.adblock && !s.settings.is_allowed(&util::host_of(&uri))).unwrap_or(true);
-                    adblock::attach(&ucm, on);
+                    adblock::attach(&ucm, adblock::rules_on(&uri));
                 }
             }
             LoadEvent::Committed => {
