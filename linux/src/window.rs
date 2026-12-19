@@ -665,6 +665,7 @@ pub fn command(cmd: u16) {
                 }
             });
             adblock::reattach_all();
+            tabs::apply_scripts_setting();
             if let Some(v) = view {
                 v.reload();
             }

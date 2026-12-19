@@ -189,6 +189,7 @@ fn setup(id: u32, controller: ICoreWebView2Controller) {
     if app::with(|s| s.settings.auto_cookies).unwrap_or(false) {
         add_cookie_script(id, &wv);
     }
+    add_early_script(id, &wv);
     register_events(id, &controller, &wv);
     // Theme colour until the first page starts drawing, then the normal white base
     // (pages without a background of their own look as in any browser).
@@ -276,6 +277,82 @@ fn add_cookie_script(id: u32, wv: &ICoreWebView2) {
                 Ok(())
             })),
         );
+    }
+}
+
+/// Changes each time YouTube's script is made again: a registration that
+/// finishes after that is an old one and is taken out again.
+static EARLY_GEN: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// YouTube's ad-block script (adblock::early_script), registered before the
+/// tab's pages load so it always runs before YouTube's own code.
+fn add_early_script(id: u32, wv: &ICoreWebView2) {
+    let js = adblock::early_script();
+    if js.is_empty() {
+        return;
+    }
+    let made = EARLY_GEN.load(std::sync::atomic::Ordering::SeqCst);
+    let w = wv.clone();
+    unsafe {
+        let _ = wv.AddScriptToExecuteOnDocumentCreated(
+            &HSTRING::from(js),
+            &AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(move |res, sid| {
+                if res.is_err() {
+                    return Ok(());
+                }
+                if made != EARLY_GEN.load(std::sync::atomic::Ordering::SeqCst) {
+                    let _ = w.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(sid));
+                    return Ok(());
+                }
+                app::with(|s| {
+                    if let Some(t) = s.tab_mut(id) {
+                        t.early_script_id = Some(sid);
+                    }
+                });
+                Ok(())
+            })),
+        );
+    }
+}
+
+/// Makes YouTube's script again in every open tab: the ad blocker was loaded,
+/// or it was switched on / off, for YouTube too, or YouTube's options changed.
+/// Before a reload of the tab, so the reload already has the new one.
+pub fn apply_early_scripts() {
+    EARLY_GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let tabs = app::with(|s| {
+        s.tabs
+            .iter_mut()
+            .filter_map(|t| {
+                let wv = t.webview.clone()?;
+                Some((t.id, wv, t.early_script_id.take()))
+            })
+            .collect::<Vec<_>>()
+    })
+    .unwrap_or_default();
+    for (id, wv, old) in tabs {
+        if let Some(old) = old {
+            unsafe {
+                let _ = wv.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(old));
+            }
+        }
+        add_early_script(id, &wv);
+    }
+}
+
+/// YouTube pages that started before the ad blocker was ready load again.
+pub fn reload_missed() {
+    let tabs = app::with(|s| {
+        s.tabs
+            .iter_mut()
+            .filter_map(|t| if std::mem::take(&mut t.adblock_missed) { t.webview.clone() } else { None })
+            .collect::<Vec<_>>()
+    })
+    .unwrap_or_default();
+    for wv in tabs {
+        unsafe {
+            let _ = wv.Reload();
+        }
     }
 }
 
@@ -438,8 +515,15 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
                     t.blocked = 0;
                     t.suspended = false;
                     let old = t.doc_script_id.take();
+                    // YouTube: its script is in the tab already (adblock::early_script);
+                    // a page that starts before the ad blocker is ready loads again.
+                    let early = enabled && adblock::is_early_host(&util::host_of(&uri));
+                    if early && !adblock::is_ready() {
+                        t.adblock_missed = true;
+                    }
+                    let early = early && t.early_script_id.is_some();
                     ui::update_tab_by_id(s, id);
-                    Some((enabled, old))
+                    Some((enabled && !early, old))
                 })
                 .flatten();
                 let Some((enabled, old)) = r else { return Ok(()) };

@@ -149,7 +149,7 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 
 ### Ad blocker and cookie popups
 - Network blocking, cosmetic hiding and anti-ad scriptlets (Brave's `adblock-rust` engine).
-- ≡ → *Ad blocker*: see how many requests were blocked, allow ads on a site, update lists.
+- ≡ → *Ad blocker*: see how many requests were blocked, allow ads on a site, update lists, and which uBlock Origin scriptlets are loaded (needed against YouTube's ad-blocker wall).
 - Your own rules: `scripts\filters\*.txt` (uBlock / AdBlock syntax).
 - **Clean links** (Settings → Privacy, on by default): tracking parts are taken out of addresses before a page opens (`utm_…`, `fbclid`, `gclid`, Google's `ei` / `ved` / `sca_esv`…), and tracking redirects like `google.com/url?q=…` go straight to their target, so the address bar shows clean addresses. With the rules of [ClearURLs](https://github.com/ClearURLs/Rules).
 - Cookie banners are answered automatically (many languages): **only necessary** cookies by default ("Reject all" / "Only necessary", or the banner's × when it has no such button), or **accept all** - Settings → Privacy. Turn off there too.

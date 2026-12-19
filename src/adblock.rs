@@ -221,6 +221,10 @@ pub fn on_ready() {
     ENGINE.with(|e| *e.borrow_mut() = Some(engine));
     COSMETIC.with(|c| c.borrow_mut().clear());
     util::log(&format!("startup: ad blocker ready at {} ms", crate::util::since_start_ms()));
+    // YouTube's script in every tab, and YouTube pages that opened before the
+    // ad blocker was ready load again (they would show YouTube's wall).
+    crate::webview::apply_early_scripts();
+    crate::webview::reload_missed();
 }
 
 pub fn is_ready() -> bool {
@@ -298,10 +302,42 @@ fn css_rules<'a>(selectors: impl IntoIterator<Item = &'a String>) -> String {
     css
 }
 
+/// YouTube's hosts. Their ad-block script is registered in every tab ahead of
+/// time (early_script), not when a page starts (document_script).
+const EARLY_HOSTS: [&str; 3] = ["www.youtube.com", "m.youtube.com", "music.youtube.com"];
+
+pub fn is_early_host(host: &str) -> bool {
+    EARLY_HOSTS.contains(&host)
+}
+
+/// One script for YouTube's hosts, registered in every tab before its pages
+/// load (webview::apply_early_scripts). A script added when a navigation
+/// starts can come too late in WebView2: YouTube's own code then reads its ad
+/// data before uBlock's scriptlets take the ads out, and shows its "Ad blockers
+/// violate YouTube's Terms of Service" wall. Empty until the engine is ready.
+pub fn early_script() -> String {
+    if !is_ready() {
+        return String::new();
+    }
+    let Some(on) = crate::app::with(|s| EARLY_HOSTS.map(|h| s.settings.adblock && !s.settings.is_allowed(h))) else { return String::new() };
+    let mut out = String::new();
+    for (host, on) in EARLY_HOSTS.iter().zip(on) {
+        let js = if on { page_script(&format!("https://{host}/"), false) } else { String::new() };
+        if !js.is_empty() {
+            out.push_str(&format!("if(location.hostname==={}){{\n{js}\n}}\n", util::js_str(host)));
+        }
+    }
+    out
+}
+
 /// Script injected at document start for a navigation to `url`: hides
 /// site-specific ad elements and runs anti-ad scriptlets (e.g. YouTube).
 /// Empty when nothing applies.
 pub fn document_script(url: &str) -> String {
+    page_script(url, true)
+}
+
+fn page_script(url: &str, keep: bool) -> String {
     if !util::is_web_url(url) {
         return String::new();
     }
@@ -309,7 +345,9 @@ pub fn document_script(url: &str) -> String {
         let e = e.borrow();
         let Some(engine) = e.as_ref() else { return String::new() };
         let res = engine.url_cosmetic_resources(url);
-        remember(url, res.generichide, &res.exceptions);
+        if keep {
+            remember(url, res.generichide, &res.exceptions);
+        }
         let css = css_rules(res.hide_selectors.iter());
         let host = util::host_of(url);
         // YouTube / Spotify: BrowserCraft's own scripts as well (scripts\youtube.js, spotify.js).

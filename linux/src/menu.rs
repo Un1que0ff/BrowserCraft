@@ -207,8 +207,14 @@ pub fn adblock_items() -> Vec<Item> {
     });
     let Some((on, site_off, host)) = r else { return Vec::new() };
     let status = if !crate::adblock::is_ready() { tr("Filter lists loading...") } else { tr("Blocking ads and trackers") };
+    // uBlock Origin's scriptlets (the uBlock lists need them, e.g. against YouTube's wall).
+    let ubo = match crate::ubo_resources::version(&util::sub_dir("filters")) {
+        Some(v) => trf("uBlock Origin scriptlets: {}", &[&v]),
+        None => tr("uBlock Origin scriptlets: not downloaded yet"),
+    };
     let mut items = vec![
         Item::new(0, status).enabled(false),
+        Item::new(0, ubo).enabled(false),
         Item::sep(),
         Item::cmd(CMD_TOGGLE_ADBLOCK, tr("Ad blocker enabled")).checked(on),
     ];

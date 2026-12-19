@@ -223,6 +223,8 @@ fn set(key: &str, v: &serde_json::Value) {
     let mut theme_changed = false;
     let mut autofill_changed = false;
     let mut adblock_changed = false;
+    // YouTube's ad-block script in the tabs is made again (webview::apply_early_scripts).
+    let mut early_changed = false;
     let mut lists_changed = false;
     let mut cookies_changed = false;
     let mut layout_changed = false;
@@ -326,6 +328,7 @@ fn set(key: &str, v: &serde_json::Value) {
             "adblock" => {
                 st.adblock = b;
                 adblock_changed = true;
+                early_changed = true;
             }
             "cookies" => {
                 st.auto_cookies = b;
@@ -367,8 +370,14 @@ fn set(key: &str, v: &serde_json::Value) {
                     lists_changed = true;
                 }
             }
-            "yt_skip" => st.yt_skip = b,
-            "yt_shorts" => st.yt_shorts = b,
+            "yt_skip" => {
+                st.yt_skip = b;
+                early_changed = true;
+            }
+            "yt_shorts" => {
+                st.yt_shorts = b;
+                early_changed = true;
+            }
             "spotify_ads" => {
                 st.spotify_ads = b;
                 lists_changed = true;
@@ -408,7 +417,10 @@ fn set(key: &str, v: &serde_json::Value) {
             }
             "sleep" => st.sleep_minutes = n.clamp(1, 600),
             "discard" => st.discard_minutes = n.min(1440),
-            "allow_remove" => st.allow.retain(|a| *a != text),
+            "allow_remove" => {
+                st.allow.retain(|a| *a != text);
+                early_changed = true;
+            }
             _ => return,
         }
         settings::save(&s.settings);
@@ -425,6 +437,9 @@ fn set(key: &str, v: &serde_json::Value) {
     }
     if cookies_changed {
         webview::apply_cookie_setting();
+    }
+    if early_changed {
+        webview::apply_early_scripts();
     }
     if layout_changed {
         ui::layout();

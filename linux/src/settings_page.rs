@@ -311,7 +311,10 @@ fn set(key: &str, v: &serde_json::Value) {
             }
             "sleep" => st.sleep_minutes = n.clamp(1, 600),
             "discard" => st.discard_minutes = n.min(1440),
-            "allow_remove" => st.allow.retain(|a| *a != text),
+            "allow_remove" => {
+                st.allow.retain(|a| *a != text);
+                scripts_changed = true;
+            }
             "cookie_mode" => {
                 st.cookie_mode = if text == "all" { "all".into() } else { "necessary".into() };
                 scripts_changed = true;
@@ -338,8 +341,14 @@ fn set(key: &str, v: &serde_json::Value) {
                     lists_changed = true;
                 }
             }
-            "yt_skip" => st.yt_skip = b,
-            "yt_shorts" => st.yt_shorts = b,
+            "yt_skip" => {
+                st.yt_skip = b;
+                scripts_changed = true;
+            }
+            "yt_shorts" => {
+                st.yt_shorts = b;
+                scripts_changed = true;
+            }
             "spotify_ads" => {
                 st.spotify_ads = b;
                 lists_changed = true;
