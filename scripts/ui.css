@@ -410,12 +410,17 @@ body.tabs-underline .tab.inc { background: color-mix(in srgb, var(--incognito) 3
 
 /* Glow and shadows (on by default): soft depth, no extra work while idle. */
 body.fx button, body.fx .tab:not(.dragging) { transition-property: background-color, color, box-shadow, width, transform, opacity, padding, margin; transition-duration: .14s, .14s, .14s, .18s, .18s, .18s, .18s, .18s; }
-body.fx .tab.active:not(.inc) { box-shadow: 0 0 16px -6px var(--accent); }
-body.fx.tabs-outline .tab.active:not(.inc) { box-shadow: inset 0 0 0 2px var(--accent), 0 0 16px -6px var(--accent); }
-body.fx.tabs-underline .tab.active:not(.inc) { box-shadow: inset 0 -3px 0 var(--accent), 0 6px 14px -10px var(--accent); }
-body.fx.tabs-underline.tabs-below .tab.active:not(.inc) { box-shadow: inset 0 3px 0 var(--accent), 0 -6px 14px -10px var(--accent); }
-body.fx #addr-box { transition: box-shadow .18s ease, border-color .18s ease; }
-body.fx #addr-box:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+/* The glow is drawn inside the selected tab (the tab row clips anything
+   outside it): it fades from the edge / the line inwards. */
+body.fx { --glow: color-mix(in srgb, var(--accent) 55%, transparent); --glow-soft: color-mix(in srgb, var(--accent) 28%, transparent); }
+body.fx .tab.active:not(.inc) { background-image: linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,0) 70%); box-shadow: inset 0 1px rgba(255,255,255,.35); }
+body.fx.tabs-outline .tab.active:not(.inc) { background-image: radial-gradient(120% 140% at 50% 100%, var(--glow-soft), transparent 70%); box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 14px -2px var(--glow); }
+body.fx.tabs-underline .tab.active:not(.inc) { background-image: linear-gradient(to top, var(--glow), transparent 75%); box-shadow: inset 0 -3px 0 var(--accent); }
+body.fx.tabs-underline.tabs-below .tab.active:not(.inc) { background-image: linear-gradient(to bottom, var(--glow), transparent 75%); box-shadow: inset 0 3px 0 var(--accent); }
+body.fx.tabs-underline .col .tab.active:not(.inc) { background-image: linear-gradient(to right, var(--glow), transparent 75%); box-shadow: inset 3px 0 0 var(--accent); }
+/* Address bar: a soft halo that fades out (no hard ring). */
+body.fx #addr-box { transition: box-shadow .25s ease, border-color .18s ease; }
+body.fx #addr-box:focus-within { box-shadow: 0 0 10px 0 var(--glow), 0 0 3px 0 var(--glow-soft); }
 body.fx button:active:not(:disabled) { transform: scale(.94); }
 body.fx button.nav:hover svg { color: var(--accent); }
 
