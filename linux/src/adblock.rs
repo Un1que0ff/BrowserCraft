@@ -377,8 +377,7 @@ pub fn reattach_all() {
     use crate::wk::*;
     let views = app::with(|s| s.tabs.iter().filter_map(|t| t.view.clone()).collect::<Vec<_>>()).unwrap_or_default();
     for v in views {
-        let host = util::host_of(&v.uri().map(|u| u.to_string()).unwrap_or_default());
-        let on = app::with(|s| s.settings.adblock && !s.settings.is_allowed(&host)).unwrap_or(true);
+        let on = rules_on(&v.uri().map(|u| u.to_string()).unwrap_or_default());
         if let Some(ucm) = v.user_content_manager() {
             attach(&ucm, on);
         }
@@ -434,6 +433,10 @@ fn page_script(url: &str, keep: bool) -> String {
     if !util::is_web_url(url) {
         return String::new();
     }
+    // YouTube: only BrowserCraft's own script (see youtube_mode).
+    if youtube_mode(url) {
+        return site_script(url, false);
+    }
     ENGINE.with(|e| {
         let e = e.borrow();
         let Some(engine) = e.as_ref() else { return String::new() };
@@ -469,6 +472,23 @@ fn is_youtube(host: &str) -> bool {
     host == "youtube.com" || host.ends_with(".youtube.com")
 }
 
+/// YouTube notices an ad blocker by what goes missing (a blocked request, a
+/// hidden element, a changed script) and then shows its "Ad blockers violate
+/// YouTube's Terms of Service" wall. So on YouTube pages the filter lists do
+/// nothing: no blocking rules, no hidden elements, no scriptlets. Only
+/// scripts/youtube.js runs (ads taken out of the player's data, an ad that
+/// still comes skipped, ad slots hidden). The same as on Windows.
+pub fn youtube_mode(page_url: &str) -> bool {
+    util::is_web_url(page_url) && is_youtube(&util::host_of(page_url))
+}
+
+/// Blocking rules for a page at `page_url`: the ad blocker is on, the site is
+/// not allowed, and it is not YouTube (youtube_mode).
+pub fn rules_on(page_url: &str) -> bool {
+    let host = util::host_of(page_url);
+    !youtube_mode(page_url) && app::with(|s| s.settings.adblock && !s.settings.is_allowed(&host)).unwrap_or(true)
+}
+
 /// `lists_prune`: the page's filter-list scriptlets already take the ads out of
 /// YouTube's player data (then scripts/youtube.js does not).
 pub fn site_script(url: &str, lists_prune: bool) -> String {
@@ -499,6 +519,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /// Returns JS that injects generic hide rules for the given page, or empty.
 pub fn generic_hide_script(url: &str, message_json: &str) -> String {
     let Ok(mut v) = serde_json::from_str::<Collected>(message_json) else { return String::new() };
+    if youtube_mode(url) {
+        return String::new();
+    }
     v.c.truncate(5000);
     v.i.truncate(5000);
     ENGINE.with(|e| {
@@ -522,4 +545,20 @@ pub fn generic_hide_script(url: &str, message_json: &str) -> String {
             util::js_str(&css_rules(sels.iter()))
         )
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn youtube_mode_only_on_youtube() {
+        assert!(youtube_mode("https://www.youtube.com/watch?v=x"));
+        assert!(youtube_mode("https://m.youtube.com/"));
+        assert!(youtube_mode("https://music.youtube.com/"));
+        assert!(!youtube_mode("https://notyoutube.com/"));
+        assert!(!youtube_mode("https://youtube.com.evil.test/"));
+        assert!(!youtube_mode("https://example.com/?u=youtube.com"));
+        assert!(!youtube_mode(""));
+    }
 }

@@ -260,6 +260,10 @@ pub fn check(url: &str, source_url: &str, ctx: COREWEBVIEW2_WEB_RESOURCE_CONTEXT
     if !util::is_web_url(url) {
         return Verdict::Allow;
     }
+    // YouTube: nothing is blocked (see youtube_mode).
+    if youtube_mode(source_url) {
+        return Verdict::Allow;
+    }
     ENGINE.with(|e| {
         let e = e.borrow();
         let Some(engine) = e.as_ref() else { return Verdict::Allow };
@@ -341,6 +345,10 @@ fn page_script(url: &str, keep: bool) -> String {
     if !util::is_web_url(url) {
         return String::new();
     }
+    // YouTube: only BrowserCraft's own script (see youtube_mode).
+    if youtube_mode(url) {
+        return site_script(url, false);
+    }
     ENGINE.with(|e| {
         let e = e.borrow();
         let Some(engine) = e.as_ref() else { return String::new() };
@@ -372,6 +380,18 @@ fn page_script(url: &str, keep: bool) -> String {
 
 pub fn is_youtube(host: &str) -> bool {
     host == "youtube.com" || host.ends_with(".youtube.com")
+}
+
+/// YouTube notices an ad blocker by what goes missing: a request that was
+/// blocked, an element that was hidden, a script that was changed. Then it
+/// shows its "Ad blockers violate YouTube's Terms of Service" wall. So on
+/// YouTube (a page there, or a request made by one) the filter lists do
+/// nothing at all: no blocked requests, no hidden elements, no scriptlets. Only
+/// scripts/youtube.js runs: it takes the ads out of the player's data before
+/// the player reads them (so no ad is asked for and nothing is blocked), skips
+/// an ad that still comes and hides the ad slots in the feed.
+pub fn youtube_mode(page_url: &str) -> bool {
+    util::is_web_url(page_url) && is_youtube(&util::host_of(page_url))
 }
 
 /// The YouTube / Spotify scripts for a page that has finished loading (in case
@@ -417,7 +437,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /// Returns JS that injects generic hide rules for the given page, or empty.
 pub fn generic_hide_script(url: &str, message_json: &str) -> String {
     let Ok(mut v) = serde_json::from_str::<Collected>(message_json) else { return String::new() };
-    if v.t != "suppa-cos" {
+    if v.t != "suppa-cos" || youtube_mode(url) {
         return String::new();
     }
     v.c.truncate(5000);
