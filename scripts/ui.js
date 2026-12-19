@@ -16,7 +16,9 @@
 const $ = (id) => document.getElementById(id);
 const post = (msg) => window.chrome.webview.postMessage(msg);
 
-const TAB_MAX = 220, TAB_MIN = 48, TAB_GAP = 3;
+// TAB_MAX: Settings -> Tabs and effects -> Tab width (BrowserCraft sends it).
+let TAB_MAX = 220;
+const TAB_MIN = 48, TAB_GAP = 3;
 // The selected tab's width when tabs are squeezed (room for its name).
 const ACTIVE_W = 180;
 
@@ -50,6 +52,26 @@ function setTheme(isDark, notify) {
     const cs = getComputedStyle(document.body);
     post({ cmd: 'set_theme', dark, bg: cs.getPropertyValue('--bg').trim(), border: cs.getPropertyValue('--border').trim() });
   }
+}
+
+// Settings -> Look: tab style, animations, glow and shadows, pixel shift.
+function applyLook(m) {
+  const cl = document.body.classList;
+  cl.toggle('tabs-outline', m.tab_style === 'outline');
+  cl.toggle('tabs-underline', m.tab_style === 'underline');
+  cl.toggle('no-anim', m.animations === false);
+  cl.toggle('fx', m.effects !== false);
+  if (Array.isArray(m.shift)) setShift(m.shift[0], m.shift[1]);
+  if (typeof m.tab_width === 'number' && m.tab_width !== TAB_MAX) {
+    TAB_MAX = Math.max(120, Math.min(360, m.tab_width));
+    if (state.tabs.length) layoutTabs();
+  }
+}
+// Pixel shift: text and icons x / y px from their place (a pixel per step).
+function setShift(x, y) {
+  const st = document.body.style;
+  st.setProperty('--sx', (Number(x) || 0) + 'px');
+  st.setProperty('--sy', (Number(y) || 0) + 'px');
 }
 
 // ---------- tabs ----------
@@ -955,6 +977,7 @@ window.chrome.webview.addEventListener('message', (e) => {
     if (window.SuppaI18n) SuppaI18n.set(m.lang || 'en');   // interface language
     if (window.SuppaText) SuppaText.apply(m.font || '', m.text_size || 100);   // font and text size
     applyColors(m.colors);
+    applyLook(m);
     document.body.classList.toggle('saved', !!m.saved);
     document.body.classList.toggle('locked', !!m.locked);
     if (Array.isArray(m.order) && m.order.length === 3) order = m.order;
@@ -976,6 +999,8 @@ window.chrome.webview.addEventListener('message', (e) => {
     if (!m.rows) applyRows();
     if (m.rows) { rows = m.rows.slice(); applyRows(); }
     setTheme(m.dark, true);
+  } else if (m.type === 'shift') {
+    setShift(m.x, m.y);
   } else if (m.type === 'autofill') {
     // Only if you have not typed on since, and the cursor is at the end.
     if (m.seq === sugSeq && document.activeElement === addr && addr.value === sugTyped && addr.selectionStart === addr.value.length

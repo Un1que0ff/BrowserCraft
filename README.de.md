@@ -35,7 +35,7 @@ Geschrieben in Rust auf Basis von Microsoft **WebView2**, der Chromium-Engine, d
 - **Leiste mit gespeicherten Tabs** mit Ordnern und Drag & Drop, ein ☆ speichert eine Seite mit einem Klick.
 - **Deine Anordnung** – Tabs, Adressleiste und gespeicherte Tabs jeweils, wo du willst: oben, unten oder als Spalte links/rechts (z. B. Adressleiste oben, Tabs und gespeicherte Tabs links).
 - **Deine Sprache** – Englisch, Russisch, Deutsch, Spanisch oder Chinesisch (standardmäßig die Windows-Sprache; Einstellungen → Darstellung → Sprache).
-- **Dein Aussehen** – Designs dunkler / dunkel / hell / heller, eine Tönung über die ganze Oberfläche, jede Akzentfarbe (oder der Windows-Akzent), jede Oberflächenfarbe, runde oder Squircle-Ecken, welche Tab-Ecken rund sind, fünf Symbolstile, Oberflächengröße.
+- **Dein Aussehen** – Designs OLED (reines Schwarz) / dunkler / dunkel / hell / heller, eine Tönung über die ganze Oberfläche, jede Akzentfarbe (oder der Windows-Akzent), jede Oberflächenfarbe, runde oder Squircle-Ecken, welche Tab-Ecken rund sind, fünf Symbolstile, Oberflächengröße, gefüllte / umrissene / unterstrichene Tabs und ihre Breite, Leuchten und Schatten, Animationen an oder aus.
 - **Inkognito-Tabs**, Tabs sortieren, Tab in ein neues Fenster ziehen, Wiederherstellung nach Absturz, Sicherung & Wiederherstellung, Lesezeichenimport.
 - **Passwortmanager** – gespeicherte Passwörter ansehen, suchen, kopieren und löschen (vorher wird Windows Hello oder dein Windows-Passwort abgefragt); Import aus Firefox, Chrome, Edge oder Brave und Export als `.csv`.
 - **Verlauf, Downloads und Verknüpfungen** – eine durchsuchbare Verlaufsseite, eine Download-Schaltfläche neben der Adressleiste, die sich beim Herunterladen mit deiner Akzentfarbe füllt, und deine meistbesuchten Seiten mit ihren Symbolen auf einer Startseite in deinem Design.
@@ -140,6 +140,8 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 - **Tab-Suche**: `Strg+Umschalt+A` (≡ → Tabs und Verlauf durchsuchen) – tippe ein paar Buchstaben, um offene Tabs, kürzlich geschlossene Tabs und Seiten aus dem Verlauf zu finden; Pfeiltasten und Enter (oder ein Klick) wechseln zum Tab oder öffnen die Seite. Ohne Tippen ist der vorige Tab gewählt, so wechselt `Strg+Umschalt+A`, `Enter` hin und her.
 - **Vorschläge in der Adressleiste**: Beim Tippen wird `git` zu `github.com` ergänzt (aus den Websites, die du am häufigsten besuchst; einfach weitertippen, um es zu ersetzen), und eine Liste unter der Adressleiste im Design von BrowserCraft zeigt offene Tabs (*Zum Tab wechseln*), Seiten aus dem Verlauf und Suchen deiner Suchmaschine. ↑/↓ wählen, Enter öffnet, Esc schließt. Das Suchfeld der Startseite schlägt genauso vor (und eine dort getippte Adresse öffnet die Website). Suchvorschläge lassen sich ausschalten: Einstellungen → Start und Suche.
 - **Wiederherstellung nach Absturz**: offene Tabs und Gruppen werden 2 Sekunden nach jeder Änderung gespeichert und kommen nach einem Absturz immer zurück.
+- **Hängende Seiten erholen sich selbst**: Hört der Prozess einer Seite auf zu antworten (sie lädt endlos, Neu laden hilft nicht), bekommt sie automatisch einen neuen; Neu laden, Zurück und Vorwärts tun dasselbe, wenn die Seite 3 Sekunden nicht antwortet – den Tab zu schließen und neu zu öffnen ist nicht nötig. Ein im Hintergrund schlafender Tab wacht immer auf, wenn du zu ihm wechselst.
+- **Pixelverschiebung gegen OLED-Einbrennen** (Einstellungen → Aussehen → Bildschirmschutz, funktioniert mit jedem Design): Text und Symbole, die sich nie bewegen, nutzen auf einem OLED-Bildschirm die Pixel darunter langsam ab. Mit Pixelverschiebung bewegen sie sich pixelweise in einem kleinen Quadrat (alle 30 Sekunden bis 1 Stunde, Standard 1 Minute; 1–4 px, Standard 2), zu wenig, um es zu bemerken, wie bei OLED-Monitoren und -Fernsehern. Webseiten können sich mitbewegen.
 
 ### Gespeicherte Tabs (Lesezeichen)
 - ☆ am Ende der Adressleiste speichert die aktuelle Seite (★ = gespeichert, erneuter Klick entfernt sie), oder Rechtsklick auf einen Tab → *Speichern*.
@@ -281,7 +283,7 @@ Dieselben Tasten wie in Chrome, Edge und Firefox. `F1` (≡ → Hilfe und Feedba
 
 ### Tests
 
-Jeder Push startet auf GitHub [Tests](.github/workflows/tests.yml): Unit-Tests unter Windows und Linux, den Selbsttest des Programms auf echtem Windows (Oberfläche und eine Seite laden in WebView2) und unter Linux, das Setup beim Aktualisieren einer Suppa-Browser-Installation und beim Deinstallieren (`tests/windows/setup-test.ps1`) sowie die Oberflächenseiten in Chromium (`tests/pages/run.js`).
+Jeder Push startet auf GitHub [Tests](.github/workflows/tests.yml): Unit-Tests unter Windows und Linux, den Selbsttest des Programms auf echtem Windows (Oberfläche und eine Seite laden in WebView2, und eine hängende Seite kommt nach Neu laden zurück) und unter Linux, das Setup beim Aktualisieren einer Suppa-Browser-Installation und beim Deinstallieren (`tests/windows/setup-test.ps1`) sowie die Oberflächenseiten in Chromium (`tests/pages/run.js`).
 
 ### Linux
 
@@ -340,6 +342,7 @@ Alles in `scripts\` neben `BrowserCraft.exe` lässt sich bearbeiten:
 | `src/app.rs` | Gemeinsamer Zustand, Tabs, Gruppen, Befehls-IDs |
 | `src/window.rs` | Hauptfenster, Nachrichtenschleife, Befehle, Rahmen, Update/Neustart, Wiederherstellung nach Absturz |
 | `src/ui.rs` | HTML-Symbolleiste, Anordnung von Leiste und Seite (jede Zeile oben/unten/links/rechts), Größe, Designfarben und Tönung, Fenstersymbol |
+| `src/pixel_shift.rs` | Pixelverschiebung (mit Linux geteilt): der Weg Pixel für Pixel über ein kleines Quadrat, getestet |
 | `src/winbtn.rs` | Fensterschaltflächen über der Seite, wenn oben keine Zeile ist |
 | `src/tabs.rs` / `src/groups.rs` | Tabs (öffnen, schließen, sortieren, abtrennen) / Tab-Gruppen |
 | `src/webview.rs` | WebView2-Einrichtung, Seitenereignisse, Abfangen von Anfragen, Kontextmenüs der Seiten |

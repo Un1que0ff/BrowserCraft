@@ -132,6 +132,8 @@
   /* circles stay circles */
   body.squircle .swatch, body.squircle .tabshape button, body.squircle .sw span::before,
   body.squircle input[type=range]::-webkit-slider-thumb { corner-shape: round; }
+  /* options that only matter while their switch is on (e.g. pixel shift) */
+  .row.off { opacity: .45; pointer-events: none; }
   /* button groups (theme, icon style, ...): the chosen one is accent */
   .seg { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   /* Tab corners: a big tab with a clickable dot in each corner */
@@ -320,9 +322,10 @@
     <section>
       <h2>Theme</h2>
       <div class="row">
-        <div class="label">Theme<small>System = light or dark like Windows. Darker = black background, Lighter = white</small></div>
+        <div class="label">Theme<small>System = light or dark like Windows. Darker = black background, Lighter = white</small><small>OLED = pure black everywhere: black pixels are off on an OLED screen, so it saves power and wears the screen less. Pixel shift (below) works with every theme</small></div>
         <div class="seg" id="theme">
           <button data-v="system">System</button>
+          <button data-v="oled">OLED</button>
           <button data-v="darker">Darker</button>
           <button data-v="dark">Dark</button>
           <button data-v="light">Light</button>
@@ -349,6 +352,58 @@
           <button data-v="black">Black</button>
           <button data-v="white">White</button>
         </div>
+      </div>
+    </section>
+    <section>
+      <h2>Tabs and effects</h2>
+      <div class="row">
+        <div class="label">Tab style<small>Filled = coloured tabs, Outline = only a thin line around each tab, Underline = flat tabs with a line under the selected one</small></div>
+        <div class="seg" id="tab_style">
+          <button data-v="filled">Filled</button>
+          <button data-v="outline">Outline</button>
+          <button data-v="underline">Underline</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="label">Tab width<small>The widest a tab gets: wider tabs show more of the page name. When the row is full, all tabs get narrower</small></div>
+        <input type="range" id="tab_width" min="120" max="360" step="10">
+        <span id="tab_width-val" class="muted" style="width:60px;text-align:right;white-space:nowrap"></span>
+        <button class="reset" id="tab_width-reset" title="Back to 220 px">220 px</button>
+      </div>
+      <div class="row">
+        <div class="label">Glow and shadows<small>A soft glow around the selected tab and the address bar, buttons that react to clicks</small></div>
+        <label class="sw"><input type="checkbox" id="effects"><span></span></label>
+      </div>
+      <div class="row">
+        <div class="label">Animations<small>Tabs slide and fade. Off = everything changes at once (also off when the system asks for less motion)</small></div>
+        <label class="sw"><input type="checkbox" id="animations"><span></span></label>
+      </div>
+    </section>
+    <section>
+      <h2>Screen care</h2>
+      <div class="row">
+        <div class="label">Pixel shift<small>Against burn-in on OLED screens: text and icons that never move slowly wear the pixels under them. With this on, they move one pixel at a time inside a small square, too little to notice, like the pixel shift of OLED monitors and TVs</small></div>
+        <label class="sw"><input type="checkbox" id="pixel_shift"><span></span></label>
+      </div>
+      <div class="row shift-opt">
+        <div class="label">Move every<small>One pixel per step. 1 minute is a good start</small></div>
+        <select id="shift_interval">
+          <option value="30">30 seconds</option>
+          <option value="60">1 minute</option>
+          <option value="120">2 minutes</option>
+          <option value="300">5 minutes</option>
+          <option value="900">15 minutes</option>
+          <option value="3600">1 hour</option>
+        </select>
+      </div>
+      <div class="row shift-opt">
+        <div class="label">How far<small>The most it moves from its place in each direction</small></div>
+        <input type="range" id="shift_px" min="1" max="4" step="1">
+        <span id="shift_px-val" class="muted" style="width:38px;text-align:right"></span>
+      </div>
+      <div class="row shift-opt">
+        <div class="label">Move web pages too<small>The page moves with the interface; it gets a few pixels smaller on each side for that</small></div>
+        <label class="sw"><input type="checkbox" id="shift_pages"><span></span></label>
       </div>
     </section>
     <section>
@@ -846,7 +901,7 @@
 const $ = (id) => document.getElementById(id);
 const post = (m) => window.chrome.webview.postMessage(m);
 const set = (key, value) => post({ cmd: 'set', key, value });
-const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button', 'show_donate', 'notifications', 'http_warning', 'google_web_only', 'search_suggestions', 'clean_links', 'flash'];
+const SWITCHES = ['adblock', 'cookies', 'passwords', 'autofill', 'restore', 'saved_bar', 'auto_update', 'fill_forms', 'offer_save', 'sync_on', 'dl_button', 'player_button', 'show_donate', 'notifications', 'http_warning', 'google_web_only', 'search_suggestions', 'clean_links', 'flash', 'effects', 'animations', 'pixel_shift', 'shift_pages'];
 // Icons of the tabs on the left (same line style as the menus).
 const NAV_ICONS = {
   'p-start': '<circle cx="7" cy="7" r="4.5"/><path d="M10.3 10.3l3.2 3.2"/>',
@@ -891,7 +946,7 @@ function hslToRgb(h, s, l) {
   const f = (n) => { const k = (n + h / 30) % 12; return (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255; };
   return [f(0), f(8), f(4)];
 }
-function inkFor(hex) { const [r, g, b] = hexToRgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#1c1c1c' : '#ffffff'; }
+function inkFor(hex) { const [r, g, b] = hexToRgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b > 160 ? '#1c1c1c' : '#ffffff'; }   // same as settings::ink_for
 function colorInput() {
   const el = document.createElement('button');
   el.className = 'cpick';
@@ -1285,7 +1340,7 @@ function paintRange(el) {
 for (const id of ['ui_scale', 'radius', 'tint_amount']) $(id).addEventListener('input', () => paintRange($(id)));
 
 // ---- Look: theme, tint, corner style, tab corners, icon style ----
-for (const id of ['theme', 'corner_shape', 'icon_pack']) {
+for (const id of ['theme', 'corner_shape', 'icon_pack', 'tab_style']) {
   $(id).querySelectorAll('button').forEach((b) => b.addEventListener('click', () => set(id, b.dataset.v)));
 }
 $('tint').addEventListener('input', () => {
@@ -1309,9 +1364,18 @@ $('tab-corners').querySelectorAll('button').forEach((b) => b.addEventListener('c
 $('tab-corners-auto').addEventListener('click', () => set('tab_corners', 'auto'));
 function renderLook() {
   document.body.classList.toggle('squircle', S.corner_shape === 'squircle');
-  for (const id of ['theme', 'corner_shape', 'icon_pack']) {
-    $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('primary', b.dataset.v === S[id]));
+  for (const id of ['theme', 'corner_shape', 'icon_pack', 'tab_style']) {
+    $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('primary', b.dataset.v === (S[id] || (id === 'tab_style' ? 'filled' : ''))));
   }
+  // Screen care: the pixel shift options only matter while it is on.
+  document.querySelectorAll('.shift-opt').forEach((r) => r.classList.toggle('off', !S.pixel_shift));
+  if (S.shift_interval) $('shift_interval').value = String(S.shift_interval);
+  if (document.activeElement !== $('tab_width')) $('tab_width').value = S.tab_width || 220;
+  $('tab_width-val').textContent = (S.tab_width || 220) + ' px';
+  paintRange($('tab_width'));
+  if (document.activeElement !== $('shift_px')) $('shift_px').value = S.shift_px || 2;
+  $('shift_px-val').textContent = (S.shift_px || 2) + ' px';
+  paintRange($('shift_px'));
   if (document.activeElement !== $('tint')) $('tint').value = S.tint || '#ff0000';
   if (document.activeElement !== $('tint_amount')) $('tint_amount').value = S.tint_amount || 0;
   $('tint_amount-val').textContent = (S.tint_amount || 0) + '%';
@@ -1717,6 +1781,12 @@ for (let px = 14; px <= 32; px += 1) {
   $('reader_size').appendChild(o);
 }
 $('reader_size').addEventListener('change', () => set('reader_size', +$('reader_size').value));
+$('shift_interval').addEventListener('change', () => set('shift_interval', +$('shift_interval').value));
+$('shift_px').addEventListener('input', () => { $('shift_px-val').textContent = $('shift_px').value + ' px'; paintRange($('shift_px')); });
+$('shift_px').addEventListener('change', () => set('shift_px', +$('shift_px').value));
+$('tab_width').addEventListener('input', () => { $('tab_width-val').textContent = $('tab_width').value + ' px'; paintRange($('tab_width')); });
+$('tab_width').addEventListener('change', () => set('tab_width', +$('tab_width').value));
+$('tab_width-reset').addEventListener('click', () => set('tab_width', 220));
 
 // ---- Addresses and payments, BrowserCraft's passwords, generator, Dropbox ----
 let W = null;

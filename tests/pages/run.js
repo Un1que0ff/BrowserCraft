@@ -54,6 +54,40 @@ async function test(name, fn) {
     assert.ok(await p.evaluate(() => document.getAnimations().some((a) => a.animationName === 'suppa-eq')));
   });
 
+  await test('bar: pixel shift moves text and icons, not the boxes; tab styles and animations off', async () => {
+    const p = await own('ui.html', { w: 1100, h: 120 });
+    await p.waitForTimeout(150);
+    await p.evaluate(() => __send({ type: 'sync', tabs: [{ id: 1, t: 'One', u: 'https://a.test/', s: 'done' }, { id: 2, t: 'Two', u: 'https://b.test/', s: 'done' }], active: 0, url: 'https://a.test/' }));
+    await p.evaluate(() => __send({ type: 'init', dark: true, colors: {}, shift: [0, 0], tab_style: 'outline', animations: false, effects: true }));
+    await p.waitForTimeout(100);
+    const box = () => p.evaluate(() => { const r = document.querySelector('.tab').getBoundingClientRect(); return [r.x, r.y]; });
+    const title = () => p.evaluate(() => { const r = document.querySelector('.tab .title').getBoundingClientRect(); return [r.x, r.y]; });
+    const icon = () => p.evaluate(() => { const r = document.querySelector('#back svg').getBoundingClientRect(); return [r.x, r.y]; });
+    const [b0, t0, i0] = [await box(), await title(), await icon()];
+    await p.evaluate(() => __send({ type: 'shift', x: 2, y: -1 }));
+    await p.waitForTimeout(50);
+    const [b1, t1, i1] = [await box(), await title(), await icon()];
+    assert.deepEqual(b1, b0, 'the tab itself stays');
+    assert.deepEqual([t1[0] - t0[0], t1[1] - t0[1]], [2, -1], 'its name moves');
+    assert.deepEqual([i1[0] - i0[0], i1[1] - i0[1]], [2, -1], 'icons move');
+    const cls = await p.evaluate(() => document.body.className);
+    assert.ok(/tabs-outline/.test(cls) && /no-anim/.test(cls) && /\bfx\b/.test(cls), cls);
+    // Outline: the selected tab has no filled background.
+    assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.tab.active')).backgroundColor), 'rgba(0, 0, 0, 0)');
+    // Animations off: tabs don't slide.
+    assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.tab')).transitionDuration.split(',').every((d) => parseFloat(d) === 0)), true);
+    await p.evaluate(() => __send({ type: 'init', dark: true, colors: {}, shift: [0, 0], tab_style: 'underline', animations: true, effects: false }));
+    await p.waitForTimeout(50);
+    assert.deepEqual(await title(), t0, 'back at its place');
+    const cls2 = await p.evaluate(() => document.body.className);
+    assert.ok(/tabs-underline/.test(cls2) && !/tabs-outline|no-anim|\bfx\b/.test(cls2), cls2);
+    // Tab width: two tabs have room, so both get the chosen width.
+    await p.evaluate(() => __send({ type: 'init', dark: true, colors: {}, tab_width: 300, animations: false }));
+    await p.waitForTimeout(50);
+    assert.equal(await p.evaluate(() => Math.round(document.querySelector('.tab:not(.active)').getBoundingClientRect().width)), 300);
+    assert.deepEqual(p.errors, []);
+  });
+
   await test('bar: when tabs are squeezed, the selected one keeps room for its name', async () => {
     const p = await own('ui.html', { w: 1000, h: 120 });
     await p.waitForTimeout(150);
@@ -108,6 +142,24 @@ async function test(name, fn) {
     await p.waitForTimeout(200);
     assert.equal(await p.locator('.card[data-tab="3"] .prog').count(), 0);
     assert.equal(await p.locator('.card[data-tab="4"] .prog').count(), 1);
+    assert.deepEqual(p.errors, []);
+  });
+
+  await test('settings: OLED theme, tab style, screen care (pixel shift options dim while off)', async () => {
+    const p = await own('settings.html');
+    await p.evaluate(() => __send({ type: 'settings', platform: 'windows', lang: 'en', home: 'x', search: 0, engines: ['Google'], dark: true, accent: '#0078d4', windows_accent: '#0078d4', radius: 10, ui_scale: 100, on_accent: 'auto', tabs_pos: 'top', nav_pos: 'top', saved_pos: 'top', row_order: ['tabs', 'nav', 'saved'], theme: 'oled', tint: '#ff0000', tint_amount: 0, tab_corners: 'auto', corner_shape: 'round', icon_pack: 'line', colors: {}, palette: {}, adblock: true, cookies: true, cookie_mode: 'necessary', passwords: true, autofill: true, saved_bar: true, restore: true, auto_update: true, sleep: 5, discard: 30, allow: [], extensions: [], version: '0.0.0', engine: '1', scripts: 'x', data: 'y', fill_forms: true, offer_save: true, sync_on: false, dl_button: true, player_button: true, fonts: ['Arial'], ui_font: '', text_size: 100, show_donate: true, notifications: true, http_warning: true, google_web_only: false, flash: true, pixel_shift: false, shift_interval: 120, shift_px: 3, shift_pages: true, tab_style: 'filled', animations: true, effects: true }));
+    await p.waitForTimeout(200);
+    await p.evaluate(() => { location.hash = '#appearance'; });
+    await p.waitForTimeout(100);
+    assert.ok(await p.locator('#theme button[data-v="oled"].primary').count() === 1, 'OLED shown as chosen');
+    assert.ok(await p.locator('#tab_style button[data-v="filled"].primary').count() === 1);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('.shift-opt.off').length), 3, 'options dim while pixel shift is off');
+    assert.equal(await p.evaluate(() => document.getElementById('shift_px-val').textContent), '3 px');
+    await p.click('#tab_style button[data-v="outline"]');
+    await p.click('label.sw:has(#pixel_shift)');
+    const sets = (await p.evaluate(() => window.__posted)).filter((m) => m.cmd === 'set');
+    assert.ok(sets.some((m) => m.key === 'tab_style' && m.value === 'outline'), JSON.stringify(sets));
+    assert.ok(sets.some((m) => m.key === 'pixel_shift' && m.value === true), JSON.stringify(sets));
     assert.deepEqual(p.errors, []);
   });
 

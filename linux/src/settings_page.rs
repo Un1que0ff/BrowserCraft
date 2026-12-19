@@ -135,7 +135,8 @@ pub fn send_state(view: &WebView) {
             "icon_pack": st.icon_pack,
             "tab_corners": st.tab_corners,
             "row_order": st.row_order,
-            "colors": ui::colors_json(st),
+            "colors": ui::custom_colors_json(st),
+            "palette": ui::colors_json(st),
             "windows_accent": ui::system_accent(),
             "adblock": st.adblock,
             "cookies": st.auto_cookies,
@@ -182,6 +183,9 @@ pub fn send_state(view: &WebView) {
             m.insert("download_dir_custom".into(), (!st.download_dir.is_empty()).into());
             m.insert("player_button".into(), st.player_button.into());
             m.insert("dl_button".into(), st.dl_button.into());
+            for (k, v) in st.look_json() {
+                m.insert(k.into(), v);
+            }
             if st.theme_system {
                 m.insert("theme".into(), "system".into());
             }
@@ -204,8 +208,14 @@ fn set(key: &str, v: &serde_json::Value) {
     let mut lists_changed = false;
     let mut lang_changed = false;
     let mut bar_buttons = false;
+    // Look: pixel shift, tab style, animations, glow (settings.rs set_look).
+    let mut shift_changed = false;
     app::with(|s| {
         let st = &mut s.settings;
+        if let Some(shift) = st.set_look(key, b, n, &text) {
+            shift_changed = shift;
+            theme_changed = true;
+        }
         match key {
             "home" => {
                 st.home = if text.is_empty() {
@@ -383,6 +393,9 @@ fn set(key: &str, v: &serde_json::Value) {
     });
     if theme_changed || lang_changed {
         ui::push_theme();
+    }
+    if shift_changed {
+        ui::shift_restart();
     }
     if lang_changed {
         broadcast();

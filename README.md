@@ -35,7 +35,7 @@ Written in Rust on top of Microsoft **WebView2**, the Chromium engine that is al
 - **Saved tabs bar** with folders and drag & drop, a ☆ to save a site in one click.
 - **Your layout** - put tabs, address bar and saved tabs each where you like: top, bottom, or a column on the left/right (e.g. address bar on top, tabs and saved tabs on the left).
 - **Your language** - English, Russian, German, Spanish or Chinese (the Windows language by default; Settings → Appearance → Language).
-- **Your look** - darker / dark / light / lighter theme, a tint over the whole interface, any accent colour (or the Windows accent), every interface colour, round or squircle corners, which tab corners are rounded, five icon styles, interface scale.
+- **Your look** - OLED (pure black) / darker / dark / light / lighter theme, a tint over the whole interface, any accent colour (or the Windows accent), every interface colour, round or squircle corners, which tab corners are rounded, five icon styles, interface scale, filled / outline / underline tabs and their width, glow and shadows, animations on or off.
 - **Incognito tabs**, tab sorting, drag a tab out into a new window, crash recovery, backup & restore, bookmark import.
 - **Password manager** - see, search, copy and delete saved passwords (Windows Hello or your Windows password is asked first); import them from Firefox, Chrome, Edge or Brave and export them to a `.csv` file.
 - **History, downloads and shortcuts** - a searchable History page, a download button next to the address bar that fills with your accent colour as files download, and your most-used sites with their icons on a start page in your theme.
@@ -140,6 +140,8 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 - **Tab search**: `Ctrl+Shift+A` (≡ → Search tabs and history) - type a few letters to find open tabs, recently closed tabs and pages from your history; arrow keys and Enter (or click) switch to the tab or open the page. Without typing, the previous tab is chosen, so `Ctrl+Shift+A`, `Enter` switches back and forth.
 - **Address bar suggestions**: as you type, `git` is completed to `github.com` (from the sites you visit most; keep typing to replace it), and a list under the address bar in BrowserCraft's theme shows open tabs (*Switch to tab*), pages from your history and searches from your search engine. ↑/↓ choose, Enter opens, Esc closes. The start page's search box suggests the same way (and an address typed there opens the site). Search suggestions can be turned off: Settings → Start and search.
 - **Crash recovery**: open tabs and groups are saved 2 seconds after every change and always come back after a crash.
+- **Stuck pages recover by themselves**: a page whose page process stops answering (it keeps loading, Reload doesn't help) gets a new one automatically, and Reload, Back and Forward do the same when the page doesn't answer within 3 seconds - no need to close and reopen the tab. A tab put to sleep in the background always wakes when you switch to it.
+- **Pixel shift against OLED burn-in** (Settings → Appearance → Screen care, works with every theme): text and icons that never move slowly wear the pixels under them on an OLED screen. With pixel shift on, they move one pixel at a time inside a small square (every 30 seconds to 1 hour, default 1 minute; 1–4 px, default 2), too little to notice, like the pixel shift of OLED monitors and TVs. Web pages can move with them.
 
 ### Saved tabs (bookmarks)
 - ☆ at the end of the address bar saves the current site (★ = saved, click again to remove), or right-click a tab → *Save*.
@@ -280,7 +282,7 @@ The same keys as Chrome, Edge and Firefox. `F1` (≡ → Help and feedback → K
 
 ### Tests
 
-Every push runs [Tests](.github/workflows/tests.yml) on GitHub: unit tests on Windows and Linux, the program's self-test on real Windows (its interface and a page load in WebView2) and on Linux, the setup updating a Suppa Browser installation and uninstalling (`tests/windows/setup-test.ps1`), and the interface pages in Chromium (`tests/pages/run.js`). Run the page tests yourself with `npm install playwright && npx playwright install chromium && node tests/pages/run.js`; `BrowserCraft.exe --self-test result.txt` (Linux: `browsercraft --self-test result.txt`) checks a build.
+Every push runs [Tests](.github/workflows/tests.yml) on GitHub: unit tests on Windows and Linux, the program's self-test on real Windows (its interface and a page load in WebView2, and a page that hangs comes back after Reload) and on Linux, the setup updating a Suppa Browser installation and uninstalling (`tests/windows/setup-test.ps1`), and the interface pages in Chromium (`tests/pages/run.js`). Run the page tests yourself with `npm install playwright && npx playwright install chromium && node tests/pages/run.js`; `BrowserCraft.exe --self-test result.txt` (Linux: `browsercraft --self-test result.txt`) checks a build.
 
 ### Linux
 
@@ -339,6 +341,7 @@ When a file changes, the **≡** button becomes **Update ≡** - click Update an
 | `src/app.rs` | Shared state, tabs, groups, command IDs |
 | `src/window.rs` | Main window, message loop, commands, layout of the frame, update/restart, crash recovery |
 | `src/ui.rs` | Hosts the HTML toolbar, bar/page layout (each row top/bottom/left/right), scale, theme colours and tint |
+| `src/pixel_shift.rs` | Pixel shift (shared with Linux): the one-pixel-per-step path over a small square, tested |
 | `src/winbtn.rs` | Window buttons floating over the page when no row is at the top |
 | `src/tabs.rs` / `src/groups.rs` | Tabs (open, close, sort, detach) / tab groups |
 | `src/webview.rs` | WebView2 setup, page events, request interception, page context menus |

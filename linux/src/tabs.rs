@@ -140,7 +140,7 @@ fn make_view(id: u32, incognito: bool, related: Option<&WebView>) -> Option<WebV
         None => b.web_context(&ctx),
     };
     let view = b.build();
-    let bg = app::with(|s| if s.settings.dark { "#161616" } else { "#f2f2f2" }).unwrap_or("#161616");
+    let bg = app::with(|s| crate::ui::palette_color(&s.settings, "bg")).unwrap_or_else(|| "#161616".to_string());
     if let Ok(c) = bg.parse::<gtk::gdk::RGBA>() {
         view.set_background_color(&c);
     }
@@ -384,7 +384,25 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
     });
     view.connect_web_process_terminated(move |v, _| {
         util::log("a page process ended unexpectedly - reloading the tab");
+        crate::selftest::recovered();
         v.reload();
+    });
+    // A page process that stops answering (the page loads forever, Reload
+    // doesn't help): after 5 seconds it is ended, and the tab loads again
+    // with a new one (above), like closing the tab and opening it again.
+    view.connect_is_web_process_responsive_notify(|v| {
+        if v.is_web_process_responsive() {
+            return;
+        }
+        let weak = v.downgrade();
+        gtk::glib::timeout_add_local_once(std::time::Duration::from_secs(5), move || {
+            if let Some(v) = weak.upgrade() {
+                if !v.is_web_process_responsive() {
+                    util::log("a page process stopped answering - starting it again");
+                    v.terminate_web_process();
+                }
+            }
+        });
     });
     let weak = view.downgrade();
     ucm.connect_script_message_received(Some("suppa"), move |_, msg| {

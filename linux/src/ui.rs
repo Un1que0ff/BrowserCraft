@@ -195,6 +195,9 @@ fn on_message(json: &str) {
             if first {
                 util::log(&format!("startup: bar ready at {} ms", util::since_start_ms()));
             }
+            if first {
+                shift_restart();
+            }
             push_theme();
             layout();
             sync_now();
@@ -320,12 +323,59 @@ pub fn push_theme() {
             "theme": st.theme_name(),
             "lang": crate::i18n::resolve(&st.language),
             "font": st.ui_font, "text_size": st.text_size,
+            "shift": [SHIFT.with(|c| c.get().1 .0), SHIFT.with(|c| c.get().1 .1)], "tab_style": st.tab_style,
+            "animations": st.animations, "effects": st.effects, "tab_width": st.tab_width,
         })
         .to_string()
     });
     if let Some(json) = r {
         post(json);
     }
+}
+
+thread_local! {
+    /// Pixel shift (pixel_shift.rs): (step, where text and icons are now in px).
+    static SHIFT: Cell<(u64, (i32, i32))> = const { Cell::new((0, (0, 0))) };
+    static SHIFT_TIMER: std::cell::RefCell<Option<gtk::glib::SourceId>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Pixel shift: starts, changes or stops its timer (at start and after a change
+/// in Settings) and puts everything at the place for now.
+pub fn shift_restart() {
+    let Some((on, secs)) = app::with(|s| (s.settings.pixel_shift, s.settings.shift_interval)) else { return };
+    SHIFT.with(|c| c.set((crate::pixel_shift::step_now(secs), c.get().1)));
+    SHIFT_TIMER.with(|t| {
+        if let Some(id) = t.borrow_mut().take() {
+            id.remove();
+        }
+        if on {
+            let id = gtk::glib::timeout_add_seconds_local(secs.max(1), || {
+                SHIFT.with(|c| c.set((c.get().0.wrapping_add(1), c.get().1)));
+                shift_apply();
+                gtk::glib::ControlFlow::Continue
+            });
+            *t.borrow_mut() = Some(id);
+        }
+    });
+    shift_apply();
+}
+
+fn shift_apply() {
+    let Some((o, d, pages, stack)) = app::with(|s| {
+        let st = &s.settings;
+        let o = if st.pixel_shift { crate::pixel_shift::offset(SHIFT.with(|c| c.get().0), st.shift_px) } else { (0, 0) };
+        (o, crate::pixel_shift::valid_distance(st.shift_px), st.pixel_shift && st.shift_pages, s.pages.clone())
+    }) else {
+        return;
+    };
+    SHIFT.with(|c| c.set((c.get().0, o)));
+    post(format!("{{\"type\":\"shift\",\"x\":{},\"y\":{}}}", o.0, o.1));
+    // Web pages too: the page is `d` px smaller on every side and moves inside that room.
+    let (l, r, t, b) = if pages { (d + o.0, d - o.0, d + o.1, d - o.1) } else { (0, 0, 0, 0) };
+    stack.set_margin_start(l);
+    stack.set_margin_end(r);
+    stack.set_margin_top(t);
+    stack.set_margin_bottom(b);
 }
 
 /// The desktop's accent colour ("windows" accent setting): GNOME's when set, else blue.
@@ -397,9 +447,19 @@ pub fn accent_for_bar(st: &settings::Settings) -> String {
     if st.accent == "windows" { system_accent() } else { st.accent.clone() }
 }
 
-/// Custom colours of the current theme as {"bg": "#101010", ...}.
-pub fn colors_json(st: &settings::Settings) -> serde_json::Value {
+/// Custom colours of the current theme as {"bg": "#101010", ...} (Settings -> Colors).
+pub fn custom_colors_json(st: &settings::Settings) -> serde_json::Value {
     serde_json::Value::Object(st.colors().iter().map(|(n, h)| (n.clone(), serde_json::Value::String(h.clone()))).collect())
+}
+
+/// Every interface colour as {"bg": "#101010", ...} (theme, tint, custom colours).
+pub fn colors_json(st: &settings::Settings) -> serde_json::Value {
+    serde_json::Value::Object(st.palette().into_iter().map(|(n, h)| (n.to_string(), serde_json::Value::String(h))).collect())
+}
+
+/// One interface colour, e.g. palette_color(st, "bg") = "#161616".
+pub fn palette_color(st: &settings::Settings, name: &str) -> String {
+    st.palette().into_iter().find(|(n, _)| *n == name).map(|(_, h)| h).unwrap_or_else(|| "#808080".to_string())
 }
 
 /// Update state of the ≡ button ("Update ≡" / "Building… ≡").

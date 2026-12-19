@@ -44,6 +44,12 @@ pub const TIMER_SESSION: usize = 3;
 pub const TIMER_MEDIA: usize = 4;
 /// Dropbox sync shortly after the vault changed (several changes = one sync).
 pub const TIMER_SYNC: usize = 5;
+/// Reload / Back / Forward: the page did not answer in time (tabs::answering).
+pub const TIMER_PING: usize = 6;
+/// Pixel shift: text and icons move one pixel (ui::shift_tick).
+pub const TIMER_SHIFT: usize = 7;
+/// --self-test: presses Reload on the hung page (selftest.rs).
+pub const TIMER_SELFTEST: usize = 9;
 
 // ---- Command IDs (buttons, menus, shortcuts) ----------------------------------
 pub const CMD_UPDATE: u16 = 90;

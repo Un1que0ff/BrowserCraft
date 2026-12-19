@@ -206,6 +206,9 @@ pub fn send_state(wv: &ICoreWebView2) {
             m.insert("sync_on".into(), st.sync_on.into());
             m.insert("player_button".into(), st.player_button.into());
             m.insert("dl_button".into(), st.dl_button.into());
+            for (k, v) in st.look_json() {
+                m.insert(k.into(), v);
+            }
         }
         j.to_string()
     });
@@ -231,8 +234,14 @@ fn set(key: &str, v: &serde_json::Value) {
     let mut sync_changed = false;
     let mut bar_buttons = false;
     let mut lang_changed = false;
+    // Look: pixel shift, tab style, animations, glow (settings.rs set_look).
+    let mut shift_changed = false;
     app::with(|s| {
         let st = &mut s.settings;
+        if let Some(shift) = st.set_look(key, b, n, &text) {
+            shift_changed = shift;
+            theme_changed = true;
+        }
         match key {
             "home" => {
                 st.home = if text.is_empty() {
@@ -430,6 +439,9 @@ fn set(key: &str, v: &serde_json::Value) {
     });
     if theme_changed {
         ui::push_theme();
+    }
+    if shift_changed {
+        ui::shift_restart();
     }
     if lists_changed {
         // The engine is rebuilt with the new lists (new ones are downloaded first).
