@@ -26,11 +26,11 @@ static RECOVERED_MS: AtomicU64 = AtomicU64::new(0);
 static HOOKS: Mutex<Option<(fn(&str), fn())>> = Mutex::new(None);
 
 /// The hung page: loads, then after a second its script never ends.
+pub const HANG_HTML: &str = "<title>bc-hang</title><p>hang test</p><script>setTimeout(function(){for(;;){}},1000)</script>";
+/// The same as an address (Linux; WebView2 opens HANG_HTML with NavigateToString).
 pub const HANG_URL: &str = "data:text/html,<title>bc-hang</title><p>hang test</p><script>setTimeout(function(){for(;;){}},1000)</script>";
-
-fn is_hang_page(url: &str) -> bool {
-    url.contains("bc-hang")
-}
+/// The last load seen in the hung-page part (said when the test fails).
+static LAST: Mutex<String> = Mutex::new(String::new());
 
 /// Called once at start by each platform (only does something with --self-test).
 pub fn set_hooks(open: fn(&str), reload_soon: fn()) {
@@ -61,12 +61,13 @@ pub fn from_args() -> Option<std::path::PathBuf> {
         std::thread::sleep(std::time::Duration::from_secs(90));
         if !DONE.load(Ordering::SeqCst) {
             write(&format!(
-                "fail: timeout (bar ready: {}, page loaded: {}, hung page opened: {}, reload pressed: {}, new page process: {})",
+                "fail: timeout (bar ready: {}, page loaded: {}, hung page opened: {}, reload pressed: {}, new page process: {}, last load: {})",
                 BAR_MS.load(Ordering::SeqCst) > 0,
                 PAGE_MS.load(Ordering::SeqCst) > 0,
                 HANG.load(Ordering::SeqCst) >= 1,
                 RELOAD_MS.load(Ordering::SeqCst) > 0,
-                RECOVERED_MS.load(Ordering::SeqCst) > 0
+                RECOVERED_MS.load(Ordering::SeqCst) > 0,
+                LAST.lock().unwrap_or_else(|e| e.into_inner()).clone()
             ));
             std::process::exit(2);
         }
@@ -101,8 +102,11 @@ pub fn page_loaded(ok: bool, url: &str) -> bool {
     if !active() || DONE.load(Ordering::SeqCst) {
         return false;
     }
-    match HANG.load(Ordering::SeqCst) {
-        _ if !is_hang_page(url) && HANG.load(Ordering::SeqCst) > 0 => false,
+    let phase = HANG.load(Ordering::SeqCst);
+    if phase > 0 {
+        *LAST.lock().unwrap_or_else(|e| e.into_inner()) = format!("{} {}", if ok { "loaded" } else { "not loaded" }, url.chars().take(80).collect::<String>());
+    }
+    match phase {
         0 => {
             if !ok {
                 write(&format!("fail: the page did not load ({url})"));

@@ -51,9 +51,13 @@ pub fn run() {
                     crate::selftest::from_args();
                     // The hung-page part: open it in the tab, press Reload 2.5 s later.
                     crate::selftest::set_hooks(
-                        |url| {
-                            let url = url.to_string();
-                            app::later(move || tabs::navigate_active(&url));
+                        |_| {
+                            // NavigateToString: WebView2 doesn't open data: addresses with Navigate.
+                            app::later(|| {
+                                tabs::with_active_webview(|wv| {
+                                    let _ = wv.NavigateToString(&windows::core::HSTRING::from(crate::selftest::HANG_HTML));
+                                })
+                            });
                         },
                         || {
                             SetTimer(Some(app::hwnd()), crate::app::TIMER_SELFTEST, 2500, None);
