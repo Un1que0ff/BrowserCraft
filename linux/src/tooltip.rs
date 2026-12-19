@@ -53,10 +53,8 @@ pub fn show(text: &str, at: POINT) {
     }
     let (panel, fg, border, font, size, zoom) = app::with(|s| {
         let st = &s.settings;
-        let c = st.colors();
-        let get = |n: &str, d: &str| c.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone()).unwrap_or_else(|| d.to_string());
-        let (dp, df, db) = if st.dark { ("#262626", "#ececec", "#3a3a3a") } else { ("#ffffff", "#1c1c1c", "#d4d4d4") };
-        (get("panel", dp), get("fg", df), get("border", db), st.ui_font.clone(), st.text_size, crate::ui::zoom(st))
+        let get = |n: &str| crate::ui::palette_color(st, n);
+        (get("panel"), get("fg"), get("border"), st.ui_font.clone(), st.text_size, crate::ui::zoom(st))
     })
     .unwrap_or_default();
     let px = (12.0 * size.max(50) as f64 / 100.0 * zoom.max(0.5)).round();

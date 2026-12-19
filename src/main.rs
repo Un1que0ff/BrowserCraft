@@ -63,6 +63,7 @@ mod newtab;
 mod pages;
 mod passwords;
 mod permissions;
+mod pixel_shift;
 mod popup;
 mod reader;
 mod saved;

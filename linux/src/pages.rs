@@ -103,13 +103,8 @@ pub fn newtab_html(template: &str) -> String {
 fn theme_css() -> String {
     app::with(|s| {
         let st = &s.settings;
-        let c = st.colors();
-        let get = |n: &str, d: &str| c.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone()).unwrap_or_else(|| d.to_string());
-        let (bg, fg, field, border) = if st.dark {
-            (get("bg", "#161616"), get("fg", "#ececec"), get("field", "#272727"), get("border", "#383838"))
-        } else {
-            (get("bg", "#f2f2f2"), get("fg", "#1c1c1c"), get("field", "#ffffff"), get("border", "#d0d0d0"))
-        };
+        let get = |n: &str| crate::ui::palette_color(st, n);
+        let (bg, fg, field, border) = (get("bg"), get("fg"), get("field"), get("border"));
         let a = crate::ui::accent_for_bar(st);
         let ok = |v: &str| v.starts_with('#') && v.len() <= 9 && v[1..].chars().all(|ch| ch.is_ascii_hexdigit());
         if ![&bg, &fg, &field, &border, &a].iter().all(|v| ok(v)) {

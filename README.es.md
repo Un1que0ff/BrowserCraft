@@ -35,7 +35,7 @@ Escrito en Rust sobre Microsoft **WebView2**, el motor Chromium que ya forma par
 - **Barra de pestañas guardadas** con carpetas y arrastrar y soltar; una ☆ guarda un sitio con un clic.
 - **Tu diseño**: pestañas, barra de direcciones y pestañas guardadas donde quieras: arriba, abajo o en una columna a la izquierda/derecha (p. ej. la barra de direcciones arriba y las pestañas y guardadas a la izquierda).
 - **Tu idioma**: inglés, ruso, alemán, español o chino (por defecto el idioma de Windows; Ajustes → Apariencia → Idioma).
-- **Tu aspecto**: temas más oscuro / oscuro / claro / más claro, un tinte sobre toda la interfaz, cualquier color de acento (o el de Windows), cualquier color de la interfaz, esquinas redondas o squircle, qué esquinas de las pestañas se redondean, cinco estilos de iconos, escala de la interfaz.
+- **Tu aspecto**: temas OLED (negro puro) / más oscuro / oscuro / claro / más claro, un tinte sobre toda la interfaz, cualquier color de acento (o el de Windows), cualquier color de la interfaz, esquinas redondas o squircle, qué esquinas de las pestañas se redondean, cinco estilos de iconos, escala de la interfaz, pestañas con relleno / contorno / subrayado y su ancho, brillo y sombras, animaciones activadas o no.
 - **Pestañas de incógnito**, ordenar pestañas, sacar una pestaña a una ventana nueva, recuperación tras un fallo, copia de seguridad y restauración, importación de marcadores.
 - **Gestor de contraseñas**: ver, buscar, copiar y eliminar contraseñas guardadas (antes se pide Windows Hello o tu contraseña de Windows); importarlas desde Firefox, Chrome, Edge o Brave y exportarlas a un archivo `.csv`.
 - **Historial, descargas y accesos directos**: una página de historial con búsqueda, un botón de descargas junto a la barra de direcciones que se llena con tu color de acento mientras descarga, y tus sitios más visitados con sus iconos en una página de inicio con tu tema.
@@ -141,6 +141,7 @@ Privacidad extra integrada: se bloquean anuncios y rastreadores, las peticiones 
 - **Sugerencias en la barra de direcciones**: al escribir, `git` se completa a `github.com` (con los sitios que más visitas; sigue escribiendo para reemplazarlo), y una lista bajo la barra de direcciones con el tema de BrowserCraft muestra pestañas abiertas (*Cambiar a la pestaña*), páginas del historial y búsquedas de tu buscador. ↑/↓ eligen, Enter abre, Esc cierra. El cuadro de búsqueda de la página de inicio sugiere igual (y una dirección escrita allí abre el sitio). Las sugerencias de búsqueda se pueden desactivar: Ajustes → Inicio y búsqueda.
 - **Recuperación tras un fallo**: las pestañas abiertas y los grupos se guardan 2 segundos después de cada cambio y siempre vuelven tras un fallo.
 - **Las páginas colgadas se recuperan solas**: si el proceso de una página deja de responder (carga sin fin y Recargar no ayuda), recibe uno nuevo automáticamente; Recargar, Atrás y Adelante hacen lo mismo si la página no responde en 3 segundos, sin cerrar y volver a abrir la pestaña. Una pestaña dormida en segundo plano siempre despierta al cambiar a ella.
+- **Desplazamiento de píxeles contra el quemado OLED** (Ajustes → Apariencia → Cuidado de la pantalla, funciona con cualquier tema): el texto y los iconos que nunca se mueven desgastan poco a poco los píxeles de debajo en una pantalla OLED. Con el desplazamiento activado, se mueven de píxel en píxel dentro de un pequeño cuadrado (cada 30 segundos a 1 hora, por defecto 1 minuto; 1–4 px, por defecto 2), demasiado poco para notarlo, como en monitores y televisores OLED. Las páginas web pueden moverse con ellos.
 
 ### Pestañas guardadas (marcadores)
 - La ☆ al final de la barra de direcciones guarda el sitio actual (★ = guardado, otro clic lo quita), o clic derecho en una pestaña → *Guardar*.
@@ -282,7 +283,7 @@ Las mismas teclas que en Chrome, Edge y Firefox. `F1` (≡ → Ayuda y comentari
 
 ### Pruebas
 
-Cada push ejecuta en GitHub [Tests](.github/workflows/tests.yml): pruebas unitarias en Windows y Linux, la autoprueba del programa en un Windows real (la interfaz y una página cargan en WebView2) y en Linux, el instalador actualizando una instalación de Suppa Browser y desinstalando (`tests/windows/setup-test.ps1`), y las páginas de la interfaz en Chromium (`tests/pages/run.js`).
+Cada push ejecuta en GitHub [Tests](.github/workflows/tests.yml): pruebas unitarias en Windows y Linux, la autoprueba del programa en un Windows real (la interfaz y una página cargan en WebView2, y una página colgada vuelve tras Recargar) y en Linux, el instalador actualizando una instalación de Suppa Browser y desinstalando (`tests/windows/setup-test.ps1`), y las páginas de la interfaz en Chromium (`tests/pages/run.js`).
 
 ### Linux
 
@@ -341,6 +342,7 @@ Cuando cambia un archivo, el botón **≡** se convierte en **Update ≡**: puls
 | `src/app.rs` | Estado compartido, pestañas, grupos, ID de comandos |
 | `src/window.rs` | Ventana principal, bucle de mensajes, comandos, marco, actualizar/reiniciar, recuperación tras fallos |
 | `src/ui.rs` | Barra HTML, disposición de la barra y la página (cada fila arriba/abajo/izquierda/derecha), escala, colores del tema y tinte, icono de la ventana |
+| `src/pixel_shift.rs` | Desplazamiento de píxeles (compartido con Linux): el recorrido de un píxel por paso sobre un pequeño cuadrado, con pruebas |
 | `src/winbtn.rs` | Botones de ventana flotando sobre la página cuando no hay ninguna fila arriba |
 | `src/tabs.rs` / `src/groups.rs` | Pestañas (abrir, cerrar, ordenar, separar) / grupos de pestañas |
 | `src/webview.rs` | Configuración de WebView2, eventos de página, interceptación de peticiones, menús contextuales de páginas |

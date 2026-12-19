@@ -56,12 +56,18 @@ pub struct Ui {
     pub update_available: bool,
     /// Current accent colour as shown by the bar (menus use it too).
     pub accent: String,
+    /// Pixel shift (pixel_shift.rs): where text and icons are now (CSS px) and the step.
+    pub shift: (i32, i32),
+    pub shift_step: u64,
 }
 
 impl Ui {
     pub fn new(dark: bool) -> Self {
         let (bg, border) = default_colors(dark);
-        Ui { controller: None, webview: None, ready: false, dark, bg, border, update_available: false, accent: "#b07cff".into() }
+        Ui { controller: None, webview: None, ready: false, dark, bg, border, update_available: false, accent: "#b07cff".into(), shift: (0, 0), shift_step: 0 }
+    }
+    pub fn with_colors(self, bg: COLORREF, border: COLORREF) -> Self {
+        Ui { bg, border, ..self }
     }
 }
 
@@ -109,7 +115,58 @@ pub fn content_rect(s: &app::State) -> RECT {
     // A thin strip stays free at the top (no row on top) so the window can be resized there.
     let (t, b, l, r) = edges(s);
     let r = RECT { left: l, top: t.max(top_strip(s)), right: rc.right - r, bottom: rc.bottom - b };
+    let r = shift_page(s, r);
     RECT { right: r.right.max(r.left), bottom: r.bottom.max(r.top), ..r }
+}
+
+/// Pixel shift with "web pages too": the page is made `distance` px smaller on
+/// every side and moved inside that room, so it never covers the bar.
+fn shift_page(s: &app::State, r: RECT) -> RECT {
+    let st = &s.settings;
+    if !(st.pixel_shift && st.shift_pages) {
+        return r;
+    }
+    let d = sc(crate::pixel_shift::valid_distance(st.shift_px), s.dpi);
+    let (x, y) = (sc(s.ui.shift.0, s.dpi), sc(s.ui.shift.1, s.dpi));
+    RECT { left: r.left + d + x, top: r.top + d + y, right: r.right - d + x, bottom: r.bottom - d + y }
+}
+
+/// Pixel shift: starts, changes or stops its timer (at start and after a change
+/// in Settings) and puts everything at the place for now.
+pub fn shift_restart() {
+    let Some((on, secs)) = app::with(|s| {
+        s.ui.shift_step = crate::pixel_shift::step_now(s.settings.shift_interval);
+        (s.settings.pixel_shift, s.settings.shift_interval)
+    }) else {
+        return;
+    };
+    unsafe {
+        if on {
+            SetTimer(Some(app::hwnd()), app::TIMER_SHIFT, secs.saturating_mul(1000), None);
+        } else {
+            let _ = KillTimer(Some(app::hwnd()), app::TIMER_SHIFT);
+        }
+    }
+    shift_apply();
+}
+
+/// One step (TIMER_SHIFT): one pixel further.
+pub fn shift_tick() {
+    app::with(|s| s.ui.shift_step = s.ui.shift_step.wrapping_add(1));
+    shift_apply();
+}
+
+fn shift_apply() {
+    let Some(o) = app::with(|s| {
+        let st = &s.settings;
+        s.ui.shift = if st.pixel_shift { crate::pixel_shift::offset(s.ui.shift_step, st.shift_px) } else { (0, 0) };
+        s.ui.shift
+    }) else {
+        return;
+    };
+    post_json(format!("{{\"type\":\"shift\",\"x\":{},\"y\":{}}}", o.0, o.1));
+    // The page moves too (or goes back to its full size when turned off).
+    layout();
 }
 
 /// No row at the top: height of the free strip at the window's top edge
@@ -639,6 +696,8 @@ pub fn push_theme() {
             "theme": st.theme_name(), "icons": st.icon_pack,
             "lang": crate::i18n::resolve(&st.language),
             "font": st.ui_font, "text_size": st.text_size,
+            "shift": [s.ui.shift.0, s.ui.shift.1], "tab_style": st.tab_style,
+            "animations": st.animations, "effects": st.effects, "tab_width": st.tab_width,
         })
         .to_string()
     });
@@ -815,52 +874,14 @@ pub fn custom_colors_json(st: &crate::settings::Settings) -> serde_json::Value {
     serde_json::Value::Object(st.colors().iter().map(|(n, h)| (n.clone(), serde_json::Value::String(h.clone()))).collect())
 }
 
-/// Every interface colour as {"bg": "#101010", ...}: the theme (dark, darker,
-/// light, lighter), mixed with the tint colour, then the custom colours on top.
-/// The bar, menus and the Settings page all paint with these.
+/// Every interface colour as {"bg": "#101010", ...} (Settings::palette).
 pub fn colors_json(st: &crate::settings::Settings) -> serde_json::Value {
     serde_json::Value::Object(palette(st).into_iter().map(|(n, h)| (n.to_string(), serde_json::Value::String(h))).collect())
 }
 
-const PALETTES: [(&str, [u32; 11]); 4] = [
-    //            bg        panel     field     btn       btn-hover tab       tab-fg    fg        muted     border    incognito
-    ("dark", [0x161616, 0x1f1f1f, 0x272727, 0x2e2e2e, 0x3b3b3b, 0x2e2e2e, 0x8e8e8e, 0xececec, 0x8e8e8e, 0x383838, 0x5b4a86]),
-    ("darker", [0x000000, 0x0c0c0c, 0x161616, 0x1c1c1c, 0x2a2a2a, 0x1c1c1c, 0x8a8a8a, 0xf2f2f2, 0x8a8a8a, 0x262626, 0x463a6e]),
-    ("light", [0xf2f2f2, 0xffffff, 0xffffff, 0xe5e5e5, 0xd8d8d8, 0xe5e5e5, 0x6b6b6b, 0x1c1c1c, 0x6b6b6b, 0xd0d0d0, 0x6f5aa8]),
-    ("lighter", [0xf8f8f8, 0xffffff, 0xf6f6f6, 0xf0f0f0, 0xe6e6e6, 0xececec, 0x707070, 0x111111, 0x707070, 0xe2e2e2, 0x7c66c2]),
-];
-
 /// See colors_json.
 pub fn palette(st: &crate::settings::Settings) -> Vec<(&'static str, String)> {
-    let theme = st.theme_name();
-    let base = PALETTES.iter().find(|(n, _)| *n == theme).map(|(_, p)| *p).unwrap_or(PALETTES[0].1);
-    let tint = u32::from_str_radix(st.tint.trim_start_matches('#'), 16).unwrap_or(0xff0000);
-    let amount = st.tint_amount.clamp(0, 100) as f64 / 100.0;
-    let mix = |c: u32, a: f64| -> String {
-        let ch = |shift: u32| {
-            let x = ((c >> shift) & 255) as f64;
-            let t = ((tint >> shift) & 255) as f64;
-            (x + (t - x) * a).round() as u32
-        };
-        format!("#{:02x}{:02x}{:02x}", ch(16), ch(8), ch(0))
-    };
-    let custom = st.colors();
-    let get = |n: &str| custom.iter().find(|(k, _)| k == n).map(|(_, h)| h.clone());
-    settings::COLOR_NAMES
-        .iter()
-        .zip(base)
-        .map(|(&name, c)| {
-            // Text keeps its own colour (only backgrounds, buttons and lines are tinted).
-            let a = if matches!(name, "fg" | "muted" | "tab-fg") { 0.0 } else { amount };
-            // Tabs follow a custom button / secondary text colour unless set themselves.
-            let own = get(name).or_else(|| match name {
-                "tab" => get("btn"),
-                "tab-fg" => get("muted"),
-                _ => None,
-            });
-            (name, own.unwrap_or_else(|| mix(c, a)))
-        })
-        .collect()
+    st.palette()
 }
 
 /// A palette colour as a COLORREF (for things Windows draws, e.g. the window buttons).

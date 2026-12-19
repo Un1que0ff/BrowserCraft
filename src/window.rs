@@ -49,6 +49,16 @@ pub fn run() {
                 "--self-test" => {
                     let _ = it.next();
                     crate::selftest::from_args();
+                    // The hung-page part: open it in the tab, press Reload 2.5 s later.
+                    crate::selftest::set_hooks(
+                        |url| {
+                            let url = url.to_string();
+                            app::later(move || tabs::navigate_active(&url));
+                        },
+                        || {
+                            SetTimer(Some(app::hwnd()), crate::app::TIMER_SELFTEST, 2500, None);
+                        },
+                    );
                     arg_url = Some(crate::newtab::URL.to_string());
                     restarted = true; // not handed to another running copy
                 }
@@ -142,7 +152,8 @@ pub fn run() {
         ui::apply_window_theme(hwnd, dark);
         app::init(State {
             hwnd,
-            ui: ui::Ui::new(dark),
+            // Window and new pages start in the theme's own colours (OLED: black, not grey).
+            ui: ui::Ui::new(dark).with_colors(ui::palette_color(&settings, "bg"), ui::palette_color(&settings, "border")),
             env: None,
             browser_version: String::new(),
             tabs: Vec::new(),
@@ -254,6 +265,7 @@ pub fn run() {
         // rest below gets ready (its answer comes through the message loop).
         webview::create_environment(hwnd);
         SetTimer(Some(hwnd), TIMER_SLEEP, 30_000, None);
+        ui::shift_restart();
         // Files are watched by change notifications; TIMER_WATCH only runs once,
         // 400 ms after a change (several changes in a row = one check).
         scripts::start_watcher(hwnd);
@@ -414,6 +426,11 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                     sleeper::tick(false);
                 } else if wp.0 == crate::app::TIMER_PING {
                     tabs::on_ping_timer();
+                } else if wp.0 == crate::app::TIMER_SHIFT {
+                    ui::shift_tick();
+                } else if wp.0 == crate::app::TIMER_SELFTEST {
+                    let _ = KillTimer(Some(hwnd), crate::app::TIMER_SELFTEST);
+                    tabs::reload();
                 } else if wp.0 == crate::notify::TIMER_TRAY {
                     crate::notify::remove();
                 } else if wp.0 == TIMER_MEDIA {

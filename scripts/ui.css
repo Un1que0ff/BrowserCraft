@@ -383,3 +383,47 @@ button.nav { width: calc(var(--ctl) + 2px); height: var(--ctl); padding: 0; disp
 .tab .awk { display: none; flex: 0 0 12px; height: 12px; opacity: .7; }
 .tab.awake .awk { display: block; }
 .tab .awk svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+
+/* ---------- Settings -> Look: pixel shift, tab style, animations, glow ---------- */
+/* Pixel shift (against OLED burn-in): text and icons move a pixel at a time,
+   up to a few px (BrowserCraft sends --sx / --sy, see pixel_shift.rs). Only the
+   things that light pixels move; boxes and lines stay where they are. */
+body { --sx: 0px; --sy: 0px; }
+button svg, .ico, .tab .fav, .tab .title, .tab .inc-ico, .tab .snd, .tab .awk, .tab .spin, .tab .letter,
+#addr, #inc-badge, #menu .upd, .gchip .gname, .gchip .gcount, .saved-item .title, .saved-item img, .saved-item .letter {
+  translate: var(--sx) var(--sy);
+}
+
+/* Tab style "Outline": only a thin line around each tab (lights fewer pixels). */
+body.tabs-outline .tab { background: transparent; box-shadow: inset 0 0 0 1px var(--border); }
+body.tabs-outline .tab:hover { background: var(--btn); }
+body.tabs-outline .tab.active { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 2px var(--accent); }
+body.tabs-outline .tab.inc { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--incognito); }
+body.tabs-outline .tab.inc.active { box-shadow: inset 0 0 0 2px var(--incognito), inset 0 -3px 0 var(--accent); }
+/* Tab style "Underline": flat tabs, the selected one has an accent line. */
+body.tabs-underline .tab { background: transparent; }
+body.tabs-underline .tab:hover { background: var(--btn); }
+body.tabs-underline .tab.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--fg); box-shadow: inset 0 -3px 0 var(--accent); }
+body.tabs-underline.tabs-below .tab.active { box-shadow: inset 0 3px 0 var(--accent); }
+body.tabs-underline .col .tab.active { box-shadow: inset 3px 0 0 var(--accent); }
+body.tabs-underline .tab.inc { background: color-mix(in srgb, var(--incognito) 35%, transparent); }
+
+/* Glow and shadows (on by default): soft depth, no extra work while idle. */
+body.fx button, body.fx .tab:not(.dragging) { transition-property: background-color, color, box-shadow, width, transform, opacity, padding, margin; transition-duration: .14s, .14s, .14s, .18s, .18s, .18s, .18s, .18s; }
+body.fx .tab.active:not(.inc) { box-shadow: 0 0 16px -6px var(--accent); }
+body.fx.tabs-outline .tab.active:not(.inc) { box-shadow: inset 0 0 0 2px var(--accent), 0 0 16px -6px var(--accent); }
+body.fx.tabs-underline .tab.active:not(.inc) { box-shadow: inset 0 -3px 0 var(--accent), 0 6px 14px -10px var(--accent); }
+body.fx.tabs-underline.tabs-below .tab.active:not(.inc) { box-shadow: inset 0 3px 0 var(--accent), 0 -6px 14px -10px var(--accent); }
+body.fx #addr-box { transition: box-shadow .18s ease, border-color .18s ease; }
+body.fx #addr-box:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+body.fx button:active:not(:disabled) { transform: scale(.94); }
+body.fx button.nav:hover svg { color: var(--accent); }
+
+/* Animations off (Settings -> Look, or the system asks for less motion):
+   everything changes at once; the loading circle still turns (it says "busy"). */
+body.no-anim *, body.no-anim *::before, body.no-anim *::after { transition: none !important; animation: none !important; }
+body.no-anim .tab .spin { animation: spin .8s linear infinite !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .tab .spin { animation: spin .8s linear infinite !important; }
+}

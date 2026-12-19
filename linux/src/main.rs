@@ -42,6 +42,8 @@ mod pages;
 mod pdf;
 #[path = "../../src/permissions.rs"]
 mod permissions;
+#[path = "../../src/pixel_shift.rs"]
+mod pixel_shift;
 mod popup;
 #[path = "../../src/reader.rs"]
 mod reader;
@@ -122,6 +124,18 @@ fn main() {
             "--self-test" => {
                 let _ = args.next();
                 selftest::from_args();
+                // The hung-page part: open it in the tab, press Reload 2.5 s later.
+                selftest::set_hooks(
+                    |url| {
+                        let url = url.to_string();
+                        app::later(move || tabs::navigate_active(&url));
+                    },
+                    || {
+                        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(2500), || {
+                            crate::window::command(app::CMD_RELOAD);
+                        });
+                    },
+                );
                 secondary = true; // its own process, no session
                 rest.push(tabs::NEWTAB_URL.to_string());
             }

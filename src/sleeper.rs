@@ -51,6 +51,7 @@ pub fn renew(id: u32) {
         t.early_script_id = None;
         t.cookie_script_id = None;
         let url = t.url.clone();
+        crate::selftest::recovered();
         ui::update_tab_by_id(s, id);
         Some((c, active, url))
     })

@@ -99,7 +99,7 @@ pub struct Settings {
     pub tabs_pos: String,
     pub nav_pos: String,
     pub saved_pos: String,
-    /// Theme: "dark", "darker", "light" or "lighter" (dark = dark or darker).
+    /// Theme: "dark", "darker", "oled", "light" or "lighter" (dark = dark, darker or oled).
     pub theme: String,
     /// Light or dark follows Windows (Settings -> Personalization -> Colors).
     /// On for new installs; picking a theme yourself turns it off.
@@ -134,6 +134,30 @@ pub struct Settings {
     pub ext_folders: Vec<(String, String)>,
     /// Extensions not shown as buttons next to the address bar.
     pub ext_hidden: Vec<String>,
+    /// Look -> Pixel shift (pixel_shift.rs): text and icons move a pixel at a
+    /// time against OLED burn-in; seconds between steps, how far (px), and
+    /// whether web pages move too.
+    pub pixel_shift: bool,
+    pub shift_interval: u32,
+    pub shift_px: i32,
+    pub shift_pages: bool,
+    /// Look -> Tab style: "filled", "outline" or "underline".
+    pub tab_style: String,
+    /// Look -> Animations (tabs sliding, fades). Off also when Windows asks for less motion.
+    pub animations: bool,
+    /// Look -> Glow and shadows (soft accent glow, shadows under menus and tabs).
+    pub effects: bool,
+    /// Look -> Tab width: the widest a tab gets (CSS px), see TAB_WIDTH.
+    pub tab_width: i32,
+}
+
+pub fn valid_tab_style(v: &str) -> String {
+    match v.trim() {
+        "outline" => "outline",
+        "underline" => "underline",
+        _ => "filled",
+    }
+    .to_string()
 }
 
 pub const DEFAULT_HOME: &str = "https://www.google.com/";
@@ -154,6 +178,9 @@ pub const UI_SCALE: (i32, i32, i32) = (75, 100, 150);
 pub const COLOR_NAMES: [&str; 11] =
     ["bg", "panel", "field", "btn", "btn-hover", "tab", "tab-fg", "fg", "muted", "border", "incognito"];
 
+/// Widest a tab gets (min, default, max) in CSS px.
+pub const TAB_WIDTH: (i32, i32, i32) = (120, 220, 360);
+
 /// Width of the side bar (min, default, max) in CSS px.
 pub const SIDE_W: (i32, i32, i32) = (180, 260, 480);
 
@@ -173,6 +200,7 @@ pub const TINT: (i32, i32, i32) = (0, 0, 60);
 pub fn valid_theme(v: &str) -> String {
     match v.trim() {
         "darker" => "darker",
+        "oled" => "oled",
         "light" => "light",
         "lighter" => "lighter",
         _ => "dark",
@@ -232,13 +260,18 @@ impl Settings {
     pub fn theme_name(&self) -> &str {
         let t = self.theme.as_str();
         match (self.dark, t) {
-            (true, "darker") | (false, "light") | (false, "lighter") => t,
+            (true, "darker") | (true, "oled") | (false, "light") | (false, "lighter") => t,
             (true, _) => "dark",
             (false, _) => "light",
         }
     }
     /// Switches between light and dark, keeping the strength ("darker" <-> "lighter").
     pub fn set_dark(&mut self, dark: bool) {
+        // OLED stays OLED while dark (e.g. "System" and Windows is dark again).
+        if dark && self.theme_name() == "oled" {
+            self.dark = true;
+            return;
+        }
         let extra = matches!(self.theme_name(), "darker" | "lighter");
         self.theme = match (dark, extra) {
             (true, true) => "darker",
@@ -251,7 +284,7 @@ impl Settings {
     }
     pub fn set_theme(&mut self, theme: &str) {
         self.theme = valid_theme(theme);
-        self.dark = matches!(self.theme.as_str(), "dark" | "darker");
+        self.dark = matches!(self.theme.as_str(), "dark" | "darker" | "oled");
     }
     /// Puts every row at one place (the older "bar position").
     pub fn set_bar_pos(&mut self, v: &str) {
@@ -297,7 +330,89 @@ impl Settings {
     pub fn reset_colors(&mut self) {
         if self.dark { self.colors_dark.clear() } else { self.colors_light.clear() }
     }
+    /// Look settings that both Settings pages show: pixel shift, tab style,
+    /// animations, glow and shadows.
+    pub fn look_json(&self) -> Vec<(&'static str, serde_json::Value)> {
+        vec![
+            ("pixel_shift", self.pixel_shift.into()),
+            ("shift_interval", self.shift_interval.into()),
+            ("shift_px", self.shift_px.into()),
+            ("shift_pages", self.shift_pages.into()),
+            ("tab_style", self.tab_style.clone().into()),
+            ("animations", self.animations.into()),
+            ("effects", self.effects.into()),
+            ("tab_width", self.tab_width.into()),
+        ]
+    }
+    /// Changes one of the look_json settings. None = not one of them, else
+    /// Some(pixel shift changed: its timer must start again).
+    pub fn set_look(&mut self, key: &str, b: bool, n: u64, text: &str) -> Option<bool> {
+        match key {
+            "pixel_shift" => self.pixel_shift = b,
+            "shift_interval" => self.shift_interval = crate::pixel_shift::valid_interval(n.min(u32::MAX as u64) as u32),
+            "shift_px" => self.shift_px = crate::pixel_shift::valid_distance(n.min(16) as i32),
+            "shift_pages" => self.shift_pages = b,
+            "tab_style" => self.tab_style = valid_tab_style(text),
+            "animations" => self.animations = b,
+            "effects" => self.effects = b,
+            "tab_width" => self.tab_width = clamp_row(n.min(10_000) as i32, TAB_WIDTH),
+            _ => return None,
+        }
+        Some(key.starts_with("shift") || key == "pixel_shift")
+    }
+    /// Every interface colour, ("bg", "#101010") ...: the theme (dark, darker,
+    /// oled, light, lighter), mixed with the tint colour, then the custom colours
+    /// on top. The bar, menus and the Settings page all paint with these.
+    pub fn palette(&self) -> Vec<(&'static str, String)> {
+        let theme = self.theme_name();
+        let base = PALETTES.iter().find(|(n, _)| *n == theme).map(|(_, p)| *p).unwrap_or(PALETTES[0].1);
+        let tint = u32::from_str_radix(self.tint.trim_start_matches('#'), 16).unwrap_or(0xff0000);
+        let amount = self.tint_amount.clamp(0, 100) as f64 / 100.0;
+        let mix = |c: u32, a: f64| -> String {
+            let ch = |shift: u32| {
+                let x = ((c >> shift) & 255) as f64;
+                let t = ((tint >> shift) & 255) as f64;
+                (x + (t - x) * a).round() as u32
+            };
+            format!("#{:02x}{:02x}{:02x}", ch(16), ch(8), ch(0))
+        };
+        let custom = self.colors();
+        let get = |n: &str| custom.iter().find(|(k, _)| k == n).map(|(_, h)| h.clone());
+        COLOR_NAMES
+            .iter()
+            .zip(base)
+            .map(|(&name, c)| {
+                // Text keeps its own colour (only backgrounds, buttons and lines are tinted).
+                // OLED keeps its black too: a tinted black lights the pixels again.
+                let a = if matches!(name, "fg" | "muted" | "tab-fg") || (theme == "oled" && matches!(name, "bg" | "panel")) {
+                    0.0
+                } else {
+                    amount
+                };
+                // Tabs follow a custom button / secondary text colour unless set themselves.
+                let own = get(name).or_else(|| match name {
+                    "tab" => get("btn"),
+                    "tab-fg" => get("muted"),
+                    _ => None,
+                });
+                (name, own.unwrap_or_else(|| mix(c, a)))
+            })
+            .collect()
+    }
 }
+
+/// Colours of each theme, in the order of COLOR_NAMES.
+const PALETTES: [(&str, [u32; 11]); 5] = [
+    //            bg        panel     field     btn       btn-hover tab       tab-fg    fg        muted     border    incognito
+    ("dark", [0x161616, 0x1f1f1f, 0x272727, 0x2e2e2e, 0x3b3b3b, 0x2e2e2e, 0x8e8e8e, 0xececec, 0x8e8e8e, 0x383838, 0x5b4a86]),
+    ("darker", [0x000000, 0x0c0c0c, 0x161616, 0x1c1c1c, 0x2a2a2a, 0x1c1c1c, 0x8a8a8a, 0xf2f2f2, 0x8a8a8a, 0x262626, 0x463a6e]),
+    // OLED: black wherever there is room (those pixels are off: no light, no wear),
+    // thin dark lines instead of filled boxes, and text a little below full white
+    // (static white text is what wears an OLED screen the most).
+    ("oled", [0x000000, 0x000000, 0x000000, 0x0d0d0d, 0x1c1c1c, 0x0d0d0d, 0x7c7c7c, 0xd4d4d4, 0x7c7c7c, 0x232323, 0x2e2547]),
+    ("light", [0xf2f2f2, 0xffffff, 0xffffff, 0xe5e5e5, 0xd8d8d8, 0xe5e5e5, 0x6b6b6b, 0x1c1c1c, 0x6b6b6b, 0xd0d0d0, 0x6f5aa8]),
+    ("lighter", [0xf8f8f8, 0xffffff, 0xf6f6f6, 0xf0f0f0, 0xe6e6e6, 0xececec, 0x707070, 0x111111, 0x707070, 0xe2e2e2, 0x7c66c2]),
+];
 
 /// Accent "cycle": the selected tab's colour changes with its place, like the
 /// tabs in Aviatema Tools. (dark theme, light theme)
@@ -372,6 +487,14 @@ impl Default for Settings {
             reader_size: READER_SIZE.1,
             ui_font: String::new(),
             text_size: 100,
+            pixel_shift: false,
+            shift_interval: crate::pixel_shift::DEFAULT_INTERVAL,
+            shift_px: crate::pixel_shift::DISTANCE.1,
+            shift_pages: true,
+            tab_style: "filled".to_string(),
+            animations: true,
+            effects: true,
+            tab_width: TAB_WIDTH.1,
             fill_forms: true,
             offer_save: true,
             download_dir: String::new(),
@@ -514,6 +637,14 @@ pub fn load() -> Settings {
             "reader_size" => s.reader_size = clamp_row(v.parse().unwrap_or(READER_SIZE.1), READER_SIZE),
             "ui_font" => s.ui_font = v.to_string(),
             "text_size" => s.text_size = clamp_row(v.parse().unwrap_or(100), TEXT_SIZE),
+            "pixel_shift" => s.pixel_shift = v != "0",
+            "shift_interval" => s.shift_interval = crate::pixel_shift::valid_interval(v.parse().unwrap_or(crate::pixel_shift::DEFAULT_INTERVAL)),
+            "shift_px" => s.shift_px = crate::pixel_shift::valid_distance(v.parse().unwrap_or(crate::pixel_shift::DISTANCE.1)),
+            "shift_pages" => s.shift_pages = v != "0",
+            "tab_style" => s.tab_style = valid_tab_style(v),
+            "animations" => s.animations = v != "0",
+            "effects" => s.effects = v != "0",
+            "tab_width" => s.tab_width = clamp_row(v.parse().unwrap_or(TAB_WIDTH.1), TAB_WIDTH),
             "fill_forms" => s.fill_forms = v != "0",
             "offer_save" => s.offer_save = v != "0",
             "sync_on" => s.sync_on = v != "0",
@@ -605,6 +736,11 @@ pub fn save(s: &Settings) {
     out.push_str(&format!("adblock_lists={}\n", s.adblock_lists.join(",")));
     out.push_str(&format!("yt_skip={}\nyt_shorts={}\nspotify_ads={}\n", s.yt_skip as u8, s.yt_shorts as u8, s.spotify_ads as u8));
     out.push_str(&format!("ui_font={}\ntext_size={}\n", s.ui_font, s.text_size));
+    out.push_str(&format!(
+        "pixel_shift={}\nshift_interval={}\nshift_px={}\nshift_pages={}\n",
+        s.pixel_shift as u8, s.shift_interval, s.shift_px, s.shift_pages as u8
+    ));
+    out.push_str(&format!("tab_style={}\nanimations={}\neffects={}\ntab_width={}\n", s.tab_style, s.animations as u8, s.effects as u8, s.tab_width));
     out.push_str(&format!("sync_on={}\nsync_folder={}\n", s.sync_on as u8, s.sync_folder));
     out.push_str(&format!("download_dir={}\n", s.download_dir));
     out.push_str(&format!("ask_default={}\n", s.ask_default as u8));
@@ -850,5 +986,70 @@ mod accent_tests {
         assert_eq!(shown_accent("cycle", 8, false), "#2f9e44");
         assert_eq!(shown_accent("#123456", 3, true), "#123456");
         assert_eq!(page_accent("cycle"), "#b07cff");
+    }
+}
+
+#[cfg(test)]
+mod look_tests {
+    use super::*;
+
+    fn color(s: &Settings, name: &str) -> String {
+        s.palette().into_iter().find(|(n, _)| *n == name).map(|(_, h)| h).unwrap()
+    }
+
+    #[test]
+    fn oled_theme() {
+        let mut s = Settings::default();
+        s.set_theme("oled");
+        assert!(s.dark);
+        assert_eq!(s.theme_name(), "oled");
+        // Black stays black, even with a tint (a tinted black lights the pixels).
+        s.tint_amount = 40;
+        assert_eq!(color(&s, "bg"), "#000000");
+        assert_eq!(color(&s, "panel"), "#000000");
+        assert_ne!(color(&s, "btn"), "#0d0d0d"); // buttons still take the tint
+        // "System" going dark again keeps OLED; light then dark gives the plain dark themes.
+        s.set_dark(true);
+        assert_eq!(s.theme_name(), "oled");
+        s.set_dark(false);
+        assert_eq!(s.theme_name(), "light");
+        assert_eq!(valid_theme("OLED"), "dark"); // only the exact name
+        assert_eq!(valid_theme("oled"), "oled");
+    }
+
+    #[test]
+    fn every_theme_has_a_palette() {
+        let mut s = Settings::default();
+        for t in ["dark", "darker", "oled", "light", "lighter"] {
+            s.set_theme(t);
+            assert_eq!(s.theme_name(), t);
+            let p = s.palette();
+            assert_eq!(p.len(), COLOR_NAMES.len());
+            assert!(p.iter().all(|(_, h)| h.len() == 7 && h.starts_with('#')));
+        }
+        // A custom colour wins over the theme.
+        s.set_theme("oled");
+        s.set_color("bg", Some("#101010"));
+        assert_eq!(color(&s, "bg"), "#101010");
+    }
+
+    #[test]
+    fn look_settings() {
+        let mut s = Settings::default();
+        assert!(!s.pixel_shift && s.animations && s.effects && s.tab_style == "filled");
+        assert_eq!(s.set_look("pixel_shift", true, 0, ""), Some(true));
+        assert!(s.pixel_shift);
+        assert_eq!(s.set_look("shift_interval", false, 7, ""), Some(true));
+        assert_eq!(s.shift_interval, 30);
+        assert_eq!(s.set_look("shift_px", false, 99, ""), Some(true));
+        assert_eq!(s.shift_px, 4);
+        assert_eq!(s.set_look("tab_style", false, 0, "underline"), Some(false));
+        assert_eq!(s.tab_style, "underline");
+        assert_eq!(s.set_look("tab_style", false, 0, "<script>"), Some(false));
+        assert_eq!(s.tab_style, "filled");
+        assert_eq!(s.set_look("tab_width", false, 5000, ""), Some(false));
+        assert_eq!(s.tab_width, TAB_WIDTH.2);
+        assert_eq!(s.set_look("adblock", true, 0, ""), None);
+        assert_eq!(s.look_json().len(), 8);
     }
 }
