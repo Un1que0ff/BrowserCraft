@@ -26,6 +26,7 @@ static RECOVERED_MS: AtomicU64 = AtomicU64::new(0);
 static HOOKS: Mutex<Option<(fn(&str), fn())>> = Mutex::new(None);
 
 /// The hung page: loads, then after a second its script never ends.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub const HANG_HTML: &str = "<title>bc-hang</title><p>hang test</p><script>setTimeout(function(){for(;;){}},1000)</script>";
 /// The same as an address (Linux; WebView2 opens HANG_HTML with NavigateToString).
 pub const HANG_URL: &str = "data:text/html,<title>bc-hang</title><p>hang test</p><script>setTimeout(function(){for(;;){}},1000)</script>";
