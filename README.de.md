@@ -149,7 +149,7 @@ Zusätzlicher Datenschutz: Werbung und Tracker werden blockiert, Tracking-Anfrag
 
 ### Werbeblocker und Cookie-Hinweise
 - Netzwerkblockierung, kosmetisches Ausblenden und Anti-Werbe-Scriptlets (Braves `adblock-rust`-Engine).
-- ≡ → *Werbeblocker*: sehen, wie viele Anfragen blockiert wurden, Werbung auf einer Seite erlauben, Listen aktualisieren.
+- ≡ → *Werbeblocker*: sehen, wie viele Anfragen blockiert wurden, Werbung auf einer Seite erlauben, Listen aktualisieren, und welche uBlock-Origin-Scriptlets geladen sind (nötig gegen YouTubes Werbeblocker-Sperre).
 - Eigene Regeln: `scripts\filters\*.txt` (uBlock- / AdBlock-Syntax).
 - **Saubere Links** (Einstellungen → Datenschutz, standardmäßig an): Tracking-Teile werden vor dem Öffnen einer Seite aus Adressen entfernt (`utm_…`, `fbclid`, `gclid`, bei Google `ei` / `ved` / `sca_esv`…), und Tracking-Weiterleitungen wie `google.com/url?q=…` führen direkt zum Ziel, sodass die Adressleiste saubere Adressen zeigt. Mit den Regeln von [ClearURLs](https://github.com/ClearURLs/Rules).
 - Cookie-Banner werden automatisch beantwortet (viele Sprachen): standardmäßig **nur notwendige** Cookies („Alle ablehnen“ / „Nur notwendige“ oder das × des Banners, wenn es keine solche Schaltfläche hat) oder **alle akzeptieren** – Einstellungen → Datenschutz. Dort auch abschaltbar.

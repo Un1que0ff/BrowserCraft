@@ -181,6 +181,10 @@ pub struct Tab {
     pub focus_address: bool,
     /// Registration id of the cookie-banner clicker in this tab.
     pub cookie_script_id: Option<String>,
+    /// Registration id of YouTube's ad-block script in this tab (adblock::early_script).
+    pub early_script_id: Option<String>,
+    /// A YouTube page started before the ad blocker was ready (loaded again then).
+    pub adblock_missed: bool,
     /// Tab group id (0 = not in a group).
     pub group: u32,
     /// The last address written to the history from this tab (the first page
@@ -226,6 +230,8 @@ impl Tab {
             favicon: String::new(),
             focus_address: false,
             cookie_script_id: None,
+            early_script_id: None,
+            adblock_missed: false,
             group: 0,
             recorded: String::new(),
             awake: false,

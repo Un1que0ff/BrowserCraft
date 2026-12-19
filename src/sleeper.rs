@@ -86,6 +86,7 @@ pub fn tick(force: bool) {
                         t.suspended = false;
                         t.loading = false;
                         t.doc_script_id = None;
+                        t.early_script_id = None;
                     }
                     ui::update_tab_by_id(s, id);
                 });

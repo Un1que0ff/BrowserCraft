@@ -149,7 +149,7 @@ Privacidad extra integrada: se bloquean anuncios y rastreadores, las peticiones 
 
 ### Bloqueador de anuncios y avisos de cookies
 - Bloqueo de red, ocultación cosmética y scriptlets antianuncios (motor `adblock-rust` de Brave).
-- ≡ → *Bloqueador de anuncios*: cuántas peticiones se bloquearon, permitir anuncios en un sitio, actualizar listas.
+- ≡ → *Bloqueador de anuncios*: cuántas peticiones se bloquearon, permitir anuncios en un sitio, actualizar listas y qué scriptlets de uBlock Origin están cargados (necesarios contra el muro antibloqueadores de YouTube).
 - Tus propias reglas: `scripts\filters\*.txt` (sintaxis de uBlock / AdBlock).
 - **Enlaces limpios** (Ajustes → Privacidad, activado por defecto): las partes de rastreo se quitan de las direcciones antes de abrir una página (`utm_…`, `fbclid`, `gclid`, en Google `ei` / `ved` / `sca_esv`…), y las redirecciones de rastreo como `google.com/url?q=…` van directo a su destino, así que la barra de direcciones muestra direcciones limpias. Con las reglas de [ClearURLs](https://github.com/ClearURLs/Rules).
 - Los avisos de cookies se responden automáticamente (en muchos idiomas): por defecto **solo las necesarias** («Rechazar todo» / «Solo necesarias», o la × del aviso si no tiene ese botón), o **aceptar todo**: Ajustes → Privacidad. Allí también se desactiva.

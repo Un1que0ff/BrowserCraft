@@ -42,6 +42,16 @@ pub fn add_scripts(ucm: &UserContentManager, incognito: bool) {
     if block {
         add(adblock::COLLECTOR_SCRIPT, false, true);
     }
+    // YouTube's ad-block script (uBlock's scriptlets), before YouTube's own code.
+    let early = adblock::early_script();
+    if !early.is_empty() {
+        add(&early, true, true);
+    }
+    // SAFETY: this key only ever holds a bool.
+    unsafe {
+        use gtk::glib::prelude::ObjectExt;
+        ucm.set_data(EARLY, !early.is_empty());
+    }
     if cookies {
         let mode = app::with(|s| s.settings.cookie_mode.clone()).unwrap_or_default();
         add(&format!("window.__suppaCookieMode = {};\n{}", serde_json::Value::from(mode), crate::scripts::cookie_script()), true, false);
@@ -63,6 +73,27 @@ pub fn add_scripts(ucm: &UserContentManager, incognito: bool) {
     for code in crate::scripts::user_scripts() {
         add(&code, false, false);
     }
+}
+
+/// A content manager that has YouTube's ad-block script (adblock::early_script).
+const EARLY: &str = "bc-early-script";
+
+fn has_early_script(ucm: &UserContentManager) -> bool {
+    use gtk::glib::prelude::ObjectExt;
+    // SAFETY: this key only ever holds a bool.
+    unsafe { ucm.data::<bool>(EARLY).map(|p| *p.as_ref()).unwrap_or(false) }
+}
+
+/// Tabs showing a YouTube page without YouTube's ad-block script.
+pub fn views_without_early_script() -> Vec<WebView> {
+    let views = app::with(|s| s.tabs.iter().filter_map(|t| t.view.clone()).collect::<Vec<_>>()).unwrap_or_default();
+    views
+        .into_iter()
+        .filter(|v| {
+            let host = util::host_of(&v.uri().map(|u| u.to_string()).unwrap_or_default());
+            adblock::is_early_host(&host) && !v.user_content_manager().is_some_and(|u| has_early_script(&u))
+        })
+        .collect()
 }
 
 /// Settings -> Accept cookie popups changed: re-applied to every open tab.
@@ -193,7 +224,9 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
                 }
                 // Site-specific hiding rules and anti-ad scriptlets.
                 let on = app::with(|s| s.settings.adblock && !s.settings.is_allowed(&util::host_of(&uri))).unwrap_or(false);
-                if on {
+                // (YouTube's is a user script of the tab already: tabs::add_scripts)
+                let early = adblock::is_early_host(&util::host_of(&uri)) && v.user_content_manager().is_some_and(|u| has_early_script(&u));
+                if on && !early {
                     let js = adblock::document_script(&uri);
                     if !js.is_empty() {
                         run_js(v, &js);

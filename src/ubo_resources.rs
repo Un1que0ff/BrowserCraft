@@ -501,6 +501,13 @@ pub fn refresh(dir: &std::path::Path, force: bool, every: u64, get: &(dyn Fn(&st
     Ok(Some(tag))
 }
 
+/// The uBlock Origin release the resources in `dir` are from (None: none yet).
+pub fn version(dir: &std::path::Path) -> Option<String> {
+    let v = std::fs::read_to_string(dir.join(VER)).ok()?;
+    let tag = v.split_whitespace().next()?.to_string();
+    dir.join(FILE).exists().then_some(tag)
+}
+
 /// The resources for the engine: uBlock's (FILE) first, then the ones in
 /// `others` (adblock-rust skips a name it already has, so uBlock's win).
 pub fn load(dir: &std::path::Path, others: &std::path::Path) -> Vec<Resource> {

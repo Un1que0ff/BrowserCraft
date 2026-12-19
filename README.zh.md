@@ -149,7 +149,7 @@ BrowserCraft 自身发起的连接只有这些：
 
 ### 广告拦截和 Cookie 弹窗
 - 网络拦截、外观隐藏和反广告脚本（Brave 的 `adblock-rust` 引擎）。
-- ≡ → *广告拦截*：查看拦截了多少请求、允许某网站显示广告、更新列表。
+- ≡ → *广告拦截*：查看拦截了多少请求、允许某网站显示广告、更新列表，以及加载了哪个版本的 uBlock Origin 脚本（对付 YouTube 的广告拦截器墙需要它们）。
 - 你自己的规则：`scripts\filters\*.txt`（uBlock / AdBlock 语法）。
 - **干净链接**（设置 → 隐私，默认开启）：在页面打开前从网址中去掉跟踪部分（`utm_…`、`fbclid`、`gclid`、Google 的 `ei` / `ved` / `sca_esv`…），像 `google.com/url?q=…` 这样的跟踪跳转会直接前往目标，因此地址栏显示干净的网址。使用 [ClearURLs](https://github.com/ClearURLs/Rules) 的规则。
 - 自动处理 Cookie 横幅（支持多种语言）：默认**仅必要** Cookie（“全部拒绝”/“仅必要”，若无此按钮则点横幅的 ×），或**全部接受**——设置 → 隐私。也可在那里关闭。

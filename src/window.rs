@@ -698,6 +698,7 @@ pub fn command(id: u16) {
                 settings::save(&s.settings);
                 ui::refresh_toolbar(s);
             });
+            crate::webview::apply_early_scripts();
             tabs::reload();
         }
         CMD_TOGGLE_SITE => {
@@ -708,6 +709,7 @@ pub fn command(id: u16) {
                 }
                 ui::refresh_toolbar(s);
             });
+            crate::webview::apply_early_scripts();
             tabs::reload();
         }
         CMD_UPDATE_LISTS => {
