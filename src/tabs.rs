@@ -115,7 +115,11 @@ pub fn detach(idx: usize) {
 }
 
 pub fn reload_index(idx: usize) {
+    if app::with(|s| s.active == idx).unwrap_or(false) {
+        return reload();
+    }
     if let Some(Some(wv)) = app::with(|s| s.tabs.get(idx).and_then(|t| t.webview.clone())) {
+        crate::sleeper::wake(&wv);
         unsafe {
             let _ = wv.Reload();
         }
@@ -262,6 +266,9 @@ pub fn activate(idx: usize) {
                 let _ = c.SetBounds(rect);
                 let _ = c.SetIsVisible(!minimized);
                 webview::set_memory_low(&c, false);
+                if let Ok(wv) = c.CoreWebView2() {
+                    crate::sleeper::wake(&wv);
+                }
                 if !ntp {
                     let _ = c.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
                 }
@@ -419,23 +426,64 @@ pub fn reader() {
 }
 
 pub fn go_back() {
-    with_active_webview(|w| unsafe {
+    answering(|w| unsafe {
         let _ = w.GoBack();
     });
 }
 pub fn go_forward() {
-    with_active_webview(|w| unsafe {
+    answering(|w| unsafe {
         let _ = w.GoForward();
     });
 }
 pub fn reload() {
-    with_active_webview(|w| unsafe {
+    answering(|w| unsafe {
         let _ = w.Reload();
     });
 }
+
+thread_local! {
+    /// The page asked whether it still answers (`answering`): tab id, answered.
+    static PING: std::cell::RefCell<Option<(u32, std::rc::Rc<std::cell::Cell<bool>>)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `f` on the active page once it answers. A page whose page process
+/// hangs never does (it loads forever, and Reload, Back and Forward do
+/// nothing): after 3 seconds its view is made again (sleeper::renew).
+fn answering(f: impl FnOnce(&ICoreWebView2) + 'static) {
+    let Some(Some((id, wv))) = app::with(|s| s.active_tab().and_then(|t| Some((t.id, t.webview.clone()?)))) else { return };
+    crate::sleeper::wake(&wv);
+    let answered = std::rc::Rc::new(std::cell::Cell::new(false));
+    let a = answered.clone();
+    let w = wv.clone();
+    unsafe {
+        let _ = wv.ExecuteScript(
+            windows::core::w!("0"),
+            &webview2_com::ExecuteScriptCompletedHandler::create(Box::new(move |_, _| {
+                a.set(true);
+                f(&w);
+                Ok(())
+            })),
+        );
+        PING.with(|p| *p.borrow_mut() = Some((id, answered)));
+        let _ = windows::Win32::UI::WindowsAndMessaging::SetTimer(Some(app::hwnd()), app::TIMER_PING, 3000, None);
+    }
+}
+
+/// TIMER_PING: the page asked by `answering` did not answer: made again.
+pub fn on_ping_timer() {
+    unsafe {
+        let _ = windows::Win32::UI::WindowsAndMessaging::KillTimer(Some(app::hwnd()), app::TIMER_PING);
+    }
+    if let Some((id, answered)) = PING.with(|p| p.borrow_mut().take()) {
+        if !answered.get() {
+            crate::sleeper::renew(id);
+        }
+    }
+}
+
 pub fn hard_reload() {
     // Bypasses cache via DevTools protocol.
-    with_active_webview(|w| unsafe {
+    answering(|w| unsafe {
         let _ = w.CallDevToolsProtocolMethod(
             windows::core::w!("Page.reload"),
             windows::core::w!("{\"ignoreCache\":true}"),

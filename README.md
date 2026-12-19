@@ -140,6 +140,7 @@ Extra privacy built in: ads and trackers are blocked, tracking `<a ping>` reques
 - **Tab search**: `Ctrl+Shift+A` (≡ → Search tabs and history) - type a few letters to find open tabs, recently closed tabs and pages from your history; arrow keys and Enter (or click) switch to the tab or open the page. Without typing, the previous tab is chosen, so `Ctrl+Shift+A`, `Enter` switches back and forth.
 - **Address bar suggestions**: as you type, `git` is completed to `github.com` (from the sites you visit most; keep typing to replace it), and a list under the address bar in BrowserCraft's theme shows open tabs (*Switch to tab*), pages from your history and searches from your search engine. ↑/↓ choose, Enter opens, Esc closes. The start page's search box suggests the same way (and an address typed there opens the site). Search suggestions can be turned off: Settings → Start and search.
 - **Crash recovery**: open tabs and groups are saved 2 seconds after every change and always come back after a crash.
+- **Stuck pages recover by themselves**: a page whose page process stops answering (it keeps loading, Reload doesn't help) gets a new one automatically, and Reload, Back and Forward do the same when the page doesn't answer within 3 seconds - no need to close and reopen the tab. A tab put to sleep in the background always wakes when you switch to it.
 
 ### Saved tabs (bookmarks)
 - ☆ at the end of the address bar saves the current site (★ = saved, click again to remove), or right-click a tab → *Save*.

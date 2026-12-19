@@ -386,6 +386,23 @@ fn connect(view: &WebView, id: u32, ucm: &UserContentManager) {
         util::log("a page process ended unexpectedly - reloading the tab");
         v.reload();
     });
+    // A page process that stops answering (the page loads forever, Reload
+    // doesn't help): after 5 seconds it is ended, and the tab loads again
+    // with a new one (above), like closing the tab and opening it again.
+    view.connect_is_web_process_responsive_notify(|v| {
+        if v.is_web_process_responsive() {
+            return;
+        }
+        let weak = v.downgrade();
+        gtk::glib::timeout_add_local_once(std::time::Duration::from_secs(5), move || {
+            if let Some(v) = weak.upgrade() {
+                if !v.is_web_process_responsive() {
+                    util::log("a page process stopped answering - starting it again");
+                    v.terminate_web_process();
+                }
+            }
+        });
+    });
     let weak = view.downgrade();
     ucm.connect_script_message_received(Some("suppa"), move |_, msg| {
         let Some(view) = weak.upgrade() else { return };

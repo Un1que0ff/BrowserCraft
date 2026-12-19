@@ -977,7 +977,9 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
             );
         }
 
-        // Crashed page -> reload it.
+        // Crashed page -> reload it. A page that stopped answering (its page
+        // process hangs: it loads forever, Reload doesn't help) -> its view is
+        // made again with a new page process (like closing and reopening the tab).
         let _ = wv.add_ProcessFailed(
             &ProcessFailedEventHandler::create(Box::new(move |sender, args| {
                 let (Some(sender), Some(args)) = (sender, args) else { return Ok(()) };
@@ -985,6 +987,8 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
                 let _ = args.ProcessFailedKind(&mut kind);
                 if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED {
                     let _ = sender.Reload();
+                } else if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE {
+                    app::later(move || crate::sleeper::renew(id));
                 }
                 Ok(())
             })),

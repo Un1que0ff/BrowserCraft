@@ -22,6 +22,49 @@ enum Action {
     Discard(u32, ICoreWebView2Controller, ICoreWebView2),
 }
 
+/// Wakes a frozen (suspended) page. WebView2 should do it itself when the page
+/// is shown, but a sleep that finishes just after the tab was shown leaves the
+/// page frozen on screen: loading forever, and Reload doesn't help.
+pub fn wake(wv: &ICoreWebView2) {
+    unsafe {
+        if let Ok(w3) = wv.cast::<ICoreWebView2_3>() {
+            let mut sus = BOOL(0);
+            if w3.IsSuspended(&mut sus).is_ok() && sus.as_bool() {
+                let _ = w3.Resume();
+            }
+        }
+    }
+}
+
+/// A page that no longer answers (its page process hangs): the tab's page
+/// view is closed and made again at the same address, with a new page process,
+/// like closing the tab and opening it again.
+pub fn renew(id: u32) {
+    let r = app::with(|s| {
+        let active = s.active_tab().map(|t| t.id) == Some(id);
+        let t = s.tab_mut(id)?;
+        let c = t.controller.take()?;
+        t.webview = None;
+        t.suspended = false;
+        t.loading = false;
+        t.doc_script_id = None;
+        t.early_script_id = None;
+        t.cookie_script_id = None;
+        let url = t.url.clone();
+        ui::update_tab_by_id(s, id);
+        Some((c, active, url))
+    })
+    .flatten();
+    let Some((c, active, url)) = r else { return };
+    crate::util::log(&format!("page did not answer, its view is made again: {url}"));
+    unsafe {
+        let _ = c.Close();
+    }
+    if active {
+        crate::webview::create(id);
+    }
+}
+
 fn playing_audio(wv: &ICoreWebView2) -> bool {
     unsafe {
         let Ok(w8) = wv.cast::<ICoreWebView2_8>() else { return false };
@@ -34,6 +77,10 @@ fn playing_audio(wv: &ICoreWebView2) -> bool {
 /// Called every 30 s by a timer. `force` = sleep all background tabs now.
 pub fn tick(force: bool) {
     let now = Instant::now();
+    // The tab on screen is never frozen (see `wake`).
+    if let Some(Some(wv)) = app::with(|s| if s.minimized { None } else { s.active_tab().and_then(|t| t.webview.clone()) }) {
+        wake(&wv);
+    }
     let actions = app::with(|s| {
         let sleep = Duration::from_secs(s.settings.sleep_minutes * 60);
         let discard = Duration::from_secs(s.settings.discard_minutes * 60);
@@ -61,9 +108,16 @@ pub fn tick(force: bool) {
                     continue;
                 }
                 let Ok(w3) = wv.cast::<ICoreWebView2_3>() else { continue };
+                let w = wv.clone();
                 unsafe {
                     let _ = w3.TrySuspend(&TrySuspendCompletedHandler::create(Box::new(move |res, ok| {
                         if res.is_ok() && ok {
+                            // Shown again meanwhile: awake at once (it would stay frozen on screen).
+                            let shown = app::with(|s| !s.minimized && s.active_tab().map(|t| t.id) == Some(id)).unwrap_or(false);
+                            if shown {
+                                wake(&w);
+                                return Ok(());
+                            }
                             app::with(|s| {
                                 if let Some(t) = s.tab_mut(id) {
                                     t.suspended = true;

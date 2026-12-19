@@ -412,6 +412,8 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                     tabs::save_session_now();
                 } else if wp.0 == TIMER_SLEEP {
                     sleeper::tick(false);
+                } else if wp.0 == crate::app::TIMER_PING {
+                    tabs::on_ping_timer();
                 } else if wp.0 == crate::notify::TIMER_TRAY {
                     crate::notify::remove();
                 } else if wp.0 == TIMER_MEDIA {

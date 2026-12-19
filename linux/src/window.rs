@@ -587,14 +587,24 @@ pub fn command(cmd: u16) {
                 v.go_forward();
             }
         }
+        // A page process that doesn't answer is started again (the tab then
+        // loads again by itself: tabs.rs, web-process-terminated).
         CMD_RELOAD => {
             if let Some(v) = view {
-                v.reload();
+                if v.is_web_process_responsive() {
+                    v.reload();
+                } else {
+                    v.terminate_web_process();
+                }
             }
         }
         CMD_HARD_RELOAD => {
             if let Some(v) = view {
-                v.reload_bypass_cache();
+                if v.is_web_process_responsive() {
+                    v.reload_bypass_cache();
+                } else {
+                    v.terminate_web_process();
+                }
             }
         }
         CMD_HOME => {
