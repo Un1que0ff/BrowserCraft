@@ -525,7 +525,7 @@ async function test(name, fn) {
     }
   });
 
-  await test('YouTube: the wall - player request asks the channel-page way, video loaded again another way, abnormality report dropped, 17 s wait cut, stitched ad jumped', async () => {
+  await test('YouTube: the wall - video loaded again (as it is, then the channel-page way), what is left of the wall cleared, abnormality report dropped, 17 s wait cut, stitched ad jumped', async () => {
     for (const prune of [true, false]) {
       const p = await page();
       await p.route('https://www.youtube.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>video</p>' }));
@@ -538,8 +538,15 @@ async function test(name, fn) {
         const other = JSON.stringify({ context: { client: { clientName: 'WEB' } }, browseId: 'x' });
         const spaced = JSON.stringify({ a: 1 }, null, 1);
         const native = Function.prototype.toString.call(JSON.stringify).includes('[native code]');
-        // A player that shows the wall until told otherwise.
-        const wall = { playabilityStatus: { status: 'UNPLAYABLE', errorScreen: { playerErrorMessageRenderer: { subreason: { runs: [{ navigationEndpoint: { commandMetadata: { webCommandMetadata: { url: 'https://support.google.com/youtube/answer/3037019' } } } }] } } } } };
+        // A player that shows the wall until told otherwise (the way it comes to signed-in
+        // users: an error with an enforcement message), and the page around it.
+        const wall = { playabilityStatus: { status: 'ERROR', errorScreen: { enforcementMessageViewModel: { title: 'Ad blockers violate the Terms of Service' } } } };
+        const flexy = document.createElement('ytd-watch-flexy');
+        flexy.setAttribute('player-unavailable', '');
+        flexy.innerHTML = '<div id="error-screen"><ytd-enforcement-message-view-model>wall</ytd-enforcement-message-view-model></div>';
+        document.body.appendChild(flexy);
+        const errScreen = flexy.querySelector('#error-screen');
+        const stillWall = () => flexy.hasAttribute('player-unavailable') || !errScreen.hidden;
         const ok = { playabilityStatus: { status: 'OK' }, videoDetails: { videoId: 'abc' } };
         const pl = document.createElement('div');
         pl.id = 'movie_player';
@@ -558,8 +565,10 @@ async function test(name, fn) {
         const afterOne = loads.length;
         await wait(4300);
         const afterTwo = loads.length;
+        const wallWhileError = stillWall();
         resp = ok;
         await wait(1200);
+        const wallAfterOk = stillWall();
         stats = { debug_info: 'SSAP, AD 1' };
         await wait(1200);
         // The abnormality callback is dropped, other callbacks run.
@@ -569,22 +578,25 @@ async function test(name, fn) {
         // The 17 s wait with the browser's own (bound) function.
         const t0 = Date.now();
         const waited = await new Promise((r) => setTimeout(Function.prototype.bind.call(r, null, 0), 17000) && setTimeout(() => r(-1), 1500)).then(() => Date.now() - t0);
-        return { first, other, spaced, native, afterOne, afterTwo, loads, final: loads.length, seek, flagged, plain, waited };
+        return { first, other, spaced, native, afterOne, afterTwo, wallWhileError, wallAfterOk, loads, final: loads.length, seek, flagged, plain, waited };
       });
       assert.equal(got.other, '{"context":{"client":{"clientName":"WEB"}},"browseId":"x"}');
       assert.equal(got.spaced, '{\n "a": 1\n}');
       assert.equal(got.native, true);
       assert.equal(got.plain, true);
       if (prune) {
-        assert.equal(got.first, 'CHANNEL');
+        assert.equal(got.first, 'plain');
         assert.equal(got.afterOne, 1);
         assert.equal(got.afterTwo, 2);
-        assert.deepEqual(got.loads, [['abc', 7, 'CHANNEL'], ['abc', 7, 'oAEBogYBLg']]);
+        assert.deepEqual(got.loads, [['abc', 7, 'plain'], ['abc', 7, 'CHANNEL']]);
+        assert.equal(got.wallWhileError, true);
+        assert.equal(got.wallAfterOk, false);
         assert.equal(got.flagged, false);
         assert.ok(got.waited < 1000, 'waited ' + got.waited);
       } else {
         assert.equal(got.first, 'plain');
         assert.deepEqual(got.loads, []);
+        assert.equal(got.wallAfterOk, true);
         assert.equal(got.flagged, true);
         assert.ok(got.waited >= 1400, 'waited ' + got.waited);
       }
