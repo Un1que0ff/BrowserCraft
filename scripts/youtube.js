@@ -3,9 +3,9 @@
 // block nothing, hide nothing and change no script (adblock.rs, youtube_mode),
 // because YouTube shows its "Ad blockers violate YouTube's Terms of Service"
 // wall when it notices something missing. Instead:
-//  * the player asks for the video the way YouTube plays it on a channel page,
-//    where there are no ads; if YouTube still answers with its wall, another way
-//    is tried and the video is loaded again;
+//  * if YouTube answers with its wall, the video is loaded again through the
+//    player (as it is, then the way YouTube plays it on a channel page, where
+//    there are no ads, then two more ways), and what is left of the wall goes;
 //  * ads that still come in the player's data are taken out before the player
 //    reads them, and the player's "abnormality" report (which shows the wall) is dropped;
 //  * a video ad that still comes is muted, jumped to its end and its "Skip" button clicked -
@@ -75,36 +75,41 @@
   }
 
   // YouTube's own ad-blocker checks. The wall ("Ad blockers violate YouTube's Terms
-  // of Service") is a player answer: the video comes back "unplayable" with a link to
-  // support.google.com/youtube/answer/3037019. The ideas below come from the YouTube
-  // quick fixes of the uBlock Origin filter maintainers (github.com/uBlockOrigin/uAssets,
-  // GPL-3.0). This is BrowserCraft's own code, nothing is copied:
-  //  1. The player request asks for the video the way YouTube plays it on a channel
-  //     page, where there are no ads, so YouTube sends none. If the wall comes anyway,
-  //     the next way is tried and the video is loaded again.
+  // of Service") is a player answer: the video comes back as an error, with an
+  // "enforcement message" or a link to support.google.com/youtube/answer/3037019.
+  // It can already be in the answer that comes with the page. The ideas below come
+  // from the YouTube quick fixes of the uBlock Origin filter maintainers
+  // (github.com/uBlockOrigin/uAssets, GPL-3.0). This is BrowserCraft's own code,
+  // nothing is copied:
+  //  1. On the wall the video is loaded again through the player: first as it is
+  //     (often enough), then asking the way YouTube plays it on a channel page, where
+  //     there are no ads, then two more ways. The way that worked is kept for the tab.
+  //     What is left of the wall on the page (the message over a hidden player) goes.
   //  2. YouTube's player reports an "abnormality" when the ads it expected don't
   //     come, and then shows the wall itself. That report is dropped.
   //  3. The 17-second wait YouTube puts before the video for ad-blocker users is cut short.
   if (OPT.prune) {
     const WAYS = [
+      null, // the request as it is
       (b) => { b.context.client.clientScreen = 'CHANNEL'; },
       (b) => { b.params = 'oAEBogYBLg'; },
       (b) => { b.params = 'eAFgAQ'; },
     ];
-    let way = 0; // the way in use; WAYS.length = none worked, the request is left alone
-    try { way = Math.min(Math.max(0, parseInt(sessionStorage.getItem('bcYTway'), 10) || 0), WAYS.length); } catch (e) {}
+    let way = 0;
+    try { way = Math.min(Math.max(0, parseInt(sessionStorage.getItem('bcYTway'), 10) || 0), WAYS.length - 1); } catch (e) {}
     const toStr = Function.prototype.toString;
     const stringify = JSON.stringify;
-    // The player request: the only request with an attestationRequest, from the website's client.
+    // The player request: the one with an attestationRequest, from the website's client.
     const playerRequest = (o) => !!(o && typeof o === 'object' && !Array.isArray(o) && o.attestationRequest
       && o.context && o.context.client && o.context.client.clientName === 'WEB');
     try {
       JSON.stringify = new Proxy(stringify, {
         apply: (f, self, args) => {
-          if (way < WAYS.length && playerRequest(args[0])) {
+          const change = WAYS[way];
+          if (change && playerRequest(args[0])) {
             try {
               const b = JSON.parse(Reflect.apply(f, JSON, [args[0]]));
-              WAYS[way](b);
+              change(b);
               args = [b].concat(Array.prototype.slice.call(args, 1));
             } catch (e) {}
           }
@@ -118,11 +123,12 @@
         if (!s || s.status === 'OK' || !s.errorScreen) return false;
         const e = s.errorScreen;
         if (e.playerErrorMessageRenderer && e.playerErrorMessageRenderer.playerCaptchaViewModel) return false;
-        return stringify(e).includes('answer/3037019');
+        return !!e.enforcementMessageViewModel || stringify(e).includes('answer/3037019');
       } catch (e) { return false; }
     };
-    // The wall on the player: load the video again with the next way.
-    let last = null; // { id, way, at }: the last reload
+    // The wall on the player: load the video again, each time another way, until
+    // every way was tried once for this video.
+    let last = null; // { id, way, at, n }: the last reload and how many for this video
     YT.retry = (player, r) => {
       const q = new URLSearchParams(location.search);
       const id = (r.videoDetails && r.videoDetails.videoId) || q.get('v');
@@ -130,16 +136,26 @@
       const now = Date.now();
       if (last && last.id === id) {
         if (now - last.at < 3000) return; // the new answer may not be there yet
-        if (last.way === way && way < WAYS.length) {
-          way++;
-          try { sessionStorage.setItem('bcYTway', String(way)); } catch (e) {}
-        }
+        if (last.n >= WAYS.length) return; // every way tried: the wall stays
+        way = (last.way + 1) % WAYS.length;
+        try { sessionStorage.setItem('bcYTway', String(way)); } catch (e) {}
+        last = { id, way, at: now, n: last.n + 1 };
+      } else {
+        last = { id, way, at: now, n: 1 };
       }
-      if (way >= WAYS.length || (last && last.id === id && last.way === way)) return; // nothing left to try
-      last = { id, way, at: now };
       const c = r.playerConfig && r.playerConfig.playbackStartConfig;
       const start = (c && c.startSeconds) || parseInt(q.get('t'), 10) || 0;
       try { player.loadVideoById(id, start); } catch (e) {}
+    };
+    // The video plays again, but the page still shows the wall's message and keeps
+    // the player hidden ("player-unavailable"): both go.
+    YT.unhide = () => {
+      const page = document.querySelector('ytd-watch-flexy[player-unavailable]');
+      const msg = document.querySelector('#error-screen');
+      if (!page || !msg || msg.hidden) return;
+      if (!msg.querySelector('ytd-enforcement-message-view-model') && !msg.innerHTML.includes('answer/3037019')) return;
+      page.removeAttribute('player-unavailable');
+      msg.hidden = true;
     };
     // 2. A callback that shows the wall when the player finds the ads missing.
     try {
@@ -263,7 +279,7 @@
     check();
   }
 
-  // Watch pages, once a second: the wall (load the video again another way) and an ad
+  // Watch pages, once a second: the wall (load the video again, clear what is left) and an ad
   // stitched into the video stream itself ("SSAP, AD" in the player's stats), jumped over.
   if (YT.wall || OPT.skip) {
     setInterval(() => {
@@ -273,6 +289,7 @@
       let r = null;
       try { r = player.getPlayerResponse(); } catch (e) {}
       if (r && YT.wall && YT.wall(r)) { YT.retry(player, r); return; }
+      if (r && YT.unhide && r.playabilityStatus && r.playabilityStatus.status === 'OK') YT.unhide();
       if (!OPT.skip) return;
       try {
         const st = player.getStatsForNerds && player.getStatsForNerds();
