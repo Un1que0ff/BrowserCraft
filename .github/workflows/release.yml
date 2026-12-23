@@ -76,6 +76,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+      # The runner image also lists Microsoft's package repository, which
+      # BrowserCraft does not need; when it is down, apt-get update fails
+      # (seen: 403 Forbidden). So it is taken off the list first.
+      - name: Drop the Microsoft apt source
+        run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f || true
       - name: Packages
         run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev
       - name: Build
