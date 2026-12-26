@@ -895,6 +895,27 @@ pub fn restart_now() {
     restart();
 }
 
+/// The engine (WebView2) died: saves the tabs, starts a new copy and ends this
+/// one at once. (Closing the usual way would hang: the views it would close
+/// belong to the dead engine, so this copy stayed around and the new one
+/// waited 15 s for it.)
+pub fn restart_after_engine_died() {
+    let hwnd = app::hwnd();
+    shutdown(true);
+    unsafe {
+        match scripts::spawn_restart() {
+            Ok(()) => {
+                use windows::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+                let _ = TerminateProcess(GetCurrentProcess(), 0);
+            }
+            Err(e) => {
+                util::message_box(hwnd, &format!("Could not restart: {e}"), MB_ICONERROR);
+                let _ = DestroyWindow(hwnd);
+            }
+        }
+    }
+}
+
 /// Saves the tabs, closes and starts again.
 fn restart() {
     let hwnd = app::hwnd();
