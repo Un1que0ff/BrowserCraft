@@ -84,7 +84,7 @@ fn on_environment(env: ICoreWebView2Environment) {
         s.hwnd
     })
     .unwrap_or_default();
-    watch_engine(&env);
+    watch_engine();
     // Top bar (scripts\ui.html) first, then the page, then the menu popup
     // (it isn't needed before the page; a menu asked for earlier waits for it).
     ui::create(&env, hwnd);
@@ -97,26 +97,12 @@ fn on_environment(env: ICoreWebView2Environment) {
 
 /// When the engine itself (WebView2's main process) dies - seen after the PC
 /// sat idle for hours - every view in the window goes with it: the bar and the
-/// page stay black. BrowserCraft then saves the tabs and starts again.
-fn watch_engine(env: &ICoreWebView2Environment) {
+/// page stay black. Each tab's view then reports it (ProcessFailed, see
+/// `register_events`), and BrowserCraft saves the tabs and starts again.
+/// (Not with the environment's BrowserProcessExited event: with a handler on
+/// it, BrowserCraft no longer exited when closed - the self-test hung.)
+fn watch_engine() {
     let _ = ENGINE_STARTED.set(Instant::now());
-    let Ok(env5) = env.cast::<ICoreWebView2Environment5>() else { return };
-    let mut token = 0i64;
-    unsafe {
-        let _ = env5.add_BrowserProcessExited(
-            &BrowserProcessExitedEventHandler::create(Box::new(move |_, args| {
-                let mut kind = COREWEBVIEW2_BROWSER_PROCESS_EXIT_KIND::default();
-                if let Some(a) = &args {
-                    let _ = a.BrowserProcessExitKind(&mut kind);
-                }
-                if kind == COREWEBVIEW2_BROWSER_PROCESS_EXIT_KIND_FAILED {
-                    engine_failed();
-                }
-                Ok(())
-            })),
-            &mut token,
-        );
-    }
 }
 
 /// When the engine was started (see `engine_failed`).
