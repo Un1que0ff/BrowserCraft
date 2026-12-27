@@ -84,6 +84,7 @@ fn on_environment(env: ICoreWebView2Environment) {
         s.hwnd
     })
     .unwrap_or_default();
+    watch_engine();
     // Top bar (scripts\ui.html) first, then the page, then the menu popup
     // (it isn't needed before the page; a menu asked for earlier waits for it).
     ui::create(&env, hwnd);
@@ -92,6 +93,35 @@ fn on_environment(env: ICoreWebView2Environment) {
         tabs::activate(a);
     }
     crate::popup::create(&env);
+}
+
+/// When the engine itself (WebView2's main process) dies - seen after the PC
+/// sat idle for hours - every view in the window goes with it: the bar and the
+/// page stay black. Each tab's view then reports it (ProcessFailed, see
+/// `register_events`), and BrowserCraft saves the tabs and starts again.
+/// (Not with the environment's BrowserProcessExited event: with a handler on
+/// it, BrowserCraft no longer exited when closed - the self-test hung.)
+fn watch_engine() {
+    let _ = ENGINE_STARTED.set(Instant::now());
+}
+
+/// When the engine was started (see `engine_failed`).
+static ENGINE_STARTED: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+
+/// The engine died: start again with the same tabs (once; not when it dies
+/// right after starting, which would only repeat).
+fn engine_failed() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static DONE: AtomicBool = AtomicBool::new(false);
+    if DONE.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if ENGINE_STARTED.get().is_none_or(|t| t.elapsed().as_secs() < 30) {
+        util::log("engine (WebView2) stopped right after start - not restarting");
+        return;
+    }
+    util::log("engine (WebView2) stopped - restarting with the same tabs");
+    app::later(crate::window::restart_after_engine_died);
 }
 
 pub fn set_memory_low(c: &ICoreWebView2Controller, low: bool) {
@@ -403,17 +433,12 @@ fn configure(wv: &ICoreWebView2) {
             let _ = st.SetIsWebMessageEnabled(true);
         }
         apply_autofill(wv);
-        // Route every request (incl. iframes + service workers) through the ad blocker.
-        let added = wv.cast::<ICoreWebView2_22>().and_then(|w22| {
-            w22.AddWebResourceRequestedFilterWithRequestSourceKinds(
-                w!("*"),
-                COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
-                COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
-            )
-        });
-        if added.is_err() {
-            let _ = wv.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
-        }
+        // Route the page's requests (incl. iframes) through the ad blocker.
+        // Not those of service workers: with them routed here too (one filter
+        // per tab), a site's service worker could wait for its requests
+        // forever - seen on Gmail: "No connection", the page never finishing
+        // and Reload not helping, until every tab of the site was closed.
+        let _ = wv.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
         let _ = wv.AddScriptToExecuteOnDocumentCreated(
             &HSTRING::from(adblock::COLLECTOR_SCRIPT),
             None::<&ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler>,
@@ -989,6 +1014,8 @@ fn register_events(id: u32, controller: &ICoreWebView2Controller, wv: &ICoreWebV
                     let _ = sender.Reload();
                 } else if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE {
                     app::later(move || crate::sleeper::renew(id));
+                } else if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED {
+                    engine_failed();
                 }
                 Ok(())
             })),
